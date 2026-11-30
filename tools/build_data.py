@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Build data/questions.js from the AZ-140 Markdown export.
+
+Usage: python3 tools/build_data.py <path-to-az-140-md>
+Copies img/ next to index.html and writes data/questions.js, which sets
+window.AZ140 = {questions, cases, domains}. Loading data as a script (not
+fetch) lets index.html run straight from the file system.
+"""
+import html, json, re, shutil, sys
+from pathlib import Path
+
+src = Path(sys.argv[1] if len(sys.argv) > 1 else "../az-140-md")
+root = Path(__file__).resolve().parent.parent
+
+DOMAINS = {
+    1: "Plan and implement an Azure Virtual Desktop infrastructure",
+    2: "Plan and implement identity and security",
+    3: "Plan and implement user environments and apps",
+    4: "Monitor and maintain an Azure Virtual Desktop infrastructure",
+}
+WEIGHTS = {1: 0.425, 2: 0.175, 3: 0.225, 4: 0.125}
+
+
+def cases_html(md: str) -> dict:
+    cases, cur, buf = {}, None, []
+
+    def flush():
+        if cur:
+            cases[cur] = "\n".join(buf)
+
+    for line in md.splitlines():
+        m = re.match(r"^## (\w+)", line)
+        if m:
+            flush()
+            cur, buf = m.group(1), []
+            continue
+        if not cur:
+            continue
+        s = line.strip()
+        if not s or s.startswith(">") or s.startswith("Câu hỏi:"):
+            continue  # OCR lines duplicate the images; the image is the source
+        m = re.match(r"^!\[[^\]]*\]\(([^)]+)\)", s)
+        if m:
+            buf.append(f'<img class="zoom" src="{html.escape(m.group(1))}" alt="case exhibit">')
+        elif s.startswith("####"):
+            buf.append(f"<h4>{html.escape(s.lstrip('#').strip().rstrip(' -'))}</h4>")
+        elif s.startswith("•"):
+            buf.append(f'<p class="bul">{html.escape(s.lstrip("•").strip())}</p>')
+        else:
+            buf.append(f"<p>{html.escape(s)}</p>")
+    flush()
+    return cases
+
+
+qs = json.loads((src / "questions.json").read_text(encoding="utf-8"))
+qs.sort(key=lambda q: q["id"])
+for q in qs:
+    q.pop("file", None)
+    if q["type"] == "DRAG DROP":
+        q["type"] = "DRAGDROP"
+    if not isinstance(q["answer"], list):
+        q["answer"] = []
+
+data = {
+    "domains": DOMAINS,
+    "weights": WEIGHTS,
+    "cases": cases_html((src / "cases.md").read_text(encoding="utf-8")),
+    "questions": qs,
+}
+(root / "data").mkdir(exist_ok=True)
+(root / "data" / "questions.js").write_text(
+    "window.AZ140 = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n",
+    encoding="utf-8",
+)
+if (root / "img").exists():
+    shutil.rmtree(root / "img")
+shutil.copytree(src / "img", root / "img")
+print(f"{len(qs)} questions, {len(data['cases'])} cases, {len(list((root/'img').iterdir()))} images")
