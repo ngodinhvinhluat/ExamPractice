@@ -262,3 +262,14 @@ details.orig summary { cursor: pointer; color: var(--muted); font-size: .88rem; 
 }
 .dd-slot.right { background: var(--ok-soft); }
 .dd-slot.wrong { background: var(--bad-soft); }
+
+/* Vietnamese worked solutions */
+.sol { line-height: 1.6; }
+.sol p { margin: 0 0 .7em; }
+.sol ul, .sol ol { margin: 0 0 .7em; padding-left: 1.3em; }
+.sol li { margin: .2em 0; }
+.sol code, .sol-warn code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .86em; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.sol strong { font-weight: 650; }
+.sol-warn { background: var(--warn-soft); color: var(--text, inherit); border-left: 3px solid var(--warn); padding: 8px 12px; border-radius: 6px; margin: 4px 0 12px; font-size: .93rem; line-height: 1.5; }
+.sol-warn strong { color: var(--warn); }
+ul.refs a { overflow-wrap: anywhere; }

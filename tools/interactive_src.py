@@ -72,7 +72,7 @@ S(29, [("Cmdlet:", ["Disable-ScheduledTask", "Enable-ScheduledTask", "New-Schedu
        ('-TaskPath "\\Microsoft\\Windows\\AppxDeploymentClient\\" -TaskName', ['"License Validation"', '"Pre-staged app cleanup"', '"RemoteFXvGPUDisableTask"'], 1)])
 O(30, ["Move the page file to drive C.", "Move the page file to Temporary Storage.", "Change the drive letter of Temporary Storage (D:).", "Mark Temporary Storage (D:) as Active.",
        "Add the new disk and assign drive D.", "Move the page file to System Reserved."],
-  ["Move the page file to Temporary Storage.", "Change the drive letter of Temporary Storage (D:).", "Add the new disk and assign drive D.", "Move the page file to Temporary Storage."], reuse=True)
+  ["Move the page file to drive C.", "Change the drive letter of Temporary Storage (D:).", "Add the new disk and assign drive D.", "Move the page file to Temporary Storage."])
 YN(33, [("You can use the operating system disk of VM1 as a source for a version of Image1.", "N"),
         ("You can use the operating system disk of VM2 as a source for a version of Image1.", "Y"),
         ("You can use the operating system disk of VM3 as a source for a version of Image1.", "N")])
@@ -84,9 +84,9 @@ O(39, ["Register the NetApp Resource Provider.", "Create an Azure NetApp Files a
 S(42, [("Each session host in HostPool2 can accept", ["1 session", "15 sessions", "99,999 sessions"], 0),
        ("The first time a user connects, the user will connect to", ["a RemoteApp named Desktop", "a permanently assigned virtual machine", "a random virtual machine in the host pool"], 2)])
 D(45, ["storage1", "storage2", "storage3", "storage4"], [("Custom image:", "storage1"), ("Profile containers:", "storage4")], reuse=True)
-YN(49, [("User1 can access share1 by using Windows credentials.", "Y"), ("User2 can access share4 by using Windows credentials.", "Y"),
+YN(49, [("User1 can access share1 by using Windows credentials.", "Y"), ("User2 can access share4 by using Windows credentials.", "N"),
         ("User2 can enable SMB Multichannel for storage2.", "Y")])
-YN(51, [("User1 can connect to the P1-0.contoso.com session host.", "Y"), ("User2 can connect to the P1-0.contoso.com session host.", "N"),
+YN(51, [("User1 can connect to the P1-0.contoso.com session host.", "N"), ("User2 can connect to the P1-0.contoso.com session host.", "N"),
         ("User2 can connect to the P2-0.contoso.com session host.", "Y")])
 S(54, [("Starting at 08:00, [answer choice] session hosts will start for ramp-up.", ["2", "4", "16", "20"], 1),
        ("New user sessions will be distributed [answer choice].", ["evenly across all available session hosts", "to the session host that has the lowest CPU usage",
@@ -98,7 +98,7 @@ S(58, [("Role:", ["Desktop Virtualization Application Group Contributor", "Deskt
                   "Desktop Virtualization Workspace Contributor"], 0), ("Number of app groups:", ["1", "2", "3", "22"], 1)])
 S(62, [("Custom configuration type:", ["Azure Resource Manager (ARM) template", "Bicep file", "MSI package", "Windows executable"], 0),
        ("Store in:", ["Azure Blob Storage", "Azure SQL Database", "Netlogon share on a domain controller", "Sysvol share on a domain controller"], 0)])
-S(63, [("Redundancy:", ["Geo-redundant storage (GRS)", "Locally-redundant storage (LRS)", "Zone-redundant storage (ZRS)"], 0),
+S(63, [("Redundancy:", ["Geo-redundant storage (GRS)", "Locally-redundant storage (LRS)", "Zone-redundant storage (ZRS)"], 2),
        ("Premium account type:", ["Block blobs", "File shares", "Page blobs"], 1)])
 P(66, ["Assignments: Users and groups", "Assignments: Cloud apps or actions", "Assignments: Conditions", "Access controls: Grant", "Access controls: Session"],
   ["Assignments: Cloud apps or actions", "Access controls: Grant"])
@@ -170,7 +170,7 @@ O(120, ["Delete the share1 snapshots.", "Unregister storage1.", "Disable soft de
 YN(123, [("User1 has PowerPoint listed in the Remote Desktop client.", "N"), ("User1 has Word listed in the Remote Desktop client.", "Y"),
          ("User2 has PowerPoint listed in the Remote Desktop client.", "N")])
 S(133, [("For storage1:", ["Configure network routing.", "Configure a private endpoint.", "Configure the storage account type."], 1),
-        ("For the session hosts:", ["Enable Write Accelerator.", "Increase the Virtual machine size.", "Add additional network adapters."], 2)])
+        ("For the session hosts:", ["Enable Write Accelerator.", "Increase the Virtual machine size.", "Add additional network adapters."], 1)])
 O(136, ["Create an MSIX image.", "Generate a signing certificate.", "Upload the MSIX package to Share1.", "Generate an encryption certificate.",
         "Create an MSIX package.", "Upload the MSIX image to Share1."],
   ["Generate a signing certificate.", "Create an MSIX package.", "Create an MSIX image.", "Upload the MSIX image to Share1."])
@@ -205,7 +205,7 @@ D(164, ["Grant a NTFS permission.", "Assign a role-based access control (RBAC) r
 FX = ["FSLogixAppsSetup.exe only", "FSLogixAppsRuleEditorSetup.exe only", "FSLogixAppsSetup.exe and FSLogixAppsRuleEditorSetup.exe only",
       "FSLogixAppsSetup.exe and FSLogixAppsJavaRuleEditorSetup.exe only", "FSLogixAppsSetup.exe, FSLogixAppsRuleEditorSetup.exe, and FSLogixAppsJavaRuleEditorSetup.exe"]
 S(165, [("Administrative workstation:", FX, 4), ("Session host:", FX, 0)])
-S(170, [("Storage type:", ["Azure block blobs", "Azure file shares", "Azure NetApp Files", "Azure page blobs"], 2),
+S(170, [("Storage type:", ["Azure block blobs", "Azure file shares", "Azure NetApp Files", "Azure page blobs"], 1),
         ("Registry key:", ["HKLM\\Software\\FSLogix\\Profiles\\CCDLocations", "HKLM\\Software\\FSLogix\\Profiles\\VHDLocations", "HKLM\\Software\\Policies\\FSLogix\\ODFC\\VHDLocations"], 1)])
 O(175, ["Run msixmgr.exe to convert the MSIX package into a VHDX file.", "Add the MSIX package to a host pool.", "Store the MSIX package in Azure Files.",
         "Store the VHDX file in Azure Files.", "Use the Convert-VHD PowerShell cmdlet to convert App1 into a VHDX file.", "Use the MSIX Packaging Tool to convert App1 into an MSIX package."],
@@ -231,12 +231,12 @@ S(207, [("Outbound URL:", ["*.wvd.microsoft.us", "*eh.servicebus.windows.net", "
         ("Outbound port:", ["80", "389", "443", "1688"], 3)])
 S(211, [("HostPool1:", ["Availability zones", "Azure Backup", "Azure Site Recovery", "Azure Traffic Manager"], 0),
         ("storage1:", ["Geo-redundant storage (GRS)", "Geo-zone-redundant storage (GZRS)", "Locally-redundant storage (LRS)", "Zone-redundant storage (ZRS)"], 3)])
-YN(213, [("RDP Shortpath is used when User2 is in Location1 and connects to Host1.", "Y"), ("RDP Shortpath is used when User1 is in Location1 and connects to Host2.", "N"),
+YN(213, [("RDP Shortpath is used when User2 is in Location1 and connects to Host1.", "N"), ("RDP Shortpath is used when User1 is in Location1 and connects to Host2.", "N"),
          ("RDP Shortpath is used when User1 is in Location2 and connects to Host1.", "Y")])
 O(218, ["Create a backup policy and configure a backup.", "Grant permissions for the vault.", "Create a backup vault.", "Configure a managed identity.", "Create a Recovery Services vault."],
   ["Create a backup vault.", "Create a backup policy and configure a backup.", "Grant permissions for the vault."])
 S(221, [("HostPool1 is a [answer choice].", ["personal host pool that uses automatic assignment.", "personal host pool that uses direct assignment.",
-                                             "pooled host pool that uses breadth-first load balancing.", "pooled host pool that uses depth-first load balancing."], 2),
+                                             "pooled host pool that uses breadth-first load balancing.", "pooled host pool that uses depth-first load balancing."], 3),
         ("The Max session limit setting of HostPool1 must be set to [answer choice] to maximize performance and provide user access if a single session host fails.",
          ["15", "20", "30", "60"], 1)])
 BK = ["Backup1 only", "Recovery1 only", "Backup1 and Backup2 only", "Backup1 and Recovery1 only", "Recovery1 and Recovery2 only", "Backup1, Backup2, Recovery1 and Recovery2"]
@@ -252,7 +252,7 @@ N5 = ["1", "2", "3", "4", "7"]
 S(234, [("Maximum number of maintenance windows:", N5, 1), ("Maximum number of retries:", N5, 3)])
 BP = ["From Backup1, create a backup policy only.", "From Recovery1, create a standard backup policy only.", "From Recovery1, create an Enhanced backup policy only.",
       "From Recovery1, create a standard backup policy or an Enhanced backup policy"]
-S(235, [("Pool1:", BP, 0), ("Pool2:", BP, 3)])
+S(235, [("Pool1:", BP, 2), ("Pool2:", BP, 3)])
 S(239, [("DSCP value:", ["0", "1", "32", "46", "63"], 3), ("Executable:", ["DataExchangeHost.exe", "lsass.exe", "RdpSa.exe", "RdpSaProxy.exe", "Svchost.exe"], 4)])
 DK = ["Disk1 only", "Pool1 only", "Disk1 and share1 only", "P1-0 and Disk1 only", "P1-0 and share1 only", "Pool1, P1-0, and Disk1 only"]
 S(240, [("Backup1:", DK, 0), ("Recovery1:", DK, 4)])
@@ -283,10 +283,10 @@ S(253, [("First action:", ["Build a new virtual machine named SH2 by using image
 LC = ["A Microsoft 365 E1 license", "A Microsoft 365 E5 license", "A Windows 365 Enterprise license", "Per-user access pricing"]
 S(255, [("Number of subscriptions:", ["0", "1", "2"], 1), ("Internal users:", LC, 1), ("External users:", LC, 3)])
 S(257, [("Service:", ["Azure compute gallery", "Image templates", "Images", "Templates"], 1), ("Identity:", ["Group1", "Managed1", "Principal1", "User1"], 1)])
-YN(262, [("Host1 can successfully ping Host2.", "N"), ("Host1 can successfully ping Host3.", "Y"), ("Host2 can successfully ping Host3.", "Y")])
+YN(262, [("Host1 can successfully ping Host2.", "N"), ("Host1 can successfully ping Host3.", "N"), ("Host2 can successfully ping Host3.", "Y")])
 S(280, [("To prepare VM1, run:", ["sysprep /audit /reboot", "sysprep /generalize /restart /oobe", "sysprep /generalize /shutdown /oobe /mode:vm"], 2),
         ("To capture and share VM1:", ["Create a new image definition and capture and share VM1 as image version 0.0.1", "Create a new image version 0.0.2 on IMG1.",
-                                       "Create a new image version 0.0.3 on IMG2."], 2)])
+                                       "Create a new image version 0.0.3 on IMG2."], 0)])
 S(281, [("Select:", ["Capture", "Hibernate", "Stop"], 0), ("Operating system state:", ["Generalized", "Reset", "Specialized"], 0)])
 D(284, ["key1", "SAS1", "share1", "storage1", "SubID1"],
   [("net use F: \\\\storage1.file.core.windows.net\\share1 /user:Azure\\[value 1]", "storage1"), ("[value 2] (password)", "key1")], reuse=True)
@@ -327,7 +327,7 @@ OP = ["Operator1 only", "Admin1 and Admin3 only", "Operator1 and Admin1 only", "
 S(324, [("Can create Pool4:", AD, 1), ("Can join session hosts to the domain:", OP, 0)])
 S(325, [("Number of users that can connect to Pool4:", ["5", "7", "15", "35", "70"], 3),
         ("Number of session hosts to support five concurrent user sessions:", ["1", "2", "3", "4", "5"], 0)])
-S(332, [("Can create Pool4:", AD, 0), ("Can join session hosts to the domain:", OP, 0)])
+S(332, [("Can create Pool4:", AD, 1), ("Can join session hosts to the domain:", OP, 0)])
 O(334, ["Create a file share and configure share permissions.", "Sign in to VM1 as Admin1.", "Run the Join-AzStorageAccountForAuth cmdlet.", "Sign in to VM1 as CloudAdmin1.",
         "Install the AzFilesHybrid PowerShell module."],
   ["Create a file share and configure share permissions.", "Sign in to VM1 as Admin1.", "Install the AzFilesHybrid PowerShell module.", "Run the Join-AzStorageAccountForAuth cmdlet."])

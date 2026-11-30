@@ -52,6 +52,40 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const linkify = (s) => esc(s).replace(/https?:\/\/[^\s<)]+[^\s<).,;:]/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
   const blocks = (arr) => (arr || []).map((b) => (typeof b === "string" ? `<p>${linkify(b)}</p>` : `<img class="zoom" src="${esc(b.img)}" alt="exhibit">`)).join("");
+  // Mini Markdown for the Vietnamese solutions: paragraphs, "- " / "1. " lists, **bold**, `code`.
+  const inl = (t) => String(t).split(/(`[^`]+`)/).map((seg, i) => i % 2 ? `<code>${esc(seg.slice(1, -1))}</code>`
+    : esc(seg).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\w)/g, "$1<em>$2</em>")).join("");
+  const md = (text) => String(text || "").split(/\n\s*\n/).map((para) => {
+    const lines = para.split("\n");
+    let out = "", list = null, buf = [];
+    const flushP = () => { if (buf.length) { out += `<p>${buf.map(inl).join("<br>")}</p>`; buf = []; } };
+    const closeL = () => { if (list) { out += `</${list}>`; list = null; } };
+    for (const ln of lines) {
+      const m = ln.match(/^\s*(-|\d+\.)\s+(.*)$/);
+      if (m) {
+        const kind = m[1] === "-" ? "ul" : "ol";
+        flushP(); if (list !== kind) { closeL(); out += `<${kind}>`; list = kind; }
+        out += `<li>${inl(m[2])}</li>`;
+      } else if (list && /^\s{2,}\S/.test(ln)) {
+        out = out.replace(/<\/li>$/, `<br>${inl(ln.trim())}</li>`);
+      } else { closeL(); buf.push(ln); }
+    }
+    flushP(); closeL();
+    return out;
+  }).join("");
+  const learnTitle = (u) => {
+    try { const seg = new URL(u).pathname.split("/").filter(Boolean).slice(1); return seg.join(" › ").replace(/-/g, " "); } catch (e) { return u; }
+  };
+  function solHtml(q) {
+    const orig = q.explanation.length ? blocks(q.explanation) : '<p class="muted">Tài liệu gốc không có giải thích cho câu này.</p>';
+    const oldRefs = (q.refs || []).filter((u) => !(q.solRefs || []).includes(u));
+    const refs = [...(q.solRefs || []), ...oldRefs];
+    const refList = refs.length ? `<div class="label">Tài liệu Microsoft Learn</div><ul class="refs">${refs.map((u) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(learnTitle(u))}</a></li>`).join("")}</ul>` : "";
+    if (!q.sol) return `<div class="label">Giải thích</div><div class="expl">${orig}</div>${refList}`;
+    const warn = q.warn ? `<div class="sol-warn"><strong>⚠ Lưu ý về đáp án:</strong> ${inl(q.warn)}${q.origAnswer ? ` <span class="muted">(Đáp án gốc: ${esc(q.origAnswer.join(", "))})</span>` : ""}</div>` : "";
+    return `<div class="label">Lời giải</div>${warn}<div class="sol">${md(q.sol)}</div>${refList}
+      <details class="orig"><summary>Giải thích gốc (tiếng Anh)</summary><div class="expl">${orig}</div></details>`;
+  }
   const imgs = (arr, alt) => (arr || []).map((s) => `<img class="zoom" src="${esc(s)}" alt="${alt}">`).join("");
   const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
@@ -434,9 +468,7 @@
         : g.ok ? `<div class="verdict ok">✓ Chính xác</div>` : `<div class="verdict bad">✗ Chưa đúng: ${g.right}/${g.total} ${q.ix.kind === "pick" ? "mục đúng đã chọn" : "ô đúng"}. Xem đáp án đúng ở trên.</div>`;
       return `<div class="reveal">${verdict}
         <details class="orig"><summary>Xem hình đáp án gốc</summary>${imgs(q.answer_imgs, "đáp án")}</details>
-        <div class="label">Giải thích</div>
-        <div class="expl">${q.explanation.length ? blocks(q.explanation) : '<p class="muted">Tài liệu gốc không có giải thích cho câu này.</p>'}</div>
-        ${q.refs.length ? `<div class="label">Tham khảo</div><ul class="refs">${q.refs.map((u) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></li>`).join("")}</ul>` : ""}
+        ${solHtml(q)}
       </div>`;
     }
     if (auto) verdict = !a.sel.length ? `<div class="verdict bad">Bạn chưa trả lời. Đáp án đúng: ${correctKeys(q).join(", ")}</div>`
@@ -448,9 +480,7 @@
       ${verdict}
       ${!auto ? `<div class="key"><div class="label">Đáp án</div>${imgs(q.answer_imgs, "đáp án")}
         ${q.answer_text.length ? `<div class="small muted">Đọc tự động từ hình (có thể sai chính tả, hình là chuẩn):</div><ul>${q.answer_text.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}</div>` : ""}
-      <div class="label">Giải thích</div>
-      <div class="expl">${q.explanation.length ? blocks(q.explanation) : '<p class="muted">Tài liệu gốc không có giải thích cho câu này.</p>'}</div>
-      ${q.refs.length ? `<div class="label">Tham khảo</div><ul class="refs">${q.refs.map((u) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></li>`).join("")}</ul>` : ""}
+      ${solHtml(q)}
     </div>`;
   }
 
@@ -732,7 +762,7 @@
       if (st.s === "book" && !isBook(q.id)) return false;
       if (kw) {
         if (/^\d+$/.test(kw)) return String(q.id).startsWith(kw);
-        return [...q.stem, ...q.options.map((o) => o.text), ...q.explanation].filter((x) => typeof x === "string").join(" ").toLowerCase().includes(kw);
+        return [...q.stem, ...q.options.map((o) => o.text), ...q.explanation, q.sol || ""].filter((x) => typeof x === "string").join(" ").toLowerCase().includes(kw);
       }
       return true;
     });
