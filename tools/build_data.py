@@ -11,6 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from interactive_src import SPECS  # noqa: E402
+from solutions import load_solutions  # noqa: E402
 
 src = Path(sys.argv[1] if len(sys.argv) > 1 else "../az-140-md")
 root = Path(__file__).resolve().parent.parent
@@ -55,6 +56,7 @@ def cases_html(md: str) -> dict:
     return cases
 
 
+SOL = load_solutions()
 qs = json.loads((src / "questions.json").read_text(encoding="utf-8"))
 qs.sort(key=lambda q: q["id"])
 for q in qs:
@@ -65,6 +67,13 @@ for q in qs:
         q["answer"] = []
     if q["id"] in SPECS:
         q["ix"] = SPECS[q["id"]]
+    s = SOL.get(q["id"])
+    if s:
+        q["sol"], q["solRefs"] = s["text"], s["refs"]
+        if s.get("warn"):
+            q["warn"] = s["warn"]
+        if s.get("ans"):
+            q["origAnswer"], q["answer"] = q["answer"], s["ans"]
 
 data = {
     "domains": DOMAINS,
@@ -80,4 +89,4 @@ data = {
 if (root / "img").exists():
     shutil.rmtree(root / "img")
 shutil.copytree(src / "img", root / "img")
-print(f"{sum('ix' in q for q in qs)} interactive,", f"{len(qs)} questions, {len(data['cases'])} cases, {len(list((root/'img').iterdir()))} images")
+print(f"{sum('ix' in q for q in qs)} interactive, {sum('sol' in q for q in qs)} solutions, {sum('warn' in q for q in qs)} flagged,", f"{len(qs)} questions, {len(data['cases'])} cases, {len(list((root/'img').iterdir()))} images")
