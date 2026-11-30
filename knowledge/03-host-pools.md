@@ -1,0 +1,65 @@
+# Host pool, application group, workspace
+<!-- refs: terms hostpool lb appgroups assignpersonal drain addhost publishapps validation updates -->
+
+## 1. Các đối tượng chính
+
+```
+Workspace ──(đăng ký)──> Application group ──(thuộc)──> Host pool ──(chứa)──> Session host (VM)
+                               ▲
+                       User/Group được gán (role Desktop Virtualization User)
+```
+
+| Đối tượng | Vai trò | Quy tắc hay ra đề |
+|---|---|---|
+| **Host pool** | Tập session host **cùng image, cùng cỡ VM** | Mỗi pool một OS/image. Pool chỉ ở **một region** (metadata). Muốn Windows 11 thì cần pool mới (Q50). |
+| **Application group** | Desktop (toàn màn hình) hoặc RemoteApp (từng ứng dụng) | Mỗi host pool có **tối đa 1 Desktop app group**, có thể nhiều RemoteApp app group. Mọi app group của một pool phải nằm chung **một workspace**. |
+| **Workspace** | Thứ người dùng thấy trong client (feed) | App group chỉ đăng ký vào workspace **cùng location** với host pool (Q53). App group **chưa vào workspace thì không ai thấy** (Q123). |
+| **Session host** | VM chạy AVD Agent + Boot Loader | Đăng ký vào pool bằng **registration token** (tối đa 27 ngày) (Q8, Q278). |
+
+## 2. Pooled và Personal
+
+| | **Pooled** | **Personal** |
+|---|---|---|
+| Người/VM | Nhiều người dùng chung, multi-session | 1 người ↔ 1 VM cố định |
+| OS thường dùng | Windows 10/11 **multi-session**, Windows Server | Windows 10/11 Enterprise |
+| Load balancing | **Breadth-first / Depth-first** | Không có. Dùng **assignment**: Automatic (gán VM trống khi người dùng kết nối lần đầu) hoặc Direct (admin gán sẵn) |
+| Max session limit | Có | Không áp dụng (luôn 1) |
+| Gán user trực tiếp vào VM | Không | Có (Q189) |
+| Chi phí | Thấp | Cao |
+
+## 3. Load balancing
+
+| Thuật toán | Phiên mới vào | Ưu điểm | Đề gợi ý bằng cụm từ |
+|---|---|---|---|
+| **Breadth-first** (mặc định) | Host có **ít phiên nhất** | Trải nghiệm đều, phiên được chia đều | "distribute evenly", "across all hosts" |
+| **Depth-first** | Host có **nhiều phiên nhất nhưng chưa đạt max session limit** | Dồn tải, ít host phải chạy, rẻ | "until the max session limit is reached", "minimize cost" |
+
+**Ví dụ:**
+- 5 host, max 10, depth-first → 5 phiên đầu tiên vào **cùng một host**, sức chứa tối đa 50 (Q152).
+- Bảng session host có một host 59 phiên, các host khác 0 → đang dùng **depth-first** (Q221).
+
+Host **nhận phiên mới** khi: Available + **Drain mode Off** + chưa đạt max session limit (Q28).
+
+## 4. Drain mode và bảo trì
+
+- **Drain mode** (Allow new sessions = No): **không nhận phiên mới**, phiên cũ vẫn chạy. Đây là cách đúng trước khi bảo trì (Q199).
+- Không đúng: JIT, lock, xóa host khỏi pool, auto-shutdown (Q200, Q201, Q210, Q236).
+- Đăng xuất người dùng: `Remove-AzWvdUserSession` (module **Az.DesktopVirtualization**) (Q141, Q196).
+
+## 5. Publish ứng dụng
+
+- **RemoteApp app group**: nguồn app là **Start menu** hoặc **File path** (app cài sẵn trên host), hoặc **app attach** (app chỉ có mặt trong phiên) (Q167).
+- Đổi tên hiển thị: `Update-AzWvdApplication -FriendlyName` (Q121).
+- App đổi tên file .exe mỗi tháng: dùng `Remove-AzWvdApplication` rồi `New-AzWvdApplication` (Q131).
+- Muốn mỗi phòng ban thấy app riêng **trong phiên desktop**: dùng **FSLogix App Masking**, không phải RemoteApp group (Q254).
+
+## 6. Thêm session host
+
+1. Tạo **registration key/token** trên host pool (portal, hoặc `New-AzWvdRegistrationInfo`).
+2. Trên VM: với Windows Server thì cài role **RD Session Host** trước (Q291). Sau đó cài **AVD Agent** (nhập token) và **Boot Loader**.
+3. **Không** cài sẵn AVD Agent trong image tùy chỉnh. Nên cài sẵn FSLogix, ứng dụng, language pack (Q329).
+
+## 7. Cập nhật dịch vụ
+
+- **Validation environment**: pool nhận bản cập nhật dịch vụ AVD **trước** các pool khác. Chọn pool **nhỏ** để ít ảnh hưởng (Q163, Q205).
+- **Scheduled agent updates**: tối đa **2 maintenance window**, thử lại tối đa **4 lần** khi lỗi (Q234).

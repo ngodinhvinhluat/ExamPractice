@@ -14,6 +14,8 @@
     HOTSPOT: "Hotspot",
     DRAGDROP: "Kéo thả",
   };
+  const KN = DATA.knowledge || [];
+  const KN_BY = new Map(KN.map((t) => [t.id, t]));
   const AUTO = new Set(["MCQ", "MULTI", "YESNO"]);
   const PASS = 70;
 
@@ -83,7 +85,9 @@
     const refList = refs.length ? `<div class="label">Tài liệu Microsoft Learn</div><ul class="refs">${refs.map((u) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(learnTitle(u))}</a></li>`).join("")}</ul>` : "";
     if (!q.sol) return `<div class="label">Giải thích</div><div class="expl">${orig}</div>${refList}`;
     const warn = q.warn ? `<div class="sol-warn"><strong>⚠ Lưu ý về đáp án:</strong> ${inl(q.warn)}${q.origAnswer ? ` <span class="muted">(Đáp án gốc: ${esc(q.origAnswer.join(", "))})</span>` : ""}</div>` : "";
-    return `<div class="label">Lời giải</div>${warn}<div class="sol">${md(q.sol)}</div>${refList}
+    const topics = (q.topics || []).filter((t) => KN_BY.has(t));
+    const kn = topics.length ? `<div class="label">Kiến thức liên quan</div><div class="kn-links">${topics.map((t) => `<a class="chip" href="#/learn/${t}">📘 ${esc(KN_BY.get(t).title)}</a>`).join("")}</div>` : "";
+    return `<div class="label">Lời giải</div>${warn}<div class="sol">${md(q.sol)}</div>${kn}${refList}
       <details class="orig"><summary>Giải thích gốc (tiếng Anh)</summary><div class="expl">${orig}</div></details>`;
   }
   const imgs = (arr, alt) => (arr || []).map((s) => `<img class="zoom" src="${esc(s)}" alt="${alt}">`).join("");
@@ -168,6 +172,7 @@
     if (view === "quiz") return S ? viewQuiz() : go("");
     if (view === "result") return S && S.submitted ? viewResult() : go("");
     if (view === "browse") return viewBrowse(arg);
+    if (view === "learn") return viewLearn(arg);
     return viewHome();
   }
   const go = (h) => { if (location.hash === "#/" + h) route(); else location.hash = "#/" + h; };
@@ -748,6 +753,64 @@
   }
   const firstLine = (q) => { const s = q.stem.find((x) => typeof x === "string") || ""; const t = s.split("\n").pop(); return t.length > 110 ? t.slice(0, 107) + "…" : t; };
 
+  async function studyFrom(ids, idx, label = "Tra cứu") {
+    if (S && !S.submitted && !(await confirmBox("Bạn đang có một phiên làm dở. Mở phiên mới sẽ bỏ phiên đó. Tiếp tục?"))) return;
+    S = { mode: "study", title: `${label} (${ids.length} câu)`, ids, idx: Math.max(0, idx), ans: {}, flags: [], start: Date.now(), deadline: 0, submitted: false };
+    saveS(); go("quiz");
+  }
+
+  /* ---------- knowledge ---------- */
+  function topicStat(t) {
+    const seen = t.qids.filter((id) => stat(id));
+    return { seen: seen.length, ok: seen.filter((id) => stat(id).last === "c").length, wrong: seen.filter((id) => stat(id).last === "w").length };
+  }
+  function viewLearn(id) {
+    const t = KN_BY.get(id);
+    if (!t) {
+      app.innerHTML = `
+        <h1>Kiến thức theo chủ đề</h1>
+        <p class="muted">Ghi chú ngắn bằng tiếng Việt: bảng so sánh, ví dụ tính toán và mẹo thi. Mỗi chủ đề liệt kê các câu hỏi liên quan để học ngay sau khi đọc.</p>
+        <div class="kn-grid">${KN.map((t, i) => { const s = topicStat(t); return `<a class="card kn-card" href="#/learn/${t.id}">
+          <span class="kn-no">${String(i + 1).padStart(2, "0")}</span><strong>${esc(t.title)}</strong>
+          <span class="small muted">${t.toc.length} mục · ${t.qids.length} câu liên quan</span>
+          <span class="kn-bar"><i style="width:${pct(s.ok, t.qids.length)}%"></i></span>
+          <span class="small muted">Đã làm ${s.seen}/${t.qids.length}${s.wrong ? ` · ${s.wrong} sai` : ""}</span></a>`; }).join("")}</div>`;
+      return;
+    }
+    const i = KN.indexOf(t), s = topicStat(t);
+    const prev = KN[i - 1], next = KN[i + 1];
+    const wrongIn = t.qids.filter((q) => stat(q)?.last === "w");
+    const qrow = (q) => { const st = stat(q.id); return `<li><a href="#" data-q="${q.id}">Q${q.id}</a> <span class="small">${esc(firstLine(q))}</span> ${!st ? "" : st.last === "c" ? '<span class="pill ok">Đúng</span>' : '<span class="pill bad">Sai</span>'}</li>`; };
+    app.innerHTML = `
+      <p class="crumb small"><a href="#/learn">Kiến thức</a> › Chủ đề ${i + 1}/${KN.length}</p>
+      <h1>${esc(t.title)}</h1>
+      <div class="kn-layout">
+        <article class="card kn-body">${t.html}</article>
+        <aside class="kn-side">
+          <div class="card">
+            <div class="label">Mục lục</div>
+            <ol class="kn-toc">${t.toc.map((h) => `<li><a href="#" data-sec="${h.id}">${esc(h.t.replace(/^\d+\.\s*/, ""))}</a></li>`).join("")}</ol>
+          </div>
+          <div class="card">
+            <div class="label">Luyện tập</div>
+            <p class="small muted">${t.qids.length} câu liên quan · đã làm ${s.seen} · đúng ${s.ok}</p>
+            <button class="btn primary block" id="knStudy">Học ${t.qids.length} câu này</button>
+            ${wrongIn.length ? `<button class="btn block" id="knWrong">Ôn ${wrongIn.length} câu sai</button>` : ""}
+          </div>
+        </aside>
+      </div>
+      <details class="card kn-qs"><summary>Danh sách ${t.qids.length} câu liên quan</summary><ul>${t.qids.map((q) => qrow(BY_ID.get(q))).join("")}</ul></details>
+      <div class="kn-pager">${prev ? `<a class="btn ghost" href="#/learn/${prev.id}">← ${esc(prev.title)}</a>` : "<span></span>"}${next ? `<a class="btn ghost" href="#/learn/${next.id}">${esc(next.title)} →</a>` : ""}</div>`;
+    const label = `Chủ đề: ${t.title}`;
+    $("#knStudy").onclick = () => studyFrom(t.qids, 0, label);
+    if (wrongIn.length) $("#knWrong").onclick = () => studyFrom(wrongIn, 0, `Ôn sai: ${t.title}`);
+    $$("[data-q]").forEach((a) => (a.onclick = (e) => {
+      e.preventDefault(); const q = +a.dataset.q;
+      return t.qids.includes(q) ? studyFrom(t.qids, t.qids.indexOf(q), label) : studyFrom([q], 0, "Câu " + q);
+    }));
+    $$("[data-sec]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); document.getElementById(a.dataset.sec)?.scrollIntoView({ behavior: "smooth", block: "start" }); }));
+  }
+
   /* ---------- browse ---------- */
   function viewBrowse() {
     const st = viewBrowse.st = viewBrowse.st || { kw: "", d: 0, t: "", s: "" };
@@ -785,11 +848,6 @@
     $("#bd").onchange = (e) => { st.d = +e.target.value; re(); };
     $("#bt").onchange = (e) => { st.t = e.target.value; re(); };
     $("#bs").onchange = (e) => { st.s = e.target.value; re(); };
-    const studyFrom = async (ids, idx) => {
-      if (S && !S.submitted && !(await confirmBox("Bạn đang có một phiên làm dở. Mở phiên mới sẽ bỏ phiên đó. Tiếp tục?"))) return;
-      S = { mode: "study", title: `Tra cứu (${ids.length} câu)`, ids, idx, ans: {}, flags: [], start: Date.now(), deadline: 0, submitted: false };
-      saveS(); go("quiz");
-    };
     $("#bstudy").onclick = () => studyFrom(list.map((q) => q.id), 0);
     $$("[data-id]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); const ids = list.map((q) => q.id); studyFrom(ids, ids.indexOf(+a.dataset.id)); }));
   }

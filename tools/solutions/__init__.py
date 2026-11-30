@@ -19,7 +19,7 @@ def load_solutions():
         assert i not in sol, f"duplicate solution {i}"
         for k in refs:
             assert k in R, f"Q{i}: unknown ref {k}"
-        sol[i] = {"text": text.strip(), "refs": [R[k] for k in refs], "warn": warn, "ans": ans}
+        sol[i] = {"text": text.strip(), "refs": [R[k] for k in refs], "keys": list(refs), "warn": warn, "ans": ans}
 
     for f in sorted(Path(__file__).parent.glob("s[0-9]*.py")):
         exec(compile(f.read_text(encoding="utf-8"), str(f), "exec"), {"X": X})
