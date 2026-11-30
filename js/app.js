@@ -82,6 +82,22 @@
     return a.length === b.length && a.every((x, i) => x === b[i]);
   }
 
+  /* interactive Hotspot / Drag & drop (q.ix) */
+  const hasIx = (q) => !!q.ix;
+  const isAuto = (q) => AUTO.has(q.type) || hasIx(q);
+  const ixSlots = (ix) => (ix.kind === "order" ? ix.answer.map((a, i) => ({ label: "Bước " + (i + 1), answer: a })) : ix.items);
+  function ixGrade(q, resp) {
+    const ix = q.ix; resp = resp || [];
+    if (ix.kind === "pick") {
+      const per = ix.options.map((o) => resp.includes(o) === ix.answer.includes(o));
+      return { ok: per.every(Boolean), right: ix.answer.filter((o) => resp.includes(o)).length, total: ix.answer.length, per };
+    }
+    const per = ixSlots(ix).map((it, i) => resp[i] === it.answer);
+    return { ok: per.every(Boolean), right: per.filter(Boolean).length, total: per.length, per };
+  }
+  const answered = (q, a) => !!a && (a.sel.length > 0 || !!a.note || (a.resp || []).some(Boolean));
+  const gradeQ = (q, a) => (hasIx(q) ? ixGrade(q, a.resp).ok : gradeSel(q, a.sel));
+
   /* ---------- theme ---------- */
   function applyTheme() { if (prefs.theme) document.documentElement.dataset.theme = prefs.theme; else delete document.documentElement.dataset.theme; }
   $("#themeBtn").onclick = () => {
@@ -260,15 +276,15 @@
     app.innerHTML = `
       <h1>${exam ? "Thi thử" : "Học"}</h1>
       <p class="muted">${exam
-        ? "Bài thi có giờ. Đáp án và giải thích chỉ hiện sau khi nộp bài. Câu Hotspot và Kéo thả bạn tự chấm khi xem lại."
-        : "Chọn đáp án là biết đúng sai ngay, kèm giải thích và link tài liệu. Câu Hotspot và Kéo thả: xem đáp án rồi tự chấm."}</p>
+        ? "Bài thi có giờ. Đáp án và giải thích chỉ hiện sau khi nộp bài. Mọi loại câu (kể cả Hotspot và Kéo thả) đều được chấm tự động."
+        : "Trả lời là biết đúng sai ngay, kèm giải thích và link tài liệu. Hotspot dùng ô chọn và nút Yes/No, Kéo thả kéo được thật."}</p>
       <form class="card" id="cfg">
         <fieldset><legend>Domain</legend><div class="chips">
           ${[1, 2, 3, 4].map((d) => `<label class="chip"><input type="checkbox" name="domains" value="${d}" ${cfg.domains.includes(d) ? "checked" : ""}>D${d}: ${DOMAIN_SHORT[d]} <span class="n">${cnt((q) => q.domain === d)}</span></label>`).join("")}
         </div></fieldset>
         <fieldset><legend>Loại câu</legend><div class="chips">
           ${Object.entries(TYPES).map(([k, v]) => `<label class="chip"><input type="checkbox" name="types" value="${k}" ${cfg.types.includes(k) ? "checked" : ""}>${v} <span class="n">${cnt((q) => q.type === k)}</span></label>`).join("")}
-        </div><div class="row small" style="margin-top:6px"><a href="#" id="autoOnly">Chỉ câu chấm tự động</a><a href="#" id="allTypes">Tất cả loại</a></div></fieldset>
+        </div><div class="row small" style="margin-top:6px"><a href="#" id="allTypes">Chọn tất cả loại</a></div></fieldset>
         <div class="grid g2">
           <fieldset><legend>Nguồn câu hỏi</legend><div class="chips">
             ${[["all", "Tất cả"], ["new", "Chưa làm"], ["wrong", `Câu sai (${wrongIds().length})`], ["book", `Đánh dấu ⭐ (${P.bookmarks.length})`]].map(([k, v]) => `<label class="chip"><input type="radio" name="source" value="${k}" ${cfg.source === k ? "checked" : ""}>${v}</label>`).join("")}
@@ -303,7 +319,6 @@
       $("#go").disabled = !n; prefs[mode] = c; savePrefs();
     };
     form.oninput = upd; form.onchange = upd; upd();
-    $("#autoOnly").onclick = (e) => { e.preventDefault(); $$("input[name=types]", form).forEach((i) => (i.checked = AUTO.has(i.value))); upd(); };
     $("#allTypes").onclick = (e) => { e.preventDefault(); $$("input[name=types]", form).forEach((i) => (i.checked = true)); upd(); };
     $("#resetCfg").onclick = () => { prefs[mode] = null; savePrefs(); viewSetup(mode); };
     form.onsubmit = (e) => { e.preventDefault(); startSession(mode, read()); };
@@ -330,7 +345,7 @@
     if (reviewing() || S.mode === "study") {
       const r = resultOf(q);
       if (r === "c") c = "ok"; else if (r === "w") c = "bad"; else if (r === "p") c = "pend";
-    } else if (a && (a.sel.length || a.note)) c = "done";
+    } else if (answered(q, a)) c = "done";
     if (S.flags.includes(id)) c += " flag";
     return c;
   }
@@ -338,13 +353,13 @@
   function resultOf(q) {
     const a = S.ans[q.id];
     if (S.mode === "study" && !(a && a.done)) return "";
-    if (AUTO.has(q.type)) return a && a.sel.length ? (gradeSel(q, a.sel) ? "c" : "w") : S.submitted ? "w" : "";
+    if (isAuto(q)) return answered(q, a) ? (gradeQ(q, a) ? "c" : "w") : S.submitted ? "w" : "";
     return a && a.self ? a.self : "p";
   }
 
   function viewQuiz() {
     const id = S.ids[S.idx], q = BY_ID.get(id), a = A(id);
-    const key = showKey(id), exam = S.mode === "exam", auto = AUTO.has(q.type);
+    const key = showKey(id), exam = S.mode === "exam", auto = AUTO.has(q.type), ix = hasIx(q);
     const ck = auto ? correctKeys(q) : [];
     const multi = q.type === "MULTI";
     const optCls = (o) => {
@@ -375,7 +390,7 @@
           </div>
           ${q.case ? `<p class="small muted">Câu này thuộc case study ${q.case}. <a href="#" data-case="${q.case}">Đọc case study</a>.</p>` : ""}
           <div class="stem">${blocks(q.stem)}</div>
-          ${auto ? `
+          ${ix ? ixHtml(q, a, key) : auto ? `
             ${multi ? `<p class="small muted">Chọn ${needCount(q)} đáp án.</p>` : ""}
             <div class="opts">${q.options.map((o) => `<button class="opt ${optCls(o)}" data-k="${o.key}" ${key ? "disabled" : ""}><span class="k">${o.key}</span><span>${linkify(o.text)}</span></button>`).join("")}</div>
           ` : `
@@ -385,7 +400,7 @@
               <textarea id="note" placeholder="vd: Box 1: TXT, Box 2: ..." ${key ? "readonly" : ""}>${esc(a.note)}</textarea>` : ""}
           `}
           <div class="actions">
-            ${S.mode === "study" && !key ? (auto
+            ${S.mode === "study" && !key ? (ix ? `<button class="btn primary" id="check" ${answered(q, a) ? "" : "disabled"}>Kiểm tra</button>` : auto
               ? (multi ? `<button class="btn primary" id="check" ${a.sel.length ? "" : "disabled"}>Kiểm tra</button>` : "")
               : `<button class="btn primary" id="reveal">Hiện đáp án</button>`) : ""}
             <button class="btn ${isBook(id) ? "on" : ""}" id="book" title="Đánh dấu để ôn lại (phím S)">${isBook(id) ? "⭐ Đã đánh dấu" : "☆ Đánh dấu"}</button>
@@ -401,8 +416,8 @@
           <div class="pal-grid">${S.ids.map((x, i) => `<button class="${palClass(x)} ${i === S.idx ? "cur" : ""}" data-i="${i}" title="Q${x}">${i + 1}</button>`).join("")}</div>
           <div class="legend">${exam && !S.submitted
             ? `<span><i style="background:var(--accent-soft);border-color:var(--accent)"></i>Đã trả lời</span><span><i style="background:var(--warn)"></i>Gắn cờ</span>`
-            : `<span><i style="background:var(--ok-soft);border-color:var(--ok)"></i>Đúng</span><span><i style="background:var(--bad-soft);border-color:var(--bad)"></i>Sai</span><span><i style="background:var(--warn-soft);border-color:var(--warn)"></i>Chờ tự chấm</span>`}</div>
-          <div class="kbd"><kbd>A</kbd>–<kbd>F</kbd> chọn · <kbd>Enter</kbd> kiểm tra/tiếp · <kbd>←</kbd><kbd>→</kbd> chuyển câu · <kbd>S</kbd> đánh dấu${exam ? " · <kbd>R</kbd> gắn cờ" : ""}</div>
+            : `<span><i style="background:var(--ok-soft);border-color:var(--ok)"></i>Đúng</span><span><i style="background:var(--bad-soft);border-color:var(--bad)"></i>Sai</span>`}</div>
+          <div class="kbd">${ix ? (q.ix.kind === "drag" || q.ix.kind === "order" ? "Kéo thả, hoặc bấm một lựa chọn rồi bấm vào ô · " : "") : "<kbd>A</kbd>–<kbd>F</kbd> chọn · "}<kbd>Enter</kbd> kiểm tra/tiếp · <kbd>←</kbd><kbd>→</kbd> chuyển câu · <kbd>S</kbd> đánh dấu${exam ? " · <kbd>R</kbd> gắn cờ" : ""}</div>
         </aside>
       </div>`;
     bindQuiz(q, a);
@@ -413,6 +428,17 @@
   function revealHtml(q, a, r) {
     const auto = AUTO.has(q.type);
     let verdict = "";
+    if (hasIx(q)) {
+      const g = ixGrade(q, a.resp);
+      verdict = !answered(q, a) ? `<div class="verdict bad">Bạn chưa trả lời. Đáp án đúng được đánh dấu ở trên.</div>`
+        : g.ok ? `<div class="verdict ok">✓ Chính xác</div>` : `<div class="verdict bad">✗ Chưa đúng: ${g.right}/${g.total} ${q.ix.kind === "pick" ? "mục đúng đã chọn" : "ô đúng"}. Xem đáp án đúng ở trên.</div>`;
+      return `<div class="reveal">${verdict}
+        <details class="orig"><summary>Xem hình đáp án gốc</summary>${imgs(q.answer_imgs, "đáp án")}</details>
+        <div class="label">Giải thích</div>
+        <div class="expl">${q.explanation.length ? blocks(q.explanation) : '<p class="muted">Tài liệu gốc không có giải thích cho câu này.</p>'}</div>
+        ${q.refs.length ? `<div class="label">Tham khảo</div><ul class="refs">${q.refs.map((u) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a></li>`).join("")}</ul>` : ""}
+      </div>`;
+    }
     if (auto) verdict = !a.sel.length ? `<div class="verdict bad">Bạn chưa trả lời. Đáp án đúng: ${correctKeys(q).join(", ")}</div>`
       : r === "c" ? `<div class="verdict ok">✓ Chính xác</div>` : `<div class="verdict bad">✗ Chưa đúng. Đáp án đúng: ${correctKeys(q).join(", ")}</div>`;
     else verdict = `<div class="verdict ${a.self === "c" ? "ok" : a.self === "w" ? "bad" : "warn"}">
@@ -431,7 +457,7 @@
   function updPalInfo() {
     const el = $("#palInfo"); if (!el) return;
     if (S.mode === "exam" && !S.submitted) {
-      const n = S.ids.filter((x) => { const a = S.ans[x]; return a && (a.sel.length || a.note); }).length;
+      const n = S.ids.filter((x) => answered(BY_ID.get(x), S.ans[x])).length;
       el.textContent = `${n}/${S.ids.length} đã trả lời`;
     } else {
       const rs = S.ids.map((x) => resultOf(BY_ID.get(x)));
@@ -442,6 +468,7 @@
   function bindQuiz(q, a) {
     const id = q.id, auto = AUTO.has(q.type), multi = q.type === "MULTI";
     $$(".opt").forEach((b) => (b.onclick = () => choose(b.dataset.k)));
+    if (hasIx(q)) bindIx(q, a);
     const note = $("#note");
     if (note && !note.readOnly) note.oninput = () => { a.note = note.value; saveS(); refreshPal(); };
     $("#check")?.addEventListener("click", check);
@@ -464,6 +491,10 @@
       viewQuiz();
     }
     function check() {
+      if (hasIx(q)) {
+        if (!answered(q, a)) return;
+        a.done = true; record(id, ixGrade(q, a.resp).ok); saveS(); viewQuiz(); return;
+      }
       if (!a.sel.length) return;
       if (multi && a.sel.length !== needCount(q) && !check.warned) { check.warned = true; toast(`Câu này cần chọn ${needCount(q)} đáp án`); return; }
       check.warned = false;
@@ -482,7 +513,7 @@
     }
     function next() {
       if (S.mode === "study" && !showKey(id)) {
-        if (auto && a.sel.length) return check();
+        if ((auto && a.sel.length) || (hasIx(q) && answered(q, a))) return check();
       }
       if (S.idx < S.ids.length - 1) return move(1);
       if (S.mode === "study") return finishStudy();
@@ -491,7 +522,7 @@
     }
     // keyboard
     document.onkeydown = (e) => {
-      if (!location.hash.startsWith("#/quiz") || e.target.matches("textarea, input") || e.metaKey || e.ctrlKey || e.altKey || $("dialog[open]")) return;
+      if (!location.hash.startsWith("#/quiz") || e.target.matches("textarea, input, select") || e.metaKey || e.ctrlKey || e.altKey || $("dialog[open]")) return;
       const k = e.key.toUpperCase();
       if (auto && /^[A-H]$/.test(k) && q.options.some((o) => o.key === k)) { e.preventDefault(); return choose(k); }
       if (/^[1-8]$/.test(k) && auto && q.options[+k - 1]) { e.preventDefault(); return choose(q.options[+k - 1].key); }
@@ -502,13 +533,94 @@
       if (k === "R" && $("#flag")) return $("#flag").click();
     };
   }
+  /* ---------- interactive answer areas ---------- */
+  let ddPick = null; // tapped pool item, for click/tap placement
+  function ixHtml(q, a, key) {
+    const ix = q.ix, resp = (a.resp = a.resp || []);
+    const g = key ? ixGrade(q, resp) : null;
+    const mark = (i) => (g ? (g.per[i] ? " right" : " wrong") : "");
+    const fix = (i, ans) => (g && !g.per[i] ? `<div class="ix-fix">Đáp án đúng: <b>${esc(ans)}</b></div>` : "");
+    const orig = `<details class="orig"><summary>Xem hình Answer area gốc</summary>${imgs(q.answer_area, "answer area")}</details>`;
+    if (ix.kind === "select") {
+      return `<div class="label">Answer area</div><div class="ix">${ix.items.map((it, i) => `
+        <div class="ix-row${mark(i)}"><div class="ix-label">${esc(it.label)}</div>
+          <select data-ix="${i}" ${key ? "disabled" : ""} aria-label="${esc(it.label)}"><option value="">— Chọn —</option>
+            ${it.options.map((o, j) => `<option value="${j}" ${resp[i] === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>${fix(i, it.answer)}</div>`).join("")}</div>${orig}`;
+    }
+    if (ix.kind === "yesno") {
+      return `<div class="label">Answer area</div><div class="ix"><table class="yn"><tr><th>Statements</th><th>Yes</th><th>No</th></tr>
+        ${ix.items.map((it, i) => `<tr class="${mark(i).trim()}"><td>${esc(it.label)}${fix(i, it.answer)}</td>
+          ${["Yes", "No"].map((v) => `<td class="c"><label class="yn-opt${g && it.answer === v ? " key" : ""}"><input type="radio" name="yn${i}" value="${v}" data-yn="${i}" ${resp[i] === v ? "checked" : ""} ${key ? "disabled" : ""}><span class="sr">${v}</span></label></td>`).join("")}</tr>`).join("")}
+        </table></div>${orig}`;
+    }
+    if (ix.kind === "pick") {
+      return `<div class="label">Answer area: chọn tất cả mục cần dùng</div><div class="area">${imgs(q.answer_area, "answer area")}</div>
+        <div class="ix pick">${ix.options.map((o, i) => { const on = resp.includes(o), want = ix.answer.includes(o);
+          const c = g ? (want ? (on ? " right" : " miss") : on ? " wrong" : "") : on ? " sel" : "";
+          return `<label class="pick-item${c}"><input type="checkbox" data-pk="${i}" ${on ? "checked" : ""} ${key ? "disabled" : ""}>${esc(o)}</label>`; }).join("")}</div>`;
+    }
+    // drag / order
+    const slots = ixSlots(ix);
+    const used = new Set(resp.filter(Boolean));
+    return `<div class="dd${key ? " locked" : ""}">
+      <div class="dd-pool"><div class="label">${ix.kind === "order" ? "Actions" : "Lựa chọn"}</div>
+        ${ix.pool.map((p, j) => `<div class="dd-item${!ix.reuse && used.has(p) ? " used" : ""}${ddPick === j ? " picked" : ""}" ${key ? "" : 'draggable="true" tabindex="0"'} data-p="${j}">${esc(p)}</div>`).join("")}
+        ${ix.reuse && !key ? '<div class="small muted">Mỗi lựa chọn có thể dùng nhiều lần.</div>' : ""}</div>
+      <div class="dd-area"><div class="label">Answer area${ix.kind === "order" ? " (đúng thứ tự)" : ""}</div>
+        ${slots.map((s, i) => `<div class="dd-row"><span class="dd-label">${esc(s.label)}</span>
+          <div class="dd-slot${resp[i] ? " filled" : ""}${mark(i)}" data-s="${i}" ${resp[i] && !key ? 'draggable="true"' : ""}>${resp[i] ? esc(resp[i]) : '<span class="muted">Kéo vào đây</span>'}</div></div>${fix(i, s.answer)}`).join("")}
+        ${!key ? '<div class="small muted">Bấm vào ô đã điền để bỏ ra.</div>' : ""}</div>
+    </div>${orig}`;
+  }
+
+  function bindIx(q, a) {
+    if (showKey(q.id)) return;
+    const ix = q.ix, resp = (a.resp = a.resp || []);
+    const changed = () => { saveS(); viewQuiz(); };
+    $$("select[data-ix]").forEach((el) => (el.onchange = () => { const i = +el.dataset.ix; resp[i] = el.value === "" ? null : ix.items[i].options[+el.value]; saveS(); refreshPal(); $("#check") && ($("#check").disabled = !answered(q, a)); }));
+    $$("input[data-yn]").forEach((el) => (el.onchange = () => { resp[+el.dataset.yn] = el.value; saveS(); refreshPal(); $("#check") && ($("#check").disabled = !answered(q, a)); }));
+    $$("input[data-pk]").forEach((el) => (el.onchange = () => {
+      const o = ix.options[+el.dataset.pk];
+      a.resp = el.checked ? [...resp.filter((x) => x !== o), o] : resp.filter((x) => x !== o); changed();
+    }));
+    if (ix.kind !== "drag" && ix.kind !== "order") return;
+    const place = (j, i) => {
+      const val = ix.pool[j];
+      if (!ix.reuse) resp.forEach((v, k) => { if (v === val) resp[k] = null; });
+      resp[i] = val; ddPick = null; changed();
+    };
+    $$(".dd-item").forEach((el) => {
+      const j = +el.dataset.p;
+      el.ondragstart = (e) => { e.dataTransfer.setData("text/plain", "p:" + j); e.dataTransfer.effectAllowed = "move"; };
+      el.onclick = () => { if (el.classList.contains("used")) return; ddPick = ddPick === j ? null : j; viewQuiz(); };
+      el.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); el.click(); } };
+    });
+    $$(".dd-slot").forEach((el) => {
+      const i = +el.dataset.s;
+      el.ondragstart = (e) => { e.dataTransfer.setData("text/plain", "s:" + i); };
+      el.ondragover = (e) => { e.preventDefault(); el.classList.add("over"); };
+      el.ondragleave = () => el.classList.remove("over");
+      el.ondrop = (e) => {
+        e.preventDefault(); el.classList.remove("over");
+        const [t, n] = e.dataTransfer.getData("text/plain").split(":");
+        if (t === "p") place(+n, i);
+        else if (t === "s" && +n !== i) { const tmp = resp[i]; resp[i] = resp[+n]; resp[+n] = tmp ?? null; changed(); }
+      };
+      el.onclick = () => { if (ddPick !== null) place(ddPick, i); else if (resp[i]) { resp[i] = null; changed(); } };
+    });
+    // dropping a filled slot back onto the pool clears it
+    const pool = $(".dd-pool");
+    pool.ondragover = (e) => e.preventDefault();
+    pool.ondrop = (e) => { e.preventDefault(); const [t, n] = e.dataTransfer.getData("text/plain").split(":"); if (t === "s") { resp[+n] = null; changed(); } };
+  }
+
   function refreshPal() {
     $$(".pal-grid button").forEach((b, i) => { b.className = palClass(S.ids[i]) + (i === S.idx ? " cur" : ""); });
     updPalInfo();
   }
   function move(d) {
     const n = S.idx + d; if (n < 0 || n >= S.ids.length) return;
-    S.idx = n; saveS(); viewQuiz(); scrollTopCard();
+    S.idx = n; ddPick = null; saveS(); viewQuiz(); scrollTopCard();
   }
   function scrollTopCard() { const c = $("#qcard"); if (c && c.getBoundingClientRect().top < 0) c.scrollIntoView({ block: "start" }); }
 
@@ -525,14 +637,14 @@
   async function submit(timeUp) {
     if (S.submitted) return;
     if (!timeUp) {
-      const un = S.ids.filter((x) => { const a = S.ans[x]; return !(a && (a.sel.length || a.note)); }).length;
+      const un = S.ids.filter((x) => !answered(BY_ID.get(x), S.ans[x])).length;
       const fl = S.flags.length;
       const msg = (un ? `Còn ${un} câu chưa trả lời. ` : "") + (fl ? `${fl} câu đang gắn cờ. ` : "") + "Nộp bài?";
       if (!(await confirmBox(msg)) || S.submitted) return;
     }
     clearInterval(timerH);
     S.submitted = true; S.end = Math.min(Date.now(), S.deadline); S.idx = 0;
-    S.ids.forEach((x) => { const q = BY_ID.get(x); if (AUTO.has(q.type)) record(x, gradeSel(q, A(x).sel)); });
+    S.ids.forEach((x) => { const q = BY_ID.get(x); if (isAuto(q)) record(x, gradeQ(q, A(x))); });
     const sum = summary();
     P.exams.push({ t: S.start, total: S.ids.length, correct: sum.c, graded: sum.graded, dur: S.end - S.start, sid: S.start });
     saveP(); saveS();
@@ -585,7 +697,7 @@
       </table></div></div>
       <div class="card">
         <div class="row" style="margin-bottom:8px"><h3 style="margin:0">Danh sách câu</h3><span class="spacer"></span>
-          ${[["all", "Tất cả"], ["w", "Sai"], ["p", "Chờ tự chấm"], ["c", "Đúng"]].map(([k, v]) => `<button class="btn ${filt === k ? "on" : ""}" data-f="${k}">${v}</button>`).join("")}</div>
+          ${[["all", "Tất cả"], ["w", "Sai"], ...(sum.p ? [["p", "Chờ tự chấm"]] : []), ["c", "Đúng"]].map(([k, v]) => `<button class="btn ${filt === k ? "on" : ""}" data-f="${k}">${v}</button>`).join("")}</div>
         <div class="tbl-wrap"><table>
           <tr><th>#</th><th>Câu</th><th>Loại</th><th>Kết quả</th></tr>
           ${list.map((x) => `<tr><td class="tnum">${x.i + 1}</td><td><a href="#" data-go="${x.i}">Q${x.q.id}</a> <span class="muted small">${esc(firstLine(x.q))}</span></td><td class="small">${TYPES[x.q.type]}</td>

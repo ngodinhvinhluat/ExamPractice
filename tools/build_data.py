@@ -9,6 +9,9 @@ fetch) lets index.html run straight from the file system.
 import html, json, re, shutil, sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from interactive_src import SPECS  # noqa: E402
+
 src = Path(sys.argv[1] if len(sys.argv) > 1 else "../az-140-md")
 root = Path(__file__).resolve().parent.parent
 
@@ -60,6 +63,8 @@ for q in qs:
         q["type"] = "DRAGDROP"
     if not isinstance(q["answer"], list):
         q["answer"] = []
+    if q["id"] in SPECS:
+        q["ix"] = SPECS[q["id"]]
 
 data = {
     "domains": DOMAINS,
@@ -75,4 +80,4 @@ data = {
 if (root / "img").exists():
     shutil.rmtree(root / "img")
 shutil.copytree(src / "img", root / "img")
-print(f"{len(qs)} questions, {len(data['cases'])} cases, {len(list((root/'img').iterdir()))} images")
+print(f"{sum('ix' in q for q in qs)} interactive,", f"{len(qs)} questions, {len(data['cases'])} cases, {len(list((root/'img').iterdir()))} images")
