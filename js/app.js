@@ -759,6 +759,111 @@
     saveS(); go("quiz");
   }
 
+
+  /* ---------- knowledge widgets ---------- */
+  const WIDGETS = {
+    vmcalc(el) {
+      el.innerHTML = `
+        <div class="w-head"><strong>Tính cỡ host pool</strong><button class="btn ghost w-preset" data-preset="q55">Nạp ví dụ Q55</button></div>
+        <div class="w-form">
+          <label>Người dùng đồng thời<input type="number" data-k="u" min="1" max="20000" value="400"></label>
+          <label>Workload<select data-k="w"><option value="6">Light: 6 người/vCPU</option><option value="4" selected>Medium: 4 người/vCPU</option><option value="2">Heavy: 2 người/vCPU</option><option value="1">Power: 1 người/vCPU (GPU)</option></select></label>
+          <label>vCPU mỗi host<select data-k="c"><option>4</option><option selected>8</option><option>16</option></select></label>
+          <label>Giá mỗi vCPU mỗi giờ (USD, tự nhập)<input type="number" data-k="p" min="0" step="0.005" value="0.05"></label>
+          <label>Giờ chạy mỗi ngày khi có scaling plan <span class="muted" data-k="hv"></span><input type="range" data-k="h" min="2" max="24" value="10"></label>
+          <label class="w-chk"><input type="checkbox" data-k="n"> Thêm 1 host dự phòng (N+1)</label>
+        </div>
+        <div class="w-out" data-k="out"></div>`;
+      const g = (k) => el.querySelector(`[data-k="${k}"]`);
+      const fmt = (n) => n.toLocaleString("vi-VN", { maximumFractionDigits: 0 });
+      const calc = () => {
+        const users = Math.max(1, Math.min(20000, +g("u").value || 1)), dens = +g("w").value, vcpu = +g("c").value, price = Math.max(0, +g("p").value || 0), hours = +g("h").value, spare = g("n").checked;
+        g("hv").textContent = `(${hours} giờ)`;
+        const per = vcpu * dens, need = Math.ceil(users / per), hosts = need + (spare ? 1 : 0);
+        const series = dens === 1 ? `NV-series (GPU), ${vcpu} vCPU` : `D${vcpu}s_v5 (${vcpu} vCPU, ${vcpu * 4} GB RAM)`;
+        const full = hosts * vcpu * price * 24 * 30, sched = hosts * vcpu * price * hours * 30;
+        const shown = Math.min(hosts, 60), avg = users / need;
+        const tiles = Array.from({ length: shown }, (_, i) => {
+          const isSpare = spare && i === hosts - 1;
+          const n = isSpare ? 0 : Math.min(per, Math.round(avg));
+          return `<span class="w-host${isSpare ? " spare" : ""}" title="${isSpare ? "Host dự phòng" : `≈ ${n}/${per} phiên`}"><i style="height:${isSpare ? 0 : Math.round((n / per) * 100)}%"></i></span>`;
+        }).join("") + (hosts > shown ? `<span class="small muted">+${hosts - shown} host</span>` : "");
+        const warn = vcpu === 4 && dens === 1 ? '<p class="w-note bad-t">Power user với 4 vCPU chỉ chứa 4 người mỗi host. Nên chọn VM lớn hơn có GPU.</p>' : "";
+        g("out").innerHTML = `
+          <div class="w-kpis">
+            <div><span>Người mỗi host</span><b>${per}</b><small>${vcpu} vCPU × ${dens}</small></div>
+            <div><span>Số host</span><b>${hosts}</b><small>⌈${fmt(users)} ÷ ${per}⌉${spare ? " + 1" : ""}</small></div>
+            <div><span>Max session limit</span><b>${per}</b><small>${spare ? `mất 1 host vẫn đủ ${fmt(need * per)} chỗ` : "đặt trên host pool"}</small></div>
+            <div><span>Quota vCPU cần</span><b>${fmt(hosts * vcpu)}</b><small>theo family, theo region</small></div>
+          </div>
+          <div class="w-hosts" aria-label="Mỗi ô là một session host, phần tô màu là số phiên">${tiles}</div>
+          <p class="w-note">Gợi ý cỡ VM: <b>${series}</b>. Cùng tổng vCPU thì chi phí gần như nhau, nên chọn cỡ host theo mật độ hợp lý (4–16 vCPU) và theo khả năng chịu lỗi.</p>
+          <div class="w-cost">
+            <div><span>Chạy 24/7</span><b>$${fmt(full)}</b><small>/ tháng</small></div>
+            <div class="ok"><span>Scaling plan, ${hours} giờ/ngày</span><b>$${fmt(sched)}</b><small>tiết kiệm ${full ? Math.round((1 - sched / full) * 100) : 0}%</small></div>
+          </div>
+          <p class="w-note muted">Chỉ tính compute với giá bạn nhập (giá thật xem Azure Pricing Calculator theo region). Chưa gồm đĩa, storage profile, mạng. Reserved Instance hợp với số host chạy cả ngày, còn scaling plan hợp với phần chạy theo giờ.</p>${warn}`;
+      };
+      el.oninput = calc;
+      el.querySelector(".w-preset").onclick = () => { g("u").value = 400; g("w").value = "4"; g("c").value = "4"; g("n").checked = false; calc(); };
+      calc();
+    },
+    lbsim(el) {
+      const st = { algo: "breadth", max: 4, n: 4, hosts: [], log: "Bấm “Thêm người dùng” để bắt đầu.", users: 0 };
+      const reset = () => { st.hosts = Array.from({ length: st.n }, () => ({ s: 0, drain: false })); st.users = 0; st.log = "Bấm “Thêm người dùng” để bắt đầu."; };
+      reset();
+      const pick = () => {
+        const ok = st.hosts.map((h, i) => ({ ...h, i })).filter((h) => !h.drain && h.s < st.max);
+        if (!ok.length) return -1;
+        ok.sort((a, b) => (st.algo === "breadth" ? a.s - b.s : b.s - a.s) || a.i - b.i);
+        return ok[0].i;
+      };
+      const add = () => {
+        const i = pick();
+        if (i < 0) {
+          const cap = st.hosts.filter((h) => !h.drain).length * st.max;
+          st.log = `<span class="bad-t">Không còn host nhận phiên.</span> Sức chứa hiện tại ${cap} phiên (host drain không tính). Thực tế: scaling plan hoặc Start VM on Connect sẽ bật thêm host.`;
+          return;
+        }
+        const before = st.hosts[i].s;
+        st.hosts[i].s++; st.users++;
+        st.log = st.algo === "breadth"
+          ? `Người dùng ${st.users} → <b>Host ${i + 1}</b>: breadth-first chọn host <b>ít phiên nhất</b> (đang có ${before}).`
+          : `Người dùng ${st.users} → <b>Host ${i + 1}</b>: depth-first chọn host <b>nhiều phiên nhất chưa đạt max ${st.max}</b> (đang có ${before}).`;
+      };
+      const render = () => {
+        el.innerHTML = `
+          <div class="w-head"><strong>Mô phỏng load balancing</strong>
+            <span class="seg">${[["breadth", "Breadth-first"], ["depth", "Depth-first"]].map(([k, v]) => `<button class="btn${st.algo === k ? " on" : ""}" data-algo="${k}">${v}</button>`).join("")}</span></div>
+          <div class="row small">
+            <label>Max session limit <select data-k="max">${[2, 3, 4, 5, 6, 8].map((v) => `<option ${v === st.max ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+            <label>Số host <select data-k="n">${[2, 3, 4, 5, 6].map((v) => `<option ${v === st.n ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+            <span class="spacer"></span>
+            <button class="btn primary" data-act="add">+ Thêm người dùng</button>
+            <button class="btn" data-act="fill">+5</button>
+            <button class="btn ghost" data-act="reset">Đặt lại</button>
+          </div>
+          <div class="lb-hosts">${st.hosts.map((h, i) => `<button class="lb-host${h.drain ? " drain" : ""}" data-h="${i}" title="Bấm để bật/tắt drain mode">
+            <span class="lb-name">Host ${i + 1}</span>
+            <span class="lb-slots">${Array.from({ length: st.max }, (_, k) => `<i class="${k < h.s ? "on" : ""}"></i>`).join("")}</span>
+            <span class="small ${h.drain ? "bad-t" : "muted"}">${h.drain ? "Drain on" : `${h.s}/${st.max} phiên`}</span></button>`).join("")}</div>
+          <p class="w-note" aria-live="polite">${st.log}</p>`;
+      };
+      el.onclick = (e) => {
+        const b = e.target.closest("button"); if (!b) return;
+        if (b.dataset.algo) st.algo = b.dataset.algo;
+        else if (b.dataset.act === "add") add();
+        else if (b.dataset.act === "fill") for (let k = 0; k < 5; k++) add();
+        else if (b.dataset.act === "reset") reset();
+        else if (b.dataset.h) { const h = st.hosts[+b.dataset.h]; h.drain = !h.drain; st.log = `Host ${+b.dataset.h + 1}: drain mode <b>${h.drain ? "On" : "Off"}</b>. ${h.drain ? "Phiên cũ vẫn chạy, nhưng host không nhận phiên mới." : "Host nhận phiên mới trở lại."}`; }
+        render();
+      };
+      el.onchange = (e) => { const k = e.target.dataset.k; if (k) { st[k] = +e.target.value; if (k === "n") reset(); else st.hosts.forEach((h) => (h.s = Math.min(h.s, st.max))); render(); } };
+      render();
+    },
+  };
+  const mountWidgets = (root) => $$(".kn-widget", root).forEach((el) => WIDGETS[el.dataset.widget]?.(el));
+
   /* ---------- knowledge ---------- */
   function topicStat(t) {
     const seen = t.qids.filter((id) => stat(id));
@@ -801,10 +906,11 @@
       </div>
       <details class="card kn-qs"><summary>Danh sách ${t.qids.length} câu liên quan</summary><ul>${t.qids.map((q) => qrow(BY_ID.get(q))).join("")}</ul></details>
       <div class="kn-pager">${prev ? `<a class="btn ghost" href="#/learn/${prev.id}">← ${esc(prev.title)}</a>` : "<span></span>"}${next ? `<a class="btn ghost" href="#/learn/${next.id}">${esc(next.title)} →</a>` : ""}</div>`;
+    mountWidgets(app);
     const label = `Chủ đề: ${t.title}`;
     $("#knStudy").onclick = () => studyFrom(t.qids, 0, label);
     if (wrongIn.length) $("#knWrong").onclick = () => studyFrom(wrongIn, 0, `Ôn sai: ${t.title}`);
-    $$("[data-q]").forEach((a) => (a.onclick = (e) => {
+    $$("a[data-q]").forEach((a) => (a.onclick = (e) => {
       e.preventDefault(); const q = +a.dataset.q;
       return t.qids.includes(q) ? studyFrom(t.qids, t.qids.indexOf(q), label) : studyFrom([q], 0, "Câu " + q);
     }));

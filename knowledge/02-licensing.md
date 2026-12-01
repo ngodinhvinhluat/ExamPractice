@@ -8,6 +8,8 @@ Chi phí AVD gồm hai phần tách biệt:
 
 Riêng dịch vụ AVD (broker, gateway, web client) không tính phí.
 
+![Hai lớp chi phí. Lớp 1 phụ thuộc người dùng là ai và session host chạy OS gì. Lớp 2 luôn phải trả.](diagrams/license-layers.svg)
+
 ## 1. License theo OS của session host
 
 | Session host chạy | Người dùng nội bộ cần | Ghi chú |

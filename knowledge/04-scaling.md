@@ -5,6 +5,8 @@
 
 Một scaling plan gồm **các lịch (schedule)**. Mỗi lịch có 4 giai đoạn: **Ramp-up → Peak → Ramp-down → Off-peak**.
 
+![Pool 20 host trong một ngày. Số host chạy bám theo số phiên, nên ngoài giờ gần như không tốn tiền compute.](diagrams/scaling-day.svg)
+
 | Thiết lập | Ý nghĩa |
 |---|---|
 | **Minimum percentage of hosts** (ramp-up) | Số host bật sẵn khi vào giai đoạn. Ví dụ 20% × 20 host = **4 host** (Q54). |
@@ -21,6 +23,8 @@ Một scaling plan gồm **các lịch (schedule)**. Mỗi lịch có 4 giai đo
 - Bật trong **Properties của host pool** (Q57, Q299).
 - Khi người dùng kết nối mà **không còn host đang chạy có chỗ trống**, AVD tự bật một VM đang deallocated.
 - **Role:** **Desktop Virtualization Power On Contributor** cho service principal **Azure Virtual Desktop** (Q79, Q231). Managed identity của VM không dùng được, vì VM đang tắt.
+
+![Start VM on Connect chỉ bật VM đang tắt khi mọi host đang chạy đã hết chỗ.](diagrams/startvm.svg)
 
 **Tính nhanh (Q279):** max 5 phiên, Host1 có 3 phiên, Host2 có 2 phiên, Host3 đang tắt. Còn trống 2 + 3 = 5 chỗ, nên người thứ **6** mới làm Host3 khởi động.
 

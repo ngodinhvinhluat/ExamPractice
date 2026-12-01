@@ -3,6 +3,8 @@
 
 ## 1. Bảng role built-in
 
+![Mỗi role gắn với một loại đối tượng. Người dùng cuối chỉ cần Desktop Virtualization User trên app group.](diagrams/rbac-scope.svg)
+
 | Role | Làm được | Không làm được |
 |---|---|---|
 | **Desktop Virtualization Contributor** | Mọi thứ trên AVD (pool, app group, workspace, session host) | Gán role cho người khác, tạo VM |

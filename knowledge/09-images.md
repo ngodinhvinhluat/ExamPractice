@@ -3,9 +3,7 @@
 
 ## 1. Cấu trúc Azure Compute Gallery
 
-```
-Gallery ─> Image definition (OS, Gen1/Gen2, Generalized/Specialized, Security type) ─> Image version (1.0.0, 1.1.0…) ─> Replica ở các region
-```
+![Image phải được generalize trước khi capture, và phải có replica ở region của host pool.](diagrams/image-pipeline.svg)
 
 Thứ tự tạo: **Gallery → Image definition → Image version** (Q18).
 

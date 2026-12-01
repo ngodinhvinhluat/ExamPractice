@@ -19,6 +19,8 @@ Ví dụ `Standard_D4s_v5`, `Standard_NV12ads_A10_v5`:
 
 ## 2. Bảng chọn dòng VM
 
+![Đi từ workload tới dòng VM. Chữ **s** trong tên size (Dsv5, Esv5) là hỗ trợ Premium SSD.](diagrams/vm-series.svg)
+
 | Dòng | Đặc điểm | Dùng cho AVD khi | Ví dụ trong đề |
 |---|---|---|---|
 | **D** (Dsv4, Dsv5, Dasv5) | Cân bằng CPU/RAM | Văn phòng, Office 365, Teams, đa số pool multi-session | Q5 Pool2 (Office + Teams) → Dsv4 |
@@ -57,6 +59,10 @@ Một số quy tắc đi kèm:
 - Ca khác giờ không cộng dồn, nên tính theo số người **đồng thời** chứ không theo tổng người dùng.
 
 **Ví dụ chịu lỗi (Q221):** cần 60 phiên với 4 host và vẫn phục vụ đủ khi 1 host hỏng. Còn 3 host chạy, nên max session limit = 60 ÷ 3 = **20**.
+
+**Thử tính:** đổi số người dùng, workload và cỡ VM để xem số host, max session limit, tổng vCPU cần quota và chi phí khi chạy 24/7 so với chỉ chạy giờ làm việc.
+
+<!-- widget: vmcalc -->
 
 ## 4. Đĩa và tùy chọn tạo VM
 
