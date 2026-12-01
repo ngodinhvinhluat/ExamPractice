@@ -3,11 +3,7 @@
 
 ## 1. Các đối tượng chính
 
-```
-Workspace ──(đăng ký)──> Application group ──(thuộc)──> Host pool ──(chứa)──> Session host (VM)
-                               ▲
-                       User/Group được gán (role Desktop Virtualization User)
-```
+![Người dùng được gán vào app group, không gán vào host pool (trừ personal pool). App group phải đăng ký vào workspace thì mới hiện trong client.](diagrams/avd-objects.svg)
 
 | Đối tượng | Vai trò | Quy tắc hay ra đề |
 |---|---|---|
@@ -39,6 +35,10 @@ Workspace ──(đăng ký)──> Application group ──(thuộc)──> Hos
 - Bảng session host có một host 59 phiên, các host khác 0 → đang dùng **depth-first** (Q221).
 
 Host **nhận phiên mới** khi: Available + **Drain mode Off** + chưa đạt max session limit (Q28).
+
+**Thử mô phỏng:** bấm thêm người dùng để xem phiên mới vào host nào theo từng thuật toán. Bấm vào một host để bật hoặc tắt drain mode.
+
+<!-- widget: lbsim -->
 
 ## 4. Drain mode và bảo trì
 

@@ -5,6 +5,8 @@
 
 Ứng dụng được **đóng gói container hóa** và **mount động** vào session host khi người dùng đăng nhập. Ứng dụng không cài vào OS và chỉ có mặt trong phiên (Q132, Q167).
 
+![App attach: ứng dụng nằm trong file ảnh đĩa trên share và chỉ được mount vào phiên.](diagrams/app-attach.svg)
+
 **Quy trình (Q136, Q175):**
 1. Tạo **chứng chỉ ký** (signing certificate). Session host phải tin chứng chỉ này.
 2. Dùng **MSIX Packaging Tool** chuyển MSI/EXE thành **gói MSIX** và ký.
@@ -20,6 +22,8 @@
 ## 2. Microsoft Teams trên AVD
 
 Muốn gọi/họp được tối ưu (media offload về client), **trên session host** cần:
+
+![WebRTC Redirector chuyển audio/video từ session host về client.](diagrams/teams-offload.svg)
 
 | Thành phần | Ghi chú |
 |---|---|

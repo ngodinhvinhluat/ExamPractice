@@ -4,7 +4,8 @@ Each note starts with "# Title" and "<!-- refs: key key ... -->". The keys are
 _refs.R keys; a question belongs to a topic when its solution cites one of them,
 or when the note mentions it as "Q55". Supported Markdown: ## / ### headings,
 pipe tables, "- " and "1. " lists (nested by indent), "> " tips, ``` fences,
-**bold**, *italic*, `code`.
+**bold**, *italic*, `code`, ![caption](diagrams/x.svg) figures (inlined SVG)
+and <!-- widget: name --> placeholders rendered by js/app.js.
 """
 import html
 import re
@@ -61,13 +62,31 @@ def render_list(lines):
     return "".join(html_out)
 
 
-def render(md: str):
+FIG = re.compile(r"^!\[(.*)\]\((diagrams/[\w-]+\.svg)\)\s*$")
+WIDGET = re.compile(r"^<!--\s*widget:\s*([\w-]+)\s*-->\s*$")
+WIDGETS = {"vmcalc", "lbsim"}
+
+
+def figure(folder: Path, caption: str, src: str) -> str:
+    svg = (folder / src).read_text(encoding="utf-8").strip()
+    assert svg.startswith("<svg"), src
+    return f'<figure class="kn-fig"><div class="fig-scroll">{svg}</div><figcaption>{inline(caption)}</figcaption></figure>'
+
+
+def render(md: str, folder: Path = Path(".")):
     lines = md.split("\n")
     out, toc, i, n = [], [], 0, 0
     title = ""
     while i < len(lines):
         ln = lines[i]
-        if ln.startswith("<!--") or not ln.strip():
+        if m := FIG.match(ln):
+            out.append(figure(folder, m.group(1), m.group(2)))
+            i += 1
+        elif m := WIDGET.match(ln):
+            assert m.group(1) in WIDGETS, m.group(1)
+            out.append(f'<div class="kn-widget" data-widget="{m.group(1)}"></div>')
+            i += 1
+        elif ln.startswith("<!--") or not ln.strip():
             i += 1
         elif ln.startswith("# "):
             title = ln[2:].strip()
@@ -111,7 +130,7 @@ def render(md: str):
             out.append(render_list(buf))
         else:
             buf = []
-            while i < len(lines) and lines[i].strip() and not re.match(r"^(#|\||>|```)", lines[i]) and not LI.match(lines[i]):
+            while i < len(lines) and lines[i].strip() and not re.match(r"^(#|\||>|```|!\[|<!--)", lines[i]) and not LI.match(lines[i]):
                 buf.append(lines[i])
                 i += 1
             out.append("<p>" + "<br>".join(inline(b) for b in buf) + "</p>")
@@ -127,7 +146,7 @@ def load_knowledge(folder: Path, sol_keys: dict, all_ids: set, valid_refs: set):
         keys = m.group(1).split() if m else []
         for k in keys:
             assert k in valid_refs, f"{f.name}: unknown ref {k}"
-        title, toc, body = render(md)
+        title, toc, body = render(md, folder)
         tid = f.stem.split("-", 1)[1]
         mentioned = {int(x) for x in QREF.findall(md)}
         assert mentioned <= all_ids, f"{f.name}: unknown question {sorted(mentioned - all_ids)}"

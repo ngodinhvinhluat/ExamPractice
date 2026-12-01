@@ -9,6 +9,8 @@
 | **Microsoft Entra Domain Services** (managed domain) | User trong Entra ID, kể cả cloud-only, **sau khi có password hash** | Cloud-only có từ trước phải **đổi mật khẩu** để sinh hash (Q40). Người join máy: thành viên **AAD DC Administrators**. GPO có sẵn: **AADDC Users / AADDC Computers** |
 | **Microsoft Entra joined** | User Entra (cloud-only lẫn hybrid) | Cần role **Virtual Machine User Login** (hoặc Administrator Login) (Q268). FSLogix trên Azure Files dùng **Entra Kerberos**, trước đây yêu cầu user hybrid. |
 
+![Kiểu join của host quyết định nguồn tài khoản nào đăng nhập được.](diagrams/join-types.svg)
+
 **Mẹo:** câu hỏi "user nào đăng nhập được" thì nhìn vào **kiểu join của host** và **nguồn gốc user** (synced, cloud-only, guest).
 
 ## 2. Kết nối tới host Entra-joined từ thiết bị không cùng tenant hoặc không join Entra
@@ -34,6 +36,8 @@
 **Các app trong Target resources:**
 - **Azure Virtual Desktop** (9cdead84-…): subscribe feed và kết nối.
 - **Microsoft Remote Desktop / Windows Cloud Login**: xác thực vào session host khi bật **SSO** (Q84).
+
+![Sign-in frequency là khoảng thời gian không phải xác thực lại. Lần đầu và sau khi hết hạn thì bị hỏi.](diagrams/ca-timeline.svg)
 
 **Tính thời điểm bị hỏi MFA (Q72):** lần subscribe đầu tiên thì có. Kết nối trong vòng sign-in frequency thì không. Quá thời hạn thì có. Exchange Online không nằm trong Target resources thì policy không áp dụng (Q67).
 

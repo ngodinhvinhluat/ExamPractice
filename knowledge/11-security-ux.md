@@ -3,6 +3,8 @@
 
 ## 1. RDP Properties (cấu hình trên host pool)
 
+![RDP Properties chỉ điều khiển kết nối. Thứ gì chạy trong Windows thì cấu hình trên session host.](diagrams/where-settings.svg)
+
 | Nhóm | Ví dụ | Câu |
 |---|---|---|
 | Device redirection | Clipboard `redirectclipboard:i:0`, ổ đĩa `drivestoredirect:s:`, audio `audiomode:i:2` (tắt âm thanh) | Q122, Q217, Q338 |

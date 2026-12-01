@@ -3,6 +3,8 @@
 
 ## 1. Giám sát
 
+![Mọi dữ liệu giám sát AVD đều về Log Analytics workspace.](diagrams/monitor-flow.svg)
+
 | Công cụ | Dùng cho |
 |---|---|
 | **AVD Insights** | Workbook trên **Log Analytics workspace**. Session host gửi dữ liệu qua **Azure Monitor Agent** (Q204, Q242) |
@@ -36,6 +38,8 @@ WVDConnections
 - Liên quan: Q194, Q209, Q235, Q240, Q243, Q258.
 
 ## 3. Disaster recovery cho AVD
+
+![Active-passive: region DR có sẵn host pool, profile và image. Chuyển đổi thủ công khi cần.](diagrams/dr-active-passive.svg)
 
 | Mô hình | Đặc điểm | Chọn khi |
 |---|---|---|

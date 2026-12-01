@@ -3,9 +3,7 @@
 
 ## 1. Luồng kết nối (reverse connect)
 
-```
-Client ──HTTPS 443──> AVD Gateway/Broker (PaaS của Microsoft) <──443 outbound── Session host (trong VNet)
-```
+![Cả client và session host đều gọi ra ngoài, không ai gọi vào host. Shortpath chỉ thay đường dữ liệu RDP sang UDP.](diagrams/reverse-connect.svg)
 
 - Session host **không cần cổng inbound** hay public IP. Agent chủ động kết nối ra ngoài.
 - Lưu lượng client tới AVD đi **qua Internet tới IP public của Microsoft**, không đi qua VPN S2S. Vì vậy QoS phải ưu tiên rule HTTPS tới Azure/M365 (Q7).
@@ -18,6 +16,8 @@ Client ──HTTPS 443──> AVD Gateway/Broker (PaaS của Microsoft) <──4
 | **NSG** + service tag (WindowsVirtualDesktop, AzureCloud, AzureMonitor…) | Cho phép endpoint bắt buộc rồi Deny Internet (Q35) |
 | **Azure Firewall** + FQDN tag *WindowsVirtualDesktop*, *Office365* | Lọc theo FQDN, quản lý tập trung bằng Firewall Manager. Cần **DNS Proxy** cho network rule dùng FQDN. |
 | **UDR 0.0.0.0/0 → firewall** | Ép mọi lưu lượng ra qua firewall (hub-spoke) |
+
+![Mô hình hub-spoke: UDR ép lưu lượng ra Internet qua firewall, còn lưu lượng tới Azure Files đi private endpoint.](diagrams/outbound.svg)
 
 Không lọc được bằng: RDP Properties, address space, IP configuration của NIC (Q26, Q36, Q37).
 

@@ -33,6 +33,8 @@ FSLogix lưu profile thành file **VHD(X)** trên **SMB share**. Blob storage kh
 
 ## 3. Hai lớp quyền (luôn cần cả hai)
 
+![Thiếu một trong hai lớp là không mở được profile.](diagrams/share-perms.svg)
+
 1. **Share-level (Azure RBAC)**:
    - **Storage File Data SMB Share Contributor**: quyền cho người dùng (đủ đọc/ghi).
    - *Elevated Contributor*: thêm quyền sửa ACL, dành cho admin.
@@ -71,6 +73,8 @@ Mỗi host có các nhóm local: *FSLogix Profile Include List* (mặc định E
 - Mỗi host được đánh giá theo nhóm local **của chính host đó**.
 
 ## 6. Cloud Cache và dự phòng giữa region
+
+![Profile Container dùng một vị trí. Cloud Cache ghi đồng thời lên nhiều vị trí và đọc từ cache cục bộ.](diagrams/fslogix-paths.svg)
 
 - **Cloud Cache** ghi profile **đồng thời** lên nhiều vị trí (ví dụ storage ở 2 region) và đọc từ cache cục bộ. Đây là giải pháp cho yêu cầu "replicate **đồng bộ** giữa 2 region" hoặc "giữ profile khi mất một region" (Q227, Q341).
 - GRS replicate **không đồng bộ** và cần failover thủ công.
