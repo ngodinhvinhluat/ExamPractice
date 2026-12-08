@@ -21,6 +21,19 @@ WVDConnections
 | summarize dcount(CorrelationId) by bin(TimeGenerated, 1d)
 ```
 
+<!-- quiz -->
+? AVD Insights lấy dữ liệu từ đâu?
++ Log Analytics workspace
+- Activity log
+- Azure Advisor
+= AVD Insights là workbook đọc dữ liệu trong Log Analytics workspace, do diagnostic settings và Azure Monitor Agent gửi về (Q204, Q242).
+? Bảng nào chứa ClientOS và ClientVersion của từng kết nối?
++ `WVDConnections`
+- `WVDErrors`
+- `AzureActivity`
+= Mỗi kết nối là một bản ghi trong WVDConnections, có ClientOS, ClientVersion và CorrelationId. Activity log không có thông tin client (Q241, Q244).
+<!-- /quiz -->
+
 ## 2. Azure Backup: chọn vault
 
 | Tài nguyên | **Recovery Services vault** | **Backup vault** |
@@ -36,6 +49,24 @@ WVDConnections
 - Một storage account chỉ đăng ký với **một** Recovery Services vault. Muốn đổi vault: Stop backup → Unregister → cấu hình trên vault mới (Q120).
 - Disk Backup: tạo Backup vault, policy/backup, cấp quyền cho managed identity của vault (Q218).
 - Liên quan: Q194, Q209, Q235, Q240, Q243, Q258.
+
+<!-- quiz -->
+? Sao lưu Azure Files chứa profile. Dùng vault nào?
++ Recovery Services vault
+- Backup vault
+- Không sao lưu được
+= Azure Files dùng Recovery Services vault.
+? Sao lưu managed data disk bằng Azure Disk Backup. Dùng vault nào?
+- Recovery Services vault
++ Backup vault
+- Không cần vault
+= Disk Backup dùng Backup vault (Q218).
+? Vault có được nằm ở region khác tài nguyên cần sao lưu không?
+- Có
++ Không, vault phải cùng region
+- Chỉ với Backup vault
+= Cả Recovery Services vault và Backup vault đều phải cùng region với tài nguyên (Q222, Q229).
+<!-- /quiz -->
 
 ## 3. Disaster recovery cho AVD
 
@@ -53,9 +84,30 @@ WVDConnections
 - Image: replicate gallery sang region DR.
 - Danh tính và mạng: DC/DNS và kết nối on-prem ở region DR.
 
+<!-- quiz -->
+? DR cho pooled host pool, chấp nhận failover thủ công, chi phí thấp. Chọn mô hình nào?
++ Active-passive với host pool ở region thứ hai
+- Active-active
+- Một host pool chứa host ở hai region
+= Một host pool không được trải nhiều region (Q203, Q274, Q312).
+? Personal host pool, VM có dữ liệu riêng. DR bằng gì?
++ Azure Site Recovery
+- FSLogix Cloud Cache
+- Scaling plan
+= Personal host có dữ liệu riêng trên VM, nên cần replicate cả VM bằng Site Recovery. Cần tạo Recovery Services vault trước (Q198, Q215).
+<!-- /quiz -->
+
 ## 4. Đánh giá trước khi chuyển từ RDS
 
 **Azure Migrate + Lakeside SysTrack**: tạo project, đăng ký Lakeside, cài agent lên máy RDS để thu dữ liệu sử dụng và nhận khuyến nghị cấu hình (Q245).
+
+<!-- quiz -->
+? Đánh giá môi trường RDS trước khi chuyển sang AVD. Dùng gì?
++ Azure Migrate + Lakeside SysTrack
+- Azure Advisor
+- AVD Insights
+= Azure Migrate tích hợp Lakeside SysTrack để thu dữ liệu sử dụng trên máy RDS và gợi ý cấu hình AVD (Q245).
+<!-- /quiz -->
 
 ## 5. Chuyển User Profile Disk sang FSLogix
 

@@ -17,6 +17,19 @@ Ví dụ `Standard_D4s_v5`, `Standard_NV12ads_A10_v5`:
 
 **Mẹo thi:** đề hay ghi "must support premium storage". Khi đó chỉ chọn size có chữ **s** (Dsv4, Esv5, NVv3…).
 
+<!-- quiz -->
+? Đề yêu cầu session host "must support Premium SSD". Size nào dùng được?
+- `Standard_D4_v5`
++ `Standard_D4s_v5`
+- `Standard_D4a_v4`
+= Chữ **s** trong tên size nghĩa là hỗ trợ Premium SSD. Hai size còn lại không có chữ s.
+? Trong `Standard_NV12ads_A10_v5`, số 12 cho biết gì?
++ Số vCPU
+- Số GB RAM
+- Thế hệ phần cứng
+= Số đứng sau chữ cái family là số vCPU. Thế hệ nằm ở hậu tố `_v5`.
+<!-- /quiz -->
+
 ## 2. Bảng chọn dòng VM
 
 ![Đi từ workload tới dòng VM. Chữ **s** trong tên size (Dsv5, Esv5) là hỗ trợ Premium SSD.](diagrams/vm-series.svg)
@@ -33,6 +46,19 @@ Ví dụ `Standard_D4s_v5`, `Standard_NV12ads_A10_v5`:
 | **H** | HPC | Không dùng cho VDI | |
 
 > Câu hỏi về **GPU**: phân biệt **NV** (Visualization, dành cho VDI và đồ họa) và **NC/ND** (Compute, AI). Đề VDI gần như luôn chọn NV.
+
+<!-- quiz -->
+? Pool cho nhân viên thiết kế CAD cần tăng tốc đồ họa. Chọn dòng nào?
+- NC-series
++ NV-series
+- F-series
+= NV (Visualization) dành cho VDI và đồ họa. NC/ND là GPU cho tính toán và AI, F là nhiều CPU.
+? Đề nhắc "accumulate CPU credits when idle". Đó là dòng nào?
++ B-series
+- D-series
+- E-series
+= B-series là burstable: tích credit khi rảnh, dùng credit khi tải cao (Q43).
+<!-- /quiz -->
 
 ## 3. Ước lượng số host và số vCPU (multi-session)
 
@@ -64,6 +90,19 @@ Một số quy tắc đi kèm:
 
 <!-- widget: vmcalc -->
 
+<!-- quiz -->
+? 300 người dùng đồng thời, workload Heavy (2 người/vCPU), host 8 vCPU. Cần bao nhiêu host?
+- 10
++ 19
+- 38
+= Mỗi host chứa 8 × 2 = 16 người. ⌈300 ÷ 16⌉ = 19 host.
+? Cần 80 phiên trên 5 host và vẫn đủ chỗ khi 1 host hỏng. Max session limit tối thiểu là bao nhiêu?
+- 16
++ 20
+- 80
+= Khi hỏng 1 host thì còn 4 host, nên mỗi host phải nhận 80 ÷ 4 = 20 phiên.
+<!-- /quiz -->
+
 ## 4. Đĩa và tùy chọn tạo VM
 
 | Tùy chọn | Ghi chú cho đề thi |
@@ -74,6 +113,19 @@ Một số quy tắc đi kèm:
 | **Đĩa tạm (D:)** | Chứa pagefile. Muốn trả chữ D cho đĩa dữ liệu thì chuyển pagefile sang C, đổi chữ ổ đĩa tạm, thêm đĩa mới làm D, rồi chuyển pagefile về lại (Q30). |
 | **Gen1 / Gen2** | **Trusted launch** (Secure Boot, vTPM) cần **Gen2**. Windows 11 cần vTPM nên dùng Gen2. |
 | **Băng thông mạng** | Giới hạn **theo size VM**. Thêm NIC không tăng băng thông (Q133, Q238). |
+
+<!-- quiz -->
+? Pool pooled dùng FSLogix, muốn đĩa OS miễn phí và reimage nhanh. Chọn gì?
++ Ephemeral OS disk
+- Premium SSD
+- Standard HDD
+= Ephemeral OS disk nằm trên cache/đĩa tạm của host, không tính phí đĩa OS, mất dữ liệu khi reimage. Hợp với pooled vì profile đã nằm trên FSLogix.
+? VM thiếu băng thông mạng. Cách nào giải quyết được?
+- Thêm NIC thứ hai
++ Đổi sang size VM lớn hơn
+- Gắn thêm public IP
+= Băng thông bị giới hạn theo size VM. Thêm NIC không tăng băng thông (Q133, Q238).
+<!-- /quiz -->
 
 ## 5. Tối ưu chi phí
 
@@ -88,9 +140,25 @@ Một số quy tắc đi kèm:
 | **Azure Hybrid Benefit / quyền Windows client** | Không trả phí license Windows trong giá VM | Luôn áp dụng (LicenseType = `Windows_Client`), xem chủ đề License |
 | **Ephemeral OS disk** | Không trả phí đĩa OS | Pool pooled không lưu dữ liệu trên host |
 
+<!-- quiz -->
+? Số host chạy cả ngày, ổn định trong 3 năm. Cách giảm chi phí compute nhiều nhất?
++ Reserved Instances 3 năm
+- Spot VM
+- Đổi sang Standard HDD
+= Reserved Instances giảm tới khoảng 70% cho tải ổn định. Spot VM có thể bị thu hồi nên không dùng cho người dùng thật.
+<!-- /quiz -->
+
 ## 6. Quota
 
 Mỗi subscription có **quota vCPU theo region và theo family**. Ví dụ đang dùng 40/50 vCPU mà cần thêm 10 VM D8s_v3 thì phải **gửi yêu cầu tăng quota** (Service and subscription limits), như Q16. Tắt bớt VM hay đổi size chỉ là chữa cháy.
+
+<!-- quiz -->
+? Triển khai thêm 10 VM D8s_v3 thì báo vượt quota vCPU. Cách xử lý đúng?
+- Tắt bớt VM đang chạy
++ Gửi yêu cầu tăng quota vCPU cho family đó ở region đó
+- Đổi sang size có chữ s
+= Quota tính theo region và theo family. Tắt VM hay đổi size chỉ là chữa cháy (Q16).
+<!-- /quiz -->
 
 ## Câu thường gặp
 

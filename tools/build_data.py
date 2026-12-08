@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from interactive_src import SPECS  # noqa: E402
 from solutions import load_solutions
 from solutions._refs import R as REFS
-from knowledge import load_knowledge  # noqa: E402
+from knowledge import load_cards, load_knowledge  # noqa: E402
 
 src = Path(sys.argv[1] if len(sys.argv) > 1 else "../az-140-md")
 root = Path(__file__).resolve().parent.parent
@@ -87,6 +87,7 @@ data = {
     "weights": WEIGHTS,
     "cases": cases_html((src / "cases.md").read_text(encoding="utf-8")),
     "knowledge": TOPICS,
+    "cards": load_cards(root / "knowledge" / "cards.md", {t["id"] for t in TOPICS}),
     "questions": qs,
 }
 (root / "data").mkdir(exist_ok=True)
@@ -97,4 +98,4 @@ data = {
 if (root / "img").exists():
     shutil.rmtree(root / "img")
 shutil.copytree(src / "img", root / "img")
-print(f"{len(TOPICS)} topics ({sum('topics' in q for q in qs)} questions linked), {sum('ix' in q for q in qs)} interactive, {sum('sol' in q for q in qs)} solutions, {sum('warn' in q for q in qs)} flagged,", f"{len(qs)} questions, {len(data['cases'])} cases, {len(list((root/'img').iterdir()))} images")
+print(f"{len(data['cards'])} cards, {sum(t['nquiz'] for t in TOPICS)} quick checks,", f"{len(TOPICS)} topics ({sum('topics' in q for q in qs)} questions linked), {sum('ix' in q for q in qs)} interactive, {sum('sol' in q for q in qs)} solutions, {sum('warn' in q for q in qs)} flagged,", f"{len(qs)} questions, {len(data['cases'])} cases, {len(list((root/'img').iterdir()))} images")
