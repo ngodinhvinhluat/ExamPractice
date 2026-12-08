@@ -22,6 +22,19 @@ Riêng dịch vụ AVD (broker, gateway, web client) không tính phí.
 - Chỉ có Office 365 E1/E3 → mua thêm **Windows Enterprise E3** (rẻ hơn M365 E5).
 - App chỉ chạy trên Windows Server → RDS CAL.
 
+<!-- quiz -->
+? Session host Windows 11 multi-session, người dùng có Office 365 E3. Mua thêm gì là rẻ nhất?
+- Không cần mua gì
++ Windows Enterprise E3
+- RDS CAL
+= Office 365 không có quyền Windows (Q17). Windows Enterprise E3 là gói rẻ nhất có quyền.
+? App chỉ chạy trên Windows Server 2022. Người dùng nội bộ cần license gì?
+- Microsoft 365 E3
++ RDS CAL kèm Software Assurance
+- Per-user access pricing
+= Windows Server cần RDS CAL (hoặc RDS User Subscription). Quyền Windows client không áp dụng (Q11).
+<!-- /quiz -->
+
 ## 2. Per-user access pricing: người dùng bên ngoài
 
 License Microsoft 365/Windows chỉ dùng cho **người dùng nội bộ** của tổ chức. Với **khách hàng, đối tác, người dùng bên ngoài**, dùng **per-user access pricing**:
@@ -31,6 +44,19 @@ License Microsoft 365/Windows chỉ dùng cho **người dùng nội bộ** củ
 - Chỉ áp dụng cho session host **Windows client** (Windows 10/11 Enterprise, multi-session). **Windows Server vẫn cần RDS CAL** (Q166).
 - **Không bao gồm hạ tầng**: vẫn trả compute, storage, networking (Q252).
 - Một subscription có thể phục vụ cả người dùng nội bộ (dùng license sẵn có) và người dùng ngoài (per-user access), nên không cần tách subscription (Q171, Q255).
+
+<!-- quiz -->
+? Bật per-user access pricing ở đâu?
+- Trên host pool
+- Trên application group
++ Trên subscription
+= Per-user access pricing đăng ký theo subscription (Q264).
+? Per-user access pricing đã bao gồm những gì?
++ Chỉ quyền truy cập AVD cho người dùng bên ngoài
+- Quyền truy cập và tiền compute
+- Quyền truy cập, compute và storage
+= Hạ tầng (compute, storage, networking) luôn trả riêng (Q252).
+<!-- /quiz -->
 
 ## 3. Gắn quyền license vào VM
 
@@ -44,6 +70,14 @@ Mỗi session host Windows client phải có thuộc tính **`LicenseType = Wind
 
 Windows Server dùng `Windows_Server` (Azure Hybrid Benefit nếu có license kèm SA).
 
+<!-- quiz -->
+? VM tạo bằng ARM template nhưng quên đặt quyền license. Sửa thế nào?
+- Cài lại Windows trên VM
++ Đặt `LicenseType = Windows_Client` rồi chạy `Update-AzVM`
+- Bật per-user access pricing
+= Thiếu LicenseType thì Azure tính thêm phí Windows vào giá VM. Sửa bằng PowerShell (Q61).
+<!-- /quiz -->
+
 ## 4. Tổng kết theo dạng câu hỏi
 
 | Tình huống | Đáp án |
@@ -53,3 +87,7 @@ Windows Server dùng `Windows_Server` (Azure Hybrid Benefit nếu có license k�
 | Đối tác bên ngoài dùng RemoteApp | Per-user access pricing (bật trên subscription) |
 | Người dùng ngoài trả những gì | Per-user access + compute + storage + networking |
 | Session host tạo bằng ARM nhưng thiếu license | `Update-AzVM` với LicenseType |
+
+**Thử tay:** đi theo cây quyết định, hoặc chọn một tình huống đề rồi tự tìm đáp án.
+
+<!-- widget: license -->

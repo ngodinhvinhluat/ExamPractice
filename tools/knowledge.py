@@ -6,7 +6,12 @@ or when the note mentions it as "Q55". Supported Markdown: ## / ### headings,
 pipe tables, "- " and "1. " lists (nested by indent), "> " tips, ``` fences,
 **bold**, *italic*, `code`, ![caption](diagrams/x.svg) figures (inlined SVG)
 and <!-- widget: name --> placeholders rendered by js/app.js.
+
+Quick checks ("Kiểm tra nhanh") sit between <!-- quiz --> and <!-- /quiz -->:
+"? question", then "- wrong" / "+ correct" options, then "= explanation".
+Flashcards live in knowledge/cards.md: "## topic-id" headings, "- front :: back".
 """
+import hashlib
 import html
 import re
 from pathlib import Path
@@ -14,18 +19,21 @@ from pathlib import Path
 QREF = re.compile(r"\bQ(\d{1,3})\b")
 
 
-def inline(t: str) -> str:
-    out = []
+def inline(t: str, qlinks: bool = True) -> str:
+    # Code spans become placeholders first, so **bold** may wrap `code`.
+    codes, parts = [], []
     for i, seg in enumerate(re.split(r"(`[^`]+`)", t)):
         if i % 2:
-            out.append(f"<code>{html.escape(seg[1:-1])}</code>")
-            continue
-        s = html.escape(seg, quote=False)
-        s = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", s)
-        s = re.sub(r"(^|[^*\w])\*([^*\s][^*]*?)\*(?!\w)", r"\1<em>\2</em>", s)
+            codes.append(f"<code>{html.escape(seg[1:-1])}</code>")
+            parts.append(f"\x00{len(codes) - 1}\x00")
+        else:
+            parts.append(html.escape(seg, quote=False))
+    s = "".join(parts)
+    s = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", s)
+    s = re.sub(r"(^|[^*\w])\*([^*\s][^*]*?)\*(?!\w)", r"\1<em>\2</em>", s)
+    if qlinks:
         s = QREF.sub(lambda m: f'<a href="#" class="qlink" data-q="{m.group(1)}">Q{m.group(1)}</a>', s)
-        out.append(s)
-    return "".join(out)
+    return re.sub(r"\x00(\d+)\x00", lambda m: codes[int(m.group(1))], s)
 
 
 LI = re.compile(r"^(\s*)(-|\d+\.)\s+(.*)$")
@@ -64,7 +72,37 @@ def render_list(lines):
 
 FIG = re.compile(r"^!\[(.*)\]\((diagrams/[\w-]+\.svg)\)\s*$")
 WIDGET = re.compile(r"^<!--\s*widget:\s*([\w-]+)\s*-->\s*$")
-WIDGETS = {"vmcalc", "lbsim"}
+WIDGETS = {"vmcalc", "lbsim", "scaleplan", "fslogix", "rbac", "license"}
+QUIZ_END = re.compile(r"^<!--\s*/quiz\s*-->\s*$")
+QUIZ = re.compile(r"^<!--\s*quiz\s*-->\s*$")
+
+
+def hid(text: str) -> str:
+    return hashlib.md5(text.strip().encode("utf-8")).hexdigest()[:8]
+
+
+def render_quiz(lines, tid):
+    items, cur = [], None
+    for ln in lines:
+        ln = ln.strip()
+        if not ln:
+            continue
+        tag, text = ln[0], ln[1:].strip()
+        if tag == "?":
+            cur = {"q": text, "o": [], "e": ""}
+            items.append(cur)
+        elif tag in "+-":
+            cur["o"].append((tag == "+", text))
+        elif tag == "=":
+            cur["e"] = (cur["e"] + " " + text).strip()
+        else:
+            raise ValueError(f"{tid}: bad quiz line {ln!r}")
+    out = []
+    for it in items:
+        assert len(it["o"]) >= 2 and sum(ok for ok, _ in it["o"]) == 1 and it["e"], f"{tid}: quiz needs 2+ options, one +, and = : {it['q']}"
+        opts = "".join(f'<button class="qz-opt" data-ok="{int(ok)}">{inline(t)}</button>' for ok, t in it["o"])
+        out.append(f'<div class="qz-item" data-id="{tid}-{hid(it["q"])}"><p class="qz-q">{inline(it["q"])}</p><div class="qz-opts">{opts}</div><div class="qz-exp" hidden>{inline(it["e"])}</div></div>')
+    return f'<div class="kn-quiz"><div class="qz-head">✔ Kiểm tra nhanh <span class="small muted">{len(items)} câu</span></div>{"".join(out)}</div>', len(items)
 
 
 def figure(folder: Path, caption: str, src: str) -> str:
@@ -73,15 +111,23 @@ def figure(folder: Path, caption: str, src: str) -> str:
     return f'<figure class="kn-fig"><div class="fig-scroll">{svg}</div><figcaption>{inline(caption)}</figcaption></figure>'
 
 
-def render(md: str, folder: Path = Path(".")):
+def render(md: str, folder: Path = Path("."), tid: str = ""):
     lines = md.split("\n")
-    out, toc, i, n = [], [], 0, 0
+    out, toc, i, n, nq = [], [], 0, 0, 0
     title = ""
     while i < len(lines):
         ln = lines[i]
         if m := FIG.match(ln):
             out.append(figure(folder, m.group(1), m.group(2)))
             i += 1
+        elif QUIZ.match(ln):
+            j = i + 1
+            while not QUIZ_END.match(lines[j]):
+                j += 1
+            h, k = render_quiz(lines[i + 1:j], tid)
+            out.append(h)
+            nq += k
+            i = j + 1
         elif m := WIDGET.match(ln):
             assert m.group(1) in WIDGETS, m.group(1)
             out.append(f'<div class="kn-widget" data-widget="{m.group(1)}"></div>')
@@ -134,7 +180,7 @@ def render(md: str, folder: Path = Path(".")):
                 buf.append(lines[i])
                 i += 1
             out.append("<p>" + "<br>".join(inline(b) for b in buf) + "</p>")
-    return title, toc, "".join(out)
+    return title, toc, "".join(out), nq
 
 
 def load_knowledge(folder: Path, sol_keys: dict, all_ids: set, valid_refs: set):
@@ -146,13 +192,30 @@ def load_knowledge(folder: Path, sol_keys: dict, all_ids: set, valid_refs: set):
         keys = m.group(1).split() if m else []
         for k in keys:
             assert k in valid_refs, f"{f.name}: unknown ref {k}"
-        title, toc, body = render(md, folder)
         tid = f.stem.split("-", 1)[1]
+        title, toc, body, nq = render(md, folder, tid)
         mentioned = {int(x) for x in QREF.findall(md)}
         assert mentioned <= all_ids, f"{f.name}: unknown question {sorted(mentioned - all_ids)}"
         by_ref = {q for q, ks in sol_keys.items() if set(ks) & set(keys)}
         qids = sorted(mentioned | by_ref)
         for q in qids:
             q_topics.setdefault(q, []).append(tid)
-        topics.append({"id": tid, "title": title, "toc": toc, "html": body, "qids": qids})
+        topics.append({"id": tid, "title": title, "toc": toc, "html": body, "qids": qids, "nquiz": nq})
     return topics, q_topics
+
+
+def load_cards(path: Path, topic_ids: set):
+    """cards.md -> [{id, t, f, b}] with f/b rendered as inline HTML."""
+    cards, tid, seen = [], None, set()
+    for ln in path.read_text(encoding="utf-8").split("\n"):
+        if ln.startswith("## "):
+            tid = ln[3:].strip()
+            assert tid in topic_ids, f"cards.md: unknown topic {tid}"
+        elif ln.startswith("- "):
+            front, sep, back = ln[2:].partition(" :: ")
+            assert sep and tid, f"cards.md: bad line {ln!r}"
+            cid = hid(front)
+            assert cid not in seen, f"cards.md: duplicate {front!r}"
+            seen.add(cid)
+            cards.append({"id": cid, "t": tid, "f": inline(front, False), "b": inline(back.strip(), False)})
+    return cards

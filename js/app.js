@@ -27,7 +27,7 @@
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage unavailable */ } };
   const drop = (k) => { try { localStorage.removeItem(k); } catch { /* ignore */ } };
 
-  let P = Object.assign({ stats: {}, bookmarks: [], exams: [] }, load(KEY, {}));
+  let P = Object.assign({ stats: {}, bookmarks: [], exams: [], cards: {}, quiz: {} }, load(KEY, {}));
   let S = load(SKEY, null); // active session
   let prefs = Object.assign({ theme: "", study: null, exam: null }, load(PKEY, {}));
   const saveP = () => save(KEY, P);
@@ -55,8 +55,12 @@
   const linkify = (s) => esc(s).replace(/https?:\/\/[^\s<)]+[^\s<).,;:]/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
   const blocks = (arr) => (arr || []).map((b) => (typeof b === "string" ? `<p>${linkify(b)}</p>` : `<img class="zoom" src="${esc(b.img)}" alt="exhibit">`)).join("");
   // Mini Markdown for the Vietnamese solutions: paragraphs, "- " / "1. " lists, **bold**, `code`.
-  const inl = (t) => String(t).split(/(`[^`]+`)/).map((seg, i) => i % 2 ? `<code>${esc(seg.slice(1, -1))}</code>`
-    : esc(seg).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\w)/g, "$1<em>$2</em>")).join("");
+  // Code spans become placeholders first, so **bold** may wrap `code`.
+  const inl = (t) => {
+    const codes = [];
+    const s = String(t).split(/(`[^`]+`)/).map((seg, i) => (i % 2 ? (codes.push(`<code>${esc(seg.slice(1, -1))}</code>`), `\u0000${codes.length - 1}\u0000`) : esc(seg))).join("");
+    return s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\w)/g, "$1<em>$2</em>").replace(/\u0000(\d+)\u0000/g, (_, n) => codes[n]);
+  };
   const md = (text) => String(text || "").split(/\n\s*\n/).map((para) => {
     const lines = para.split("\n");
     let out = "", list = null, buf = [];
@@ -86,7 +90,7 @@
     if (!q.sol) return `<div class="label">Giải thích</div><div class="expl">${orig}</div>${refList}`;
     const warn = q.warn ? `<div class="sol-warn"><strong>⚠ Lưu ý về đáp án:</strong> ${inl(q.warn)}${q.origAnswer ? ` <span class="muted">(Đáp án gốc: ${esc(q.origAnswer.join(", "))})</span>` : ""}</div>` : "";
     const topics = (q.topics || []).filter((t) => KN_BY.has(t));
-    const kn = topics.length ? `<div class="label">Kiến thức liên quan</div><div class="kn-links">${topics.map((t) => `<a class="chip" href="#/learn/${t}">📘 ${esc(KN_BY.get(t).title)}</a>`).join("")}</div>` : "";
+    const kn = topics.length ? `<div class="label">Kiến thức liên quan <span class="muted small">(bấm để mở ngay bên cạnh)</span></div><div class="kn-links">${topics.map((t) => `<button class="chip" data-kn="${t}" data-knq="${q.id}">📘 ${esc(KN_BY.get(t).title)}</button>`).join("")}</div>` : "";
     return `<div class="label">Lời giải</div>${warn}<div class="sol">${md(q.sol)}</div>${kn}${refList}
       <details class="orig"><summary>Giải thích gốc (tiếng Anh)</summary><div class="expl">${orig}</div></details>`;
   }
@@ -153,6 +157,8 @@
     if (c) c.closest("dialog").close();
     const cs = e.target.closest("[data-case]");
     if (cs) openCase(cs.dataset.case);
+    const kn = e.target.closest("[data-kn]");
+    if (kn) openKn(BY_ID.get(+kn.dataset.knq)?.topics || [kn.dataset.kn], kn.dataset.kn, +kn.dataset.knq);
   });
   function openCase(name) {
     $("#caseTitle").textContent = "Case study: " + name;
@@ -168,6 +174,8 @@
     const [view, arg] = h.split("/");
     $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.nav === (view || "home") || (view === "quiz" && S && a.dataset.nav === S.mode)));
     window.scrollTo(0, 0);
+    if (view !== "quiz") hideKn();
+    if (view === "cards") return viewCards(arg);
     if (view === "study" || view === "exam") return viewSetup(view);
     if (view === "quiz") return S ? viewQuiz() : go("");
     if (view === "result") return S && S.submitted ? viewResult() : go("");
@@ -206,6 +214,7 @@
         <button class="btn lg" data-q="wrong" ${wrong ? "" : "disabled"}>Ôn ${wrong} câu sai</button>
         <button class="btn lg" data-q="book" ${P.bookmarks.length ? "" : "disabled"}>Ôn câu đánh dấu</button>
         <button class="btn lg" data-q="exam50">Thi thử 50 câu · 100 phút</button>
+        <a class="btn lg" href="#/cards">Thẻ nhớ${CARDS.length && cardStats(CARDS).due ? ` (${cardStats(CARDS).due} đến hạn)` : ""}</a>
         <a class="btn lg ghost" href="#/browse">Tra cứu câu hỏi</a>
       </div>
       <h2 class="section-title">Tiến độ theo domain</h2>
@@ -243,10 +252,10 @@
     };
     $("#imp").onchange = async (e) => {
       const f = e.target.files[0]; if (!f) return;
-      try { const d = JSON.parse(await f.text()); if (!d || typeof d.stats !== "object") throw 0; P = Object.assign({ stats: {}, bookmarks: [], exams: [] }, d); saveP(); toast("Đã nhập tiến độ"); route(); }
+      try { const d = JSON.parse(await f.text()); if (!d || typeof d.stats !== "object") throw 0; P = Object.assign({ stats: {}, bookmarks: [], exams: [], cards: {}, quiz: {} }, d); saveP(); toast("Đã nhập tiến độ"); route(); }
       catch { toast("File không hợp lệ"); }
     };
-    $("#reset").onclick = async () => { if (await confirmBox("Xóa toàn bộ tiến độ, câu đánh dấu và lịch sử thi? Không hoàn tác được.")) { P = { stats: {}, bookmarks: [], exams: [] }; saveP(); route(); } };
+    $("#reset").onclick = async () => { if (await confirmBox("Xóa toàn bộ tiến độ, câu đánh dấu và lịch sử thi? Không hoàn tác được.")) { P = { stats: {}, bookmarks: [], exams: [], cards: {}, quiz: {} }; saveP(); route(); } };
   }
 
   function quick(kind) {
@@ -415,6 +424,7 @@
         <span class="spacer"></span>
         ${exam && !S.submitted ? `<span class="timer tnum" id="timer">--:--</span><button class="btn primary" id="submit">Nộp bài</button>` : ""}
         ${reviewing() ? `<a class="btn primary" href="#/result">Kết quả</a>` : ""}
+        ${knAllowed() ? `<button class="btn ${prefs.kn ? "on" : ""}" id="knBtn" title="Mở/ẩn panel kiến thức bên cạnh (phím K)">📘 Kiến thức</button>` : ""}
         ${S.mode === "study" ? `<button class="btn" id="finish">Kết thúc</button>` : ""}
       </div>
       <div class="quiz">
@@ -461,6 +471,8 @@
       </div>`;
     bindQuiz(q, a);
     updPalInfo();
+    if (knAllowed() && prefs.kn) openKn(q.topics || [], null, q.id, true); else hideKn();
+    if ($("#knBtn")) $("#knBtn").onclick = () => (prefs.kn ? closeKn() : openKn(q.topics || [], null, q.id));
     if (exam && !S.submitted) startTimer();
   }
 
@@ -561,6 +573,7 @@
       const k = e.key.toUpperCase();
       if (auto && /^[A-H]$/.test(k) && q.options.some((o) => o.key === k)) { e.preventDefault(); return choose(k); }
       if (/^[1-8]$/.test(k) && auto && q.options[+k - 1]) { e.preventDefault(); return choose(q.options[+k - 1].key); }
+      if (k === "K" && $("#knBtn")) { e.preventDefault(); return $("#knBtn").click(); }
       if (k === "ARROWRIGHT") { e.preventDefault(); return move(1); }
       if (k === "ARROWLEFT") { e.preventDefault(); return move(-1); }
       if (k === "ENTER") { e.preventDefault(); return next(); }
@@ -760,6 +773,222 @@
   }
 
 
+  /* ---------- quick checks inside notes ---------- */
+  function bindQuizzes(root) {
+    $$(".kn-quiz", root).forEach((box) => {
+      const items = $$(".qz-item", box);
+      const head = $(".qz-head", box);
+      const score = () => {
+        const done = items.filter((it) => it.classList.contains("done"));
+        const ok = done.filter((it) => it.classList.contains("ok")).length;
+        let el = $(".qz-score", head);
+        if (!el) { el = document.createElement("span"); el.className = "qz-score small"; head.appendChild(el); }
+        el.innerHTML = done.length ? `${ok}/${items.length} đúng${done.length === items.length ? ' <button class="btn ghost qz-redo">Làm lại</button>' : ""}` : "";
+        const r = $(".qz-redo", el);
+        if (r) r.onclick = () => { items.forEach(reset); score(); };
+      };
+      const reset = (it) => {
+        it.classList.remove("done", "ok", "bad");
+        const opts = $(".qz-opts", it);
+        shuffle([...opts.children]).forEach((b) => { b.className = "qz-opt"; b.disabled = false; opts.appendChild(b); });
+        $(".qz-exp", it).hidden = true;
+      };
+      items.forEach((it) => {
+        reset(it);
+        $(".qz-opts", it).onclick = (e) => {
+          const b = e.target.closest(".qz-opt");
+          if (!b || it.classList.contains("done")) return;
+          const ok = b.dataset.ok === "1";
+          $$(".qz-opt", it).forEach((o) => { o.disabled = true; if (o.dataset.ok === "1") o.classList.add("right"); });
+          if (!ok) b.classList.add("wrong");
+          it.classList.add("done", ok ? "ok" : "bad");
+          const ex = $(".qz-exp", it);
+          ex.hidden = false;
+          ex.firstElementChild?.classList.contains("qz-verdict") || ex.insertAdjacentHTML("afterbegin", '<b class="qz-verdict"></b> ');
+          const v = $(".qz-verdict", ex);
+          v.textContent = ok ? "✓ Đúng." : "✗ Chưa đúng.";
+          v.className = "qz-verdict " + (ok ? "ok-t" : "bad-t");
+          P.quiz[it.dataset.id] = ok ? 1 : 0; saveP();
+          score();
+        };
+      });
+    });
+  }
+  const quizStat = (t) => {
+    const ids = Object.keys(P.quiz).filter((k) => k.startsWith(t.id + "-"));
+    return { done: ids.length, ok: ids.filter((k) => P.quiz[k]).length };
+  };
+
+  /* ---------- side panel: related knowledge next to the question ---------- */
+  const KP = { topics: [], cur: null, qid: null, hit: 0 };
+  const knAllowed = () => S && !(S.mode === "exam" && !S.submitted);
+  function hideKn() { const el = $("#knPanel"); if (el) el.hidden = true; document.body.classList.remove("kp-on"); }
+  function closeKn() { prefs.kn = false; savePrefs(); hideKn(); $("#knBtn")?.classList.remove("on"); }
+  function openKn(topics, tid, qid, keep) {
+    topics = (topics || []).filter((t) => KN_BY.has(t));
+    const same = KP.qid === qid && KP.topics.join() === topics.join();
+    KP.topics = topics; KP.qid = qid;
+    KP.cur = tid && topics.includes(tid) ? tid : topics.includes(KP.cur) ? KP.cur : topics[0] || null;
+    if (!same) KP.hit = 0;
+    if (!keep || !prefs.kn) { prefs.kn = true; savePrefs(); }
+    $("#knBtn")?.classList.add("on");
+    renderKn(!keep || !same);
+  }
+  function renderKn(scrollToHit) {
+    const el = $("#knPanel");
+    const t = KP.cur && KN_BY.get(KP.cur);
+    const tabs = KP.topics.map((id) => `<button class="kp-tab ${id === KP.cur ? "on" : ""}" data-kp-tab="${id}" title="${esc(KN_BY.get(id).title)}">${esc(KN_BY.get(id).title)}</button>`).join("");
+    el.innerHTML = `
+      <div class="kp-head">
+        <strong class="kp-title">📘 Kiến thức liên quan${KP.qid ? ` · Q${KP.qid}` : ""}</strong>
+        <button class="icon-btn" data-kp-wide title="Rộng/hẹp">⇔</button>
+        ${t ? `<a class="icon-btn" href="#/learn/${t.id}" title="Mở trang chủ đề đầy đủ">↗</a>` : ""}
+        <button class="icon-btn" data-kp-close title="Ẩn panel (phím K)" aria-label="Ẩn panel">✕</button>
+      </div>
+      ${KP.topics.length > 1 ? `<div class="kp-tabs">${tabs}</div>` : ""}
+      ${t ? `<div class="kp-tools"><select data-kp-sec><option value="">Đi tới mục…</option>${t.toc.map((h) => `<option value="${h.id}">${esc(h.t)}</option>`).join("")}</select><span class="kp-hits small muted"></span></div>
+        <div class="kp-body kn-body"><h2 class="kp-h1">${esc(t.title)}</h2>${t.html.replace(/ id="(s\d+)"/g, ' id="kp-$1"')}</div>`
+        : `<div class="kp-body"><p class="muted">Câu này chưa được gắn với chủ đề kiến thức nào.</p><p><a href="#/learn">Xem danh sách chủ đề</a></p></div>`}`;
+    el.hidden = false;
+    document.body.classList.add("kp-on");
+    el.classList.toggle("wide", !!prefs.knWide);
+    if (!t) return;
+    const body = $(".kp-body", el);
+    mountWidgets(body); bindQuizzes(body);
+    // Highlight the places in the note that cite this question.
+    const hits = [...new Set($$(`.qlink[data-q="${KP.qid}"]`, body).map((a) => a.closest("tr, li, p, .tip, figcaption") || a))];
+    hits.forEach((h) => h.classList.add("kp-hit"));
+    const info = $(".kp-hits", el);
+    const show = (i) => { KP.hit = i; hits[i].scrollIntoView({ block: "center" }); info.querySelector("b").textContent = `${i + 1}/${hits.length}`; };
+    if (hits.length) {
+      info.innerHTML = `Q${KP.qid} được nhắc ở <b></b> <button class="btn ghost" data-kp-next>Chỗ tiếp →</button>`;
+      $("[data-kp-next]", info).onclick = () => show((KP.hit + 1) % hits.length);
+      if (scrollToHit) show(Math.min(KP.hit, hits.length - 1)); else info.querySelector("b").textContent = `${KP.hit + 1}/${hits.length}`;
+    } else {
+      info.textContent = "Câu này liên quan cả chủ đề, không có đoạn riêng.";
+      if (scrollToHit) body.scrollTop = 0;
+    }
+  }
+  document.addEventListener("click", (e) => {
+    const el = $("#knPanel");
+    if (!el || !el.contains(e.target)) return;
+    if (e.target.closest("[data-kp-close]")) return closeKn();
+    if (e.target.closest("[data-kp-wide]")) { prefs.knWide = !prefs.knWide; savePrefs(); el.classList.toggle("wide", prefs.knWide); return; }
+    const tab = e.target.closest("[data-kp-tab]");
+    if (tab) { KP.cur = tab.dataset.kpTab; KP.hit = 0; return renderKn(true); }
+    const ql = e.target.closest(".qlink");
+    if (ql) { e.preventDefault(); toast(`Q${ql.dataset.q} có trong danh sách câu của chủ đề này`); }
+  });
+  document.addEventListener("change", (e) => {
+    const s = e.target.closest("[data-kp-sec]");
+    if (s && s.value) { document.getElementById("kp-" + s.value)?.scrollIntoView({ block: "start" }); s.value = ""; }
+  });
+
+  /* ---------- flashcards with spaced repetition (Leitner boxes) ---------- */
+  const CARDS = DATA.cards || [];
+  const DAY = 864e5;
+  const BOX_DAYS = [0, 1, 2, 4, 8, 16]; // box 1..5 -> days until next review
+  const cardState = (c) => P.cards[c.id];
+  const isDue = (c, now = Date.now()) => cardState(c) && cardState(c).due <= now;
+  const cardsOf = (tid) => (tid ? CARDS.filter((c) => c.t === tid) : CARDS);
+  function cardStats(list) {
+    const now = Date.now();
+    const seen = list.filter(cardState);
+    return { total: list.length, seen: seen.length, due: seen.filter((c) => isDue(c, now)).length, known: seen.filter((c) => cardState(c).b >= 4).length, fresh: list.length - seen.length };
+  }
+  let CS = null; // card session
+  function startCards(tid, mode) {
+    const list = cardsOf(tid), now = Date.now();
+    const due = list.filter((c) => isDue(c, now)).sort((a, b) => cardState(a).due - cardState(b).due);
+    const fresh = list.filter((c) => !cardState(c));
+    let q;
+    if (mode === "all") q = shuffle(list);
+    else q = [...due, ...fresh.slice(0, tid ? fresh.length : 15)];
+    CS = { tid, q: q.map((c) => c.id), i: 0, flip: false, ok: 0, again: 0, done: 0 };
+    go("cards/" + (tid || "all") + "/run");
+  }
+  function gradeCard(g) {
+    const id = CS.q[CS.i], st = P.cards[id] || { b: 0, n: 0 };
+    st.n += 1;
+    if (g === 0) { st.b = 1; st.due = Date.now(); CS.again++; CS.q.splice(Math.min(CS.q.length, CS.i + 4), 0, id); }
+    else { st.b = Math.min(5, st.b + g); st.due = Date.now() + BOX_DAYS[st.b] * DAY; CS.ok++; }
+    P.cards[id] = st; saveP();
+    CS.done++; CS.i++; CS.flip = false;
+    viewCards(location.hash.split("/")[2], "run");
+  }
+  const CARD_BY = new Map(CARDS.map((c) => [c.id, c]));
+  function viewCards(tid, run) {
+    if (tid === "all") tid = "";
+    if (location.hash.endsWith("/run")) run = "run";
+    if (run && CS) return viewCardRun();
+    const st = cardStats(CARDS);
+    const t = tid && KN_BY.get(tid);
+    if (t) {
+      const s = cardStats(cardsOf(tid));
+      app.innerHTML = `
+        <p class="crumb small"><a href="#/cards">Thẻ nhớ</a> › ${esc(t.title)}</p>
+        <h1>Thẻ nhớ: ${esc(t.title)}</h1>
+        <div class="row"><button class="btn primary lg" id="cGo" ${s.due + s.fresh ? "" : "disabled"}>Ôn ${s.due} thẻ đến hạn + ${s.fresh} thẻ mới</button>
+          <button class="btn lg" id="cAll">Ôn hết ${s.total} thẻ</button><a class="btn ghost lg" href="#/learn/${t.id}">Đọc ghi chú</a></div>
+        <div class="card"><div class="tbl-wrap"><table class="cards-tbl"><tr><th>Mặt trước</th><th>Mặt sau</th><th>Hộp</th></tr>
+          ${cardsOf(tid).map((c) => `<tr><td>${c.f}</td><td>${c.b}</td><td class="tnum small">${cardState(c) ? `${cardState(c).b}/5${isDue(c) ? ' <span class="pill warn">đến hạn</span>' : ""}` : '<span class="muted">mới</span>'}</td></tr>`).join("")}
+        </table></div></div>`;
+      $("#cGo").onclick = () => startCards(tid);
+      $("#cAll").onclick = () => startCards(tid, "all");
+      return;
+    }
+    app.innerHTML = `
+      <h1>Thẻ nhớ</h1>
+      <p class="muted">${CARDS.length} thẻ cho những con số, tên role, đường dẫn và quy tắc mà đề hay hỏi. Thẻ nào bạn nhớ sẽ giãn dần lịch ôn (1, 2, 4, 8, 16 ngày), thẻ quên sẽ quay lại ngay trong lượt ôn. Tiến độ lưu chung với tiến độ làm bài.</p>
+      <div class="grid g4" style="margin-top:16px">
+        <div class="card stat"><div class="v tnum" style="color:var(--warn)">${st.due}</div><div class="l">Thẻ đến hạn ôn</div></div>
+        <div class="card stat"><div class="v tnum">${st.fresh}</div><div class="l">Thẻ chưa học</div></div>
+        <div class="card stat"><div class="v tnum">${st.seen}</div><div class="l">Thẻ đã học</div></div>
+        <div class="card stat"><div class="v tnum" style="color:var(--ok)">${st.known}</div><div class="l">Đã thuộc (hộp 4–5)</div></div>
+      </div>
+      <div class="row" style="margin-top:16px"><button class="btn primary lg" id="cGo" ${st.due + st.fresh ? "" : "disabled"}>Ôn ngay: ${st.due} đến hạn + ${Math.min(15, st.fresh)} thẻ mới</button></div>
+      <h2 class="section-title">Theo chủ đề</h2>
+      <div class="card"><div class="tbl-wrap"><table>
+        <tr><th>Chủ đề</th><th>Thẻ</th><th>Đã học</th><th>Đến hạn</th><th>Đã thuộc</th><th></th></tr>
+        ${KN.map((t) => { const s = cardStats(cardsOf(t.id)); return s.total ? `<tr><td><a href="#/cards/${t.id}">${esc(t.title)}</a></td><td class="tnum">${s.total}</td><td class="tnum">${s.seen}</td><td class="tnum">${s.due ? `<b style="color:var(--warn)">${s.due}</b>` : 0}</td><td class="tnum">${s.known}</td>
+          <td><button class="btn" data-ct="${t.id}">Ôn</button></td></tr>` : ""; }).join("")}
+      </table></div></div>`;
+    $("#cGo").onclick = () => startCards("");
+    $$("[data-ct]").forEach((b) => (b.onclick = () => startCards(b.dataset.ct)));
+  }
+  function viewCardRun() {
+    const back = CS.tid ? `#/cards/${CS.tid}` : "#/cards";
+    if (CS.i >= CS.q.length) {
+      app.innerHTML = `<div class="card cards-done"><h1>Xong lượt ôn 🎉</h1>
+        <p>${CS.done} lượt lật thẻ: <b class="ok-t">${CS.ok} nhớ</b>, <b class="bad-t">${CS.again} chưa nhớ</b> (đã ôn lại trong lượt).</p>
+        <p class="muted">Lần ôn tới theo lịch: thẻ vừa nhớ sẽ quay lại sau 1–16 ngày tùy hộp.</p>
+        <div class="row"><a class="btn primary" href="${back}">Về danh sách thẻ</a>${CS.tid ? `<a class="btn" href="#/learn/${CS.tid}">Đọc ghi chú chủ đề</a>` : ""}</div></div>`;
+      document.onkeydown = null;
+      return;
+    }
+    const c = CARD_BY.get(CS.q[CS.i]), st = cardState(c), t = KN_BY.get(c.t);
+    app.innerHTML = `
+      <div class="qbar"><a class="btn ghost" href="${back}">← Thẻ nhớ</a><b>${CS.tid ? esc(KN_BY.get(CS.tid).title) : "Ôn thẻ"}</b><span class="spacer"></span><span class="muted tnum">${CS.i + 1}/${CS.q.length}</span></div>
+      <div class="kn-bar" style="margin-bottom:14px"><i style="width:${pct(CS.i, CS.q.length)}%"></i></div>
+      <div class="fcard ${CS.flip ? "flip" : ""}" id="fcard" tabindex="0">
+        <div class="small muted">${esc(t.title)} · ${st ? `hộp ${st.b}/5` : "thẻ mới"}</div>
+        <div class="fc-front">${c.f}</div>
+        ${CS.flip ? `<div class="fc-back">${c.b}</div>` : `<div class="muted small">Tự nhớ câu trả lời trong đầu, rồi lật thẻ để so.</div>`}
+      </div>
+      <div class="row fc-actions">${CS.flip
+        ? `<button class="btn lg bad-b" data-g="0">✗ Chưa nhớ <kbd>1</kbd></button><button class="btn lg ok-b" data-g="1">✓ Nhớ <kbd>2</kbd></button><button class="btn lg" data-g="2">Quá dễ <kbd>3</kbd></button>`
+        : `<button class="btn primary lg" id="flip">Lật thẻ <kbd>Space</kbd></button>`}</div>`;
+    const flip = () => { CS.flip = true; viewCardRun(); };
+    $("#flip") && ($("#flip").onclick = flip);
+    $("#fcard").onclick = () => !CS.flip && flip();
+    $$("[data-g]").forEach((b) => (b.onclick = () => gradeCard(+b.dataset.g)));
+    document.onkeydown = (e) => {
+      if (!location.hash.startsWith("#/cards") || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (!CS.flip && (e.key === " " || e.key === "Enter")) { e.preventDefault(); return flip(); }
+      if (CS.flip && /^[123]$/.test(e.key)) { e.preventDefault(); return gradeCard(+e.key - 1); }
+    };
+  }
+
   /* ---------- knowledge widgets ---------- */
   const WIDGETS = {
     vmcalc(el) {
@@ -862,6 +1091,333 @@
       render();
     },
   };
+  /* ---------- labs (phase 1) ---------- */
+  Object.assign(WIDGETS, {
+    // Scaling plan: hour-by-hour simulation of one pooled schedule.
+    scaleplan(el) {
+      const DEMAND = [.02, .02, .02, .02, .02, .03, .08, .3, .65, .9, 1, .95, .8, .9, 1, .95, .85, .6, .35, .15, .08, .05, .03, .02];
+      const st = { total: 20, max: 10, peak: 100, ru: 7, pk: 9, rd: 17, op: 19, ruMin: 20, ruThr: 60, rdMin: 10, rdThr: 90, force: false, sel: 8 };
+      const phaseOf = (h) => (h >= st.op || h < st.ru ? "op" : h >= st.rd ? "rd" : h >= st.pk ? "pk" : "ru");
+      const PH = { ru: ["Ramp-up", "ac"], pk: ["Peak", "ok"], rd: ["Ramp-down", "warn"], op: ["Off-peak", "mut"] };
+      const sim = () => {
+        const M = st.max, out = [];
+        let prev = 0;
+        for (let k = 0; k < 48; k++) {
+          const h = k % 24, ph = phaseOf(h), s = Math.round(st.peak * DEMAND[h]);
+          const up = ph === "ru" || ph === "pk";
+          const thr = (up ? st.ruThr : st.rdThr) / 100, minPct = up ? st.ruMin : st.rdMin;
+          const min = Math.ceil((st.total * minPct) / 100), need = Math.ceil(s / (M * thr)), seats = Math.ceil(s / M);
+          let run, why;
+          const target = Math.max(min, need);
+          if (ph === "ru") { run = Math.max(prev, target); why = prev > target ? "Ramp-up không tắt host, nên giữ số host đang chạy." : ""; }
+          else if (ph === "pk") { run = Math.max(target, seats); why = ""; }
+          else if (target >= prev) { run = target; why = ""; }
+          else if (st.force) { run = Math.max(target, seats); why = "Force logoff bật: chọn host ít phiên nhất, bật drain mode, báo người dùng rồi đăng xuất sau thời gian chờ, sau đó tắt host."; }
+          else { run = Math.max(target, Math.min(prev, s)); why = run > target ? "Không bật force logoff: host còn người dùng thì chưa tắt được, phải chờ họ tự đăng xuất (mô phỏng giả định người còn lại rải đều trên các host). Thử bật force logoff để so sánh." : ""; }
+          run = Math.min(st.total, run);
+          if (k >= 24) out.push({ h, ph, s, thr, min, need, run, why, minPct, used: run ? s / (run * M) : 0 });
+          prev = run;
+        }
+        return out;
+      };
+      const render = () => {
+        const d = sim(), M = st.max, cap = st.total * M;
+        const hh = d.reduce((a, x) => a + x.run, 0), full = st.total * 24;
+        const W = 720, H = 220, L = 34, B = 26, cw = (W - L - 6) / 24, sy = (H - B - 22) / st.total;
+        const bars = d.map((x, i) => {
+          const y = H - B - x.run * sy, sx = L + i * cw;
+          return `<rect class="sp-bar ${x.h === st.sel ? "on" : ""}" x="${sx + 2}" y="${y}" width="${cw - 4}" height="${x.run * sy}" data-h="${x.h}"><title>${x.h}:00 · ${x.run} host chạy · ${x.s} phiên</title></rect>`;
+        }).join("");
+        const pts = d.map((x, i) => `${L + i * cw + cw / 2},${H - B - Math.min(st.total, x.s / M) * sy}`).join(" ");
+        const bands = d.map((x, i) => `<rect class="sp-ph ${PH[x.ph][1]}" x="${L + i * cw}" y="2" width="${cw}" height="12"/>`).join("");
+        const ticks = [0, 3, 6, 9, 12, 15, 18, 21].map((h) => `<text class="d-tm" x="${L + h * cw + cw / 2}" y="${H - 8}" text-anchor="middle" font-size="11">${h}h</text>`).join("");
+        const yt = [0, Math.round(st.total / 2), st.total].map((v) => `<text class="d-tm" x="${L - 6}" y="${H - B - v * sy + 4}" text-anchor="end" font-size="11">${v}</text><line class="d-ln" x1="${L}" x2="${W - 6}" y1="${H - B - v * sy}" y2="${H - B - v * sy}" stroke-dasharray="2 4" opacity=".5"/>`).join("");
+        const x = d.find((v) => v.h === st.sel);
+        const over = d.some((v) => v.s > cap);
+        el.innerHTML = `
+          <div class="w-head"><strong>Lab: Scaling plan trong một ngày</strong><span class="row"><button class="btn ghost" data-pre="q54">Ví dụ Q54</button><button class="btn ghost" data-pre="def">Đặt lại</button></span></div>
+          <div class="w-form">
+            <label>Tổng số host trong pool <span class="muted" data-v="total"></span><input type="range" data-k="total" min="4" max="40" value="${st.total}"></label>
+            <label>Max session limit mỗi host<input type="number" data-k="max" min="2" max="50" value="${st.max}"></label>
+            <label>Số phiên lúc đông nhất <span class="muted" data-v="peak"></span><input type="range" data-k="peak" min="10" max="${cap}" value="${Math.min(st.peak, cap)}"></label>
+            <label class="w-chk"><input type="checkbox" data-k="force" ${st.force ? "checked" : ""}> Ramp-down: force logoff người dùng</label>
+          </div>
+          <div class="sp-phases">
+            ${[["ru", "Ramp-up"], ["pk", "Peak"], ["rd", "Ramp-down"], ["op", "Off-peak"]].map(([k, n]) => `<div class="sp-phase ${PH[k][1]}"><b>${n}</b><label>Bắt đầu <select data-k="${k}">${Array.from({ length: 24 }, (_, h) => `<option value="${h}" ${st[k] === h ? "selected" : ""}>${h}:00</option>`).join("")}</select></label>
+              ${k === "ru" ? `<label>Minimum % host <span class="muted" data-v="ruMin"></span><input type="range" data-k="ruMin" min="0" max="100" step="5" value="${st.ruMin}"></label><label>Capacity threshold <span class="muted" data-v="ruThr"></span><input type="range" data-k="ruThr" min="10" max="100" step="5" value="${st.ruThr}"></label>` : ""}
+              ${k === "rd" ? `<label>Minimum % host <span class="muted" data-v="rdMin"></span><input type="range" data-k="rdMin" min="0" max="100" step="5" value="${st.rdMin}"></label><label>Capacity threshold <span class="muted" data-v="rdThr"></span><input type="range" data-k="rdThr" min="10" max="100" step="5" value="${st.rdThr}"></label>` : ""}
+              ${k === "pk" ? `<span class="small muted">Dùng ngưỡng và % tối thiểu của ramp-up.</span>` : ""}${k === "op" ? `<span class="small muted">Dùng ngưỡng và % tối thiểu của ramp-down.</span>` : ""}</div>`).join("")}
+          </div>
+          <div class="fig-scroll sp-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Số host chạy theo giờ">${bands}${yt}${bars}<polyline class="sp-line" points="${pts}" fill="none"/>${ticks}</svg></div>
+          <p class="small muted">Cột: số host đang chạy. Đường: số host tối thiểu để chứa hết phiên (phiên ÷ max session limit). Dải màu trên cùng là giai đoạn. Bấm một cột để xem cách tính.</p>
+          ${x ? `<div class="w-note sp-explain"><b>${x.h}:00 · ${PH[x.ph][0]} · ${x.s} phiên</b><br>
+            Tối thiểu: ${x.minPct}% × ${st.total} host = <b>${x.min}</b> host.
+            Theo ngưỡng ${Math.round(x.thr * 100)}%: ⌈${x.s} ÷ (${M} × ${Math.round(x.thr * 100)}%)⌉ = <b>${x.need}</b> host.
+            ⇒ Chạy <b>${x.run}</b> host, sức chứa đang dùng ${Math.round(x.used * 100)}%${x.run >= st.total && x.need > st.total ? ' <span class="bad-t">(đã bật hết host, ngưỡng vẫn bị vượt)</span>' : ""}.${x.why ? `<br>${x.why}` : ""}</div>` : ""}
+          <div class="w-cost">
+            <div><span>Chạy 24/7</span><b>${full}</b><small>giờ-host mỗi ngày</small></div>
+            <div class="ok"><span>Với scaling plan</span><b>${hh}</b><small>tiết kiệm ${pct(full - hh, full)}% compute</small></div>
+          </div>
+          ${over ? '<p class="w-note bad-t">Số phiên vượt tổng sức chứa của pool. Cần thêm host hoặc tăng max session limit.</p>' : ""}
+          <p class="w-note muted">Mô phỏng theo giờ và đơn giản hóa: autoscale thật kiểm tra vài phút một lần, chỉ tắt host không còn phiên, và đếm cả phiên disconnected. Công thức số host cần: phiên ÷ (max session limit × capacity threshold). Scaling plan phải cùng region và cùng loại pool với host pool.</p>`;
+        $$("[data-v]", el).forEach((v) => (v.textContent = `(${st[v.dataset.v]}${/Min|Thr/.test(v.dataset.v) ? "%" : ""})`));
+      };
+      el.oninput = (e) => {
+        const k = e.target.dataset.k; if (!k) return;
+        st[k] = e.target.type === "checkbox" ? e.target.checked : +e.target.value;
+        if (k === "max" || k === "total") st.peak = Math.min(st.peak, st.total * st.max);
+        render();
+      };
+      el.onclick = (e) => {
+        const b = e.target.closest("[data-h]");
+        if (b) { st.sel = +b.dataset.h; return render(); }
+        const p = e.target.closest("[data-pre]");
+        if (!p) return;
+        if (p.dataset.pre === "q54") Object.assign(st, { total: 20, max: 10, peak: 100, ru: 7, ruMin: 20, sel: 7 });
+        else Object.assign(st, { total: 20, max: 10, peak: 100, ru: 7, pk: 9, rd: 17, op: 19, ruMin: 20, ruThr: 60, rdMin: 10, rdThr: 90, force: false, sel: 8 });
+        render();
+      };
+      render();
+    },
+
+    // FSLogix: build the storage + registry config, then validate (editable).
+    fslogix(el) {
+      const st = { join: "adds", store: "std", mode: "pc", os: "w11", acct: "storage1", acct2: "storage2", share: "profiles", reg: null, prevent: true };
+      const JOIN = { adds: "AD DS (domain on-prem/DC trên Azure)", aadds: "Microsoft Entra Domain Services", entra: "Microsoft Entra joined" };
+      const STORE = { std: "Azure Files Standard (StorageV2)", prem: "Azure Files Premium (FileStorage)", anf: "Azure NetApp Files", blob: "Blob storage (BlockBlobStorage)" };
+      const host = (a) => (st.store === "anf" ? `${a}-anf.contoso.com` : st.store === "blob" ? `${a}.blob.core.windows.net` : `${a}.file.core.windows.net`);
+      const fresh = () => ({
+        Enabled: "1",
+        VHDLocations: st.mode === "pc" ? `\\\\${host(st.acct)}\\${st.share}` : "",
+        CCDLocations: st.mode === "cc" ? `type=smb,connectionString=\\\\${host(st.acct)}\\${st.share};type=smb,connectionString=\\\\${host(st.acct2)}\\${st.share}` : "",
+        PreventLoginWithFailure: st.prevent ? "1" : "0",
+      });
+      const BROKEN = {
+        b1: ["Đường dẫn dạng URL", { VHDLocations: "https://storage1.file.core.windows.net/profiles" }],
+        b2: ["Dùng cả hai giá trị", { VHDLocations: "\\\\storage1.file.core.windows.net\\profiles", CCDLocations: "type=smb,connectionString=\\\\storage2.file.core.windows.net\\profiles" }],
+        b3: ["Trỏ vào Blob", { VHDLocations: "\\\\storage1.blob.core.windows.net\\profiles" }],
+        b4: ["Cloud Cache sai cú pháp", { VHDLocations: "", CCDLocations: "\\\\storage1.file.core.windows.net\\profiles;\\\\storage2.file.core.windows.net\\profiles" }],
+        b5: ["Quên bật", { Enabled: "0" }],
+      };
+      const checkSetup = () => {
+        const r = [];
+        const bad = (t) => r.push(["bad", t]), ok = (t) => r.push(["ok", t]), warn = (t) => r.push(["warn", t]);
+        if (st.store === "blob") bad("FSLogix cần <b>SMB share</b>. Blob storage và tài khoản BlockBlobStorage/StorageV2 Premium không có file share (Q228, Q296).");
+        else ok(`${STORE[st.store]} có SMB share, dùng được cho profile container.`);
+        if (st.join === "entra" && st.os === "s2019") bad("Microsoft Entra Kerberos cho Azure Files không hỗ trợ Windows Server 2019 (Q283).");
+        if (st.join === "entra" && st.store === "anf") warn("Azure NetApp Files cần Active Directory connection (AD DS hoặc Entra DS). Đề thường ghép ANF với host join domain.");
+        if (st.store === "prem") warn("Premium file share chỉ có LRS và ZRS, không có GRS (Q63). Muốn giữ profile khi mất region thì dùng Cloud Cache.");
+        if (st.mode === "cc") ok("Cloud Cache ghi đồng thời lên hai vị trí: đáp án cho yêu cầu \"replicate đồng bộ giữa hai region\" (Q227).");
+        if (st.mode === "cc" && st.acct === st.acct2) bad("Cloud Cache cần hai vị trí khác nhau, nên đặt ở hai region.");
+        return r;
+      };
+      const steps = () => {
+        const s = [];
+        if (st.store === "anf") s.push("Đăng ký resource provider <b>Microsoft.NetApp</b>, tạo NetApp account, capacity pool, <b>Active Directory connection</b>, rồi tạo <b>SMB volume</b> trên subnet đã delegate.");
+        else if (st.store !== "blob") {
+          s.push(st.join === "adds" ? "Join storage account vào AD DS bằng module <b>AzFilesHybrid</b>: <code>Join-AzStorageAccount</code> (Q137, Q164)."
+            : st.join === "aadds" ? "Storage account → Identity-based access → chọn <b>Microsoft Entra Domain Services</b> (Q114, Q187)."
+            : "Storage account → Identity-based access → chọn <b>Microsoft Entra Kerberos</b> (Q160, Q273). Trên session host bật <code>CloudKerberosTicketRetrievalEnabled = 1</code>.");
+          s.push("Share-level (Azure RBAC): gán <b>Storage File Data SMB Share Contributor</b> cho nhóm người dùng AVD. Owner trên storage account không đủ (Q49).");
+        }
+        s.push("NTFS (Q315): nhóm người dùng <b>Modify, This folder only</b>; <b>CREATOR OWNER Modify, Subfolders and files only</b>; admin Full control. Lần đầu mount bằng storage account key để sửa ACL (Q284).");
+        s.push("Cài FSLogix trong image, rồi đặt registry bên dưới (GPO dùng <code>fslogix.admx</code>, hoặc Intune).");
+        return s;
+      };
+      const validate = (R) => {
+        const errs = [], oks = [];
+        const uncPath = (p) => {
+          if (/^https?:/i.test(p)) return "là URL. FSLogix cần đường dẫn UNC dạng <code>\\\\máy\\share</code> (Q27).";
+          if (/blob\.core/i.test(p)) return "trỏ vào Blob. Blob không có SMB share (Q153).";
+          if (!/^\\\\[^\\]+\\[^\\]+/.test(p)) return "không phải đường dẫn UNC <code>\\\\máy\\share</code>.";
+          return "";
+        };
+        if (R.Enabled !== "1") errs.push("<code>Enabled</code> phải là 1 thì Profile Container mới chạy.");
+        const vhd = R.VHDLocations.trim(), ccd = R.CCDLocations.trim();
+        if (vhd && ccd) errs.push("Có cả <code>VHDLocations</code> và <code>CCDLocations</code>. Chỉ dùng một trong hai: CCDLocations cho Cloud Cache, VHDLocations cho profile thường (Q144, Q161).");
+        if (!vhd && !ccd) errs.push("Chưa có vị trí lưu profile: cần <code>VHDLocations</code> hoặc <code>CCDLocations</code>.");
+        if (vhd) vhd.split(";").filter(Boolean).forEach((p) => { const m = uncPath(p.trim()); m ? errs.push(`VHDLocations <code>${esc(p)}</code> ${m}`) : oks.push(`VHDLocations <code>${esc(p)}</code> hợp lệ.`); });
+        if (ccd) {
+          const parts = ccd.split(";").filter(Boolean);
+          parts.forEach((p) => {
+            const m = p.trim().match(/^type=smb,connectionString=(.+)$/i);
+            if (!m) return errs.push(`CCDLocations <code>${esc(p)}</code> thiếu cú pháp <code>type=smb,connectionString=\\\\…</code>.`);
+            const e2 = uncPath(m[1]); e2 ? errs.push(`CCDLocations <code>${esc(m[1])}</code> ${e2}`) : oks.push(`Cloud Cache provider <code>${esc(m[1])}</code> hợp lệ.`);
+          });
+          if (parts.length < 2) errs.push("Cloud Cache chỉ có một provider thì không có dự phòng. Nên có ít nhất hai vị trí.");
+        }
+        if (R.PreventLoginWithFailure === "1") oks.push("<code>PreventLoginWithFailure = 1</code>: không gắn được profile thì chặn đăng nhập, không tạo profile tạm (Q178).");
+        if (st.mode === "cc" && vhd && !ccd) errs.push("Bạn chọn Cloud Cache nhưng registry đang dùng VHDLocations.");
+        return { errs, oks };
+      };
+      const ps = (R) => [`$k = "HKLM:\\SOFTWARE\\FSLogix\\Profiles"`, "New-Item -Path $k -Force | Out-Null",
+        `New-ItemProperty -Path $k -Name Enabled -Value ${R.Enabled || 0} -PropertyType DWord -Force`,
+        R.VHDLocations.trim() && `New-ItemProperty -Path $k -Name VHDLocations -Value "${R.VHDLocations.trim()}" -PropertyType MultiString -Force`,
+        R.CCDLocations.trim() && `New-ItemProperty -Path $k -Name CCDLocations -Value "${R.CCDLocations.trim()}" -PropertyType MultiString -Force`,
+        `New-ItemProperty -Path $k -Name PreventLoginWithFailure -Value ${R.PreventLoginWithFailure || 0} -PropertyType DWord -Force`].filter(Boolean).join("\n");
+      const renderOut = () => {
+        const v = validate(st.reg);
+        $("[data-out]", el).innerHTML = `
+          <div class="fx-verdict ${v.errs.length ? "bad" : "ok"}">${v.errs.length ? `✗ ${v.errs.length} lỗi cấu hình` : "✓ Registry hợp lệ"}</div>
+          <ul class="fx-list">${v.errs.map((t) => `<li class="bad">${t}</li>`).join("")}${v.oks.map((t) => `<li class="ok">${t}</li>`).join("")}</ul>
+          <details><summary class="small">Lệnh PowerShell tương ứng</summary><pre><code>${esc(ps(st.reg))}</code></pre></details>`;
+      };
+      const render = () => {
+        if (!st.reg) st.reg = fresh();
+        el.innerHTML = `
+          <div class="w-head"><strong>Lab: Cấu hình FSLogix từ đầu đến cuối</strong></div>
+          <div class="w-form">
+            <label>Session host join kiểu<select data-k="join">${Object.entries(JOIN).map(([k, v]) => `<option value="${k}" ${st.join === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+            <label>Nơi lưu profile<select data-k="store">${Object.entries(STORE).map(([k, v]) => `<option value="${k}" ${st.store === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+            <label>OS session host<select data-k="os">${[["w11", "Windows 11 Enterprise multi-session"], ["s2022", "Windows Server 2022"], ["s2019", "Windows Server 2019"]].map(([k, v]) => `<option value="${k}" ${st.os === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+            <label>Chế độ<select data-k="mode"><option value="pc" ${st.mode === "pc" ? "selected" : ""}>Profile Container (1 vị trí)</option><option value="cc" ${st.mode === "cc" ? "selected" : ""}>Cloud Cache (2 region)</option></select></label>
+            <label>Tên storage account<input type="text" data-k="acct" value="${esc(st.acct)}"></label>
+            ${st.mode === "cc" ? `<label>Storage account thứ hai<input type="text" data-k="acct2" value="${esc(st.acct2)}"></label>` : ""}
+            <label>Tên share<input type="text" data-k="share" value="${esc(st.share)}"></label>
+          </div>
+          <div class="label">1. Kiểm tra lựa chọn</div>
+          <ul class="fx-list">${checkSetup().map(([c, t]) => `<li class="${c}">${t}</li>`).join("")}</ul>
+          <div class="label">2. Các bước cần làm</div>
+          <ol class="fx-steps">${steps().map((t) => `<li>${t}</li>`).join("")}</ol>
+          <div class="label">3. Registry <code>HKLM\\SOFTWARE\\FSLogix\\Profiles</code>: sửa thử, lab kiểm tra ngay</div>
+          <div class="row small fx-pre"><button class="btn" data-fx="fresh">Sinh cấu hình đúng</button><span class="muted">Tìm lỗi:</span>${Object.entries(BROKEN).map(([k, [n]]) => `<button class="btn ghost" data-fx="${k}">${n}</button>`).join("")}</div>
+          <div class="fx-reg">${["Enabled", "VHDLocations", "CCDLocations", "PreventLoginWithFailure"].map((k) => `<label><code>${k}</code><input type="text" data-r="${k}" value="${esc(st.reg[k])}" spellcheck="false"></label>`).join("")}</div>
+          <div data-out></div>`;
+        renderOut();
+      };
+      el.oninput = (e) => {
+        const r = e.target.dataset.r;
+        if (r) { st.reg[r] = e.target.value; return renderOut(); }
+        const k = e.target.dataset.k; if (!k) return;
+        st[k] = e.target.value.trim();
+        st.reg = fresh();
+        if (e.target.tagName === "SELECT") render();
+        else { $$("[data-r]", el).forEach((i) => (i.value = st.reg[i.dataset.r])); renderOut(); $$(".fx-list", el)[0].innerHTML = checkSetup().map(([c, t]) => `<li class="${c}">${t}</li>`).join(""); }
+      };
+      el.onclick = (e) => {
+        const b = e.target.closest("[data-fx]"); if (!b) return;
+        st.reg = fresh();
+        if (b.dataset.fx !== "fresh") { st.mode = "pc"; st.store = st.store === "blob" ? "std" : st.store; st.reg = Object.assign(fresh(), BROKEN[b.dataset.fx][1]); }
+        render();
+        if (b.dataset.fx !== "fresh") $(".fx-reg", el).scrollIntoView({ block: "nearest" });
+      };
+      render();
+    },
+
+    // RBAC: put the least-privilege role(s) on each scenario.
+    rbac(el) {
+      const ROLES = ["Desktop Virtualization Contributor", "Desktop Virtualization Reader", "Host Pool Contributor", "Session Host Operator", "Application Group Contributor", "Workspace Contributor", "User Session Operator", "Desktop Virtualization User", "Desktop Virtualization Power On Contributor", "Desktop Virtualization Power On Off Contributor", "Virtual Machine User Login", "Virtual Machine Contributor", "User Access Administrator", "Storage File Data SMB Share Contributor"];
+      const SC = [
+        ["Helpdesk cần gửi tin nhắn, ngắt kết nối và đăng xuất phiên của người dùng, không được làm gì khác.", [6], "User Session Operator chỉ thao tác trên phiên người dùng (Q51)."],
+        ["Nhân viên kế toán cần mở desktop AVD hằng ngày.", [7], "Desktop Virtualization User, gán trên <b>application group</b>. Đây là quyền của người dùng cuối (Q73)."],
+        ["Admin quản lý app group và tự gán người dùng vào app group.", [4, 12], "Application Group Contributor quản lý app group nhưng không gán quyền được. Gán người dùng cần thêm User Access Administrator (Q58)."],
+        ["Admin sửa RDP Properties của host pool, không cần tạo VM.", [2], "RDP Properties là thuộc tính của host pool, nên Host Pool Contributor là đủ (Q331)."],
+        ["Admin thêm session host mới qua portal: tạo VM và đăng ký vào pool.", [2, 11], "Host Pool Contributor tạo token và sửa pool, còn tạo VM cần Virtual Machine Contributor (Q324)."],
+        ["Service principal Azure Virtual Desktop cần bật VM cho Start VM on Connect.", [8], "Chỉ cần bật VM: Power On Contributor (Q79). Managed identity của VM không dùng được vì VM đang tắt."],
+        ["Service principal Azure Virtual Desktop cần bật và tắt host cho scaling plan.", [9], "Scaling plan vừa bật vừa tắt host: Power On Off Contributor."],
+        ["Người dùng mở desktop trên session host Microsoft Entra joined.", [7, 10], "Cần Desktop Virtualization User trên app group để thấy và mở desktop, và Virtual Machine User Login trên VM để đăng nhập Windows (Q268)."],
+        ["Kiểm toán viên chỉ xem toàn bộ tài nguyên AVD.", [1], "Desktop Virtualization Reader: xem mọi thứ, không sửa."],
+        ["Người dùng cần đọc và ghi profile FSLogix trên Azure Files.", [13], "Quyền dữ liệu SMB ở share-level: Storage File Data SMB Share Contributor. Owner/Contributor là quyền control plane, không mở được dữ liệu (Q49)."],
+        ["Admin bật drain mode và xóa session host, không được sửa cấu hình host pool.", [3], "Session Host Operator thao tác trên session host, không ghi được host pool (Q74)."],
+        ["Admin tạo workspace và đăng ký app group vào workspace, không quản lý host pool.", [5], "Workspace Contributor quản lý workspace (Q335)."],
+      ];
+      const st = { set: [], ans: {}, pick: null, checked: false };
+      const newRound = () => { st.set = shuffle(SC.map((_, i) => i)).slice(0, 6); st.ans = {}; st.pick = null; st.checked = false; };
+      newRound();
+      const render = () => {
+        const score = st.checked ? st.set.filter((i) => { const a = (st.ans[i] || []).slice().sort().join(); return a === SC[i][1].slice().sort().join(); }).length : 0;
+        el.innerHTML = `
+          <div class="w-head"><strong>Lab: Chọn role ít quyền nhất</strong><span class="row"><button class="btn ghost" data-act="new">Bộ tình huống khác</button></span></div>
+          <p class="small muted">Kéo role vào tình huống, hoặc bấm một role rồi bấm vào tình huống. Có tình huống cần hai role. Bấm vào role trong ô để bỏ ra.</p>
+          <div class="rb-roles">${ROLES.map((r, i) => `<button class="rb-role ${st.pick === i ? "on" : ""}" draggable="true" data-role="${i}">${r}</button>`).join("")}</div>
+          <div class="rb-scen">${st.set.map((i) => {
+            const a = st.ans[i] || [], ok = st.checked && a.slice().sort().join() === SC[i][1].slice().sort().join();
+            return `<div class="rb-card ${st.checked ? (ok ? "ok" : "bad") : ""}" data-sc="${i}">
+              <p>${SC[i][0]}</p>
+              <div class="rb-drop">${a.map((r) => `<button class="rb-role in" data-rm="${r}">${ROLES[r]} ✕</button>`).join("") || '<span class="small muted">Thả role vào đây</span>'}</div>
+              ${st.checked ? `<div class="small rb-exp">${ok ? "✓" : `✗ Đáp án: <b>${SC[i][1].map((r) => ROLES[r]).join(" + ")}</b>.`} ${SC[i][2]}</div>` : ""}</div>`;
+          }).join("")}</div>
+          <div class="row">${st.checked ? `<b class="${score === st.set.length ? "ok-t" : ""}">Đúng ${score}/${st.set.length} tình huống</b><span class="spacer"></span><button class="btn" data-act="retry">Sửa lại</button><button class="btn primary" data-act="new">Bộ khác</button>`
+            : `<span class="spacer"></span><button class="btn primary" data-act="check" ${Object.keys(st.ans).length ? "" : "disabled"}>Kiểm tra</button>`}</div>`;
+      };
+      const put = (sc, r) => {
+        if (st.checked) st.checked = false;
+        const a = st.ans[sc] || (st.ans[sc] = []);
+        if (!a.includes(r) && a.length < 3) a.push(r);
+        render();
+      };
+      el.onclick = (e) => {
+        const rm = e.target.closest("[data-rm]");
+        if (rm) { const sc = +rm.closest("[data-sc]").dataset.sc; st.ans[sc] = st.ans[sc].filter((x) => x !== +rm.dataset.rm); if (!st.ans[sc].length) delete st.ans[sc]; st.checked = false; return render(); }
+        const role = e.target.closest("[data-role]");
+        if (role) { st.pick = st.pick === +role.dataset.role ? null : +role.dataset.role; return render(); }
+        const card = e.target.closest("[data-sc]");
+        if (card && st.pick !== null) { put(+card.dataset.sc, st.pick); return; }
+        const act = e.target.closest("[data-act]")?.dataset.act;
+        if (act === "check") { st.checked = true; render(); }
+        else if (act === "retry") { st.checked = false; render(); }
+        else if (act === "new") { newRound(); render(); }
+      };
+      el.ondragstart = (e) => { const r = e.target.closest("[data-role]"); if (r) e.dataTransfer.setData("text/plain", r.dataset.role); };
+      el.ondragover = (e) => { if (e.target.closest("[data-sc]")) e.preventDefault(); };
+      el.ondrop = (e) => { const c = e.target.closest("[data-sc]"); if (!c) return; e.preventDefault(); const r = e.dataTransfer.getData("text/plain"); if (r !== "") put(+c.dataset.sc, +r); };
+      render();
+    },
+
+    // License decision tree with exam-style scenarios.
+    license(el) {
+      const Q = {
+        who: ["Ai sẽ dùng AVD?", [["in", "Nhân viên nội bộ của tổ chức"], ["ext", "Người dùng bên ngoài (khách hàng, đối tác)"]]],
+        os: ["Session host chạy OS gì?", [["client", "Windows 10/11 Enterprise hoặc multi-session"], ["server", "Windows Server"]]],
+        lic: ["Người dùng đang có license nào?", [["m365", "Microsoft 365 E3/E5/A3/A5/F3/Business Premium"], ["win", "Windows Enterprise E3/E5, Windows VDA, Education A3/A5"], ["o365", "Chỉ có Office 365 E1/E3"], ["none", "Chưa có license nào"]]],
+      };
+      const RES = {
+        "in.client.m365": ["Không cần mua thêm license", "License hiện có đã gồm quyền dùng Windows client cho AVD."],
+        "in.client.win": ["Không cần mua thêm license", "Windows Enterprise E3/E5 hoặc VDA đã có quyền truy cập AVD."],
+        "in.client.o365": ["Mua thêm Windows Enterprise E3", "Office 365 E1/E3 không có quyền Windows (Q17). Windows Enterprise E3 là lựa chọn rẻ nhất có đủ quyền, rẻ hơn mua Microsoft 365 E5."],
+        "in.client.none": ["Mua Microsoft 365 E3/E5/F3/Business Premium hoặc Windows Enterprise E3/E5", "Chọn gói rẻ nhất có quyền Windows client."],
+        "in.server": ["RDS CAL kèm Software Assurance", "Hoặc RDS User Subscription License. Quyền Windows client không dùng được cho Windows Server (Q11, Q287). Nếu có license kèm SA thì dùng Azure Hybrid Benefit với <code>LicenseType = Windows_Server</code>."],
+        "ext.client": ["Per-user access pricing", "Bật ở cấp <b>subscription</b>, không bật theo host pool hay app group (Q264). Tính tiền theo người dùng ngoài thực sự kết nối trong tháng. Người dùng nội bộ dùng chung subscription vẫn dùng license sẵn có (Q171)."],
+        "ext.server": ["RDS CAL", "Per-user access pricing chỉ áp dụng cho session host Windows client. Windows Server vẫn cần RDS CAL (Q166)."],
+      };
+      const SCN = [
+        ["500 nhân viên có Office 365 E1, session host Windows 10 multi-session. Chọn license rẻ nhất.", "in.client.o365"],
+        ["Ứng dụng của phòng kế toán chỉ chạy trên Windows Server, publish dạng RemoteApp.", "in.server"],
+        ["Đối tác bên ngoài dùng một RemoteApp trên Windows 11 multi-session.", "ext.client"],
+        ["Nhân viên có Microsoft 365 E5, cần desktop Windows 11 multi-session.", "in.client.m365"],
+      ];
+      const st = { path: [], scn: null };
+      const nextQ = () => {
+        const [w, o] = st.path;
+        if (!w) return "who"; if (!o) return "os";
+        if (w === "in" && o === "client" && st.path.length < 3) return "lic";
+        return null;
+      };
+      const label = (k, v) => Q[k][1].find((x) => x[0] === v)[1];
+      const render = () => {
+        const q = nextQ(), key = st.path.join(".");
+        const res = !q && RES[key];
+        const sc = st.scn !== null ? SCN[st.scn] : null;
+        el.innerHTML = `
+          <div class="w-head"><strong>Lab: Chọn license cho AVD</strong><button class="btn ghost" data-act="reset">Làm lại</button></div>
+          <div class="row small lc-scn"><span class="muted">Thử với tình huống đề:</span>${SCN.map((s, i) => `<button class="btn ${st.scn === i ? "on" : "ghost"}" data-scn="${i}">Tình huống ${i + 1}</button>`).join("")}</div>
+          ${sc ? `<div class="tip">${sc[0]}</div>` : ""}
+          <div class="lc-path">${st.path.map((v, i) => `<span class="chip">${esc(label(["who", "os", "lic"][i], v))}</span>`).join('<span class="muted">→</span>')}</div>
+          ${q ? `<div class="lc-q"><b>${Q[q][0]}</b><div class="lc-opts">${Q[q][1].map(([v, t]) => `<button class="btn" data-v="${v}">${t}</button>`).join("")}</div></div>` : ""}
+          ${res ? `<div class="lc-res"><div class="label">Kết quả</div><h3>${res[0]}</h3><p>${res[1]}</p>
+            <p class="small">Luôn trả thêm <b>hạ tầng Azure</b>: compute, storage, networking (Q252). ${st.path[1] === "client" ? "Session host Windows client cần <code>LicenseType = Windows_Client</code>, nếu không Azure tính thêm phí Windows vào giá VM (Q61, Q275)." : ""}</p>
+            ${sc ? (sc[1] === key ? '<p class="ok-t"><b>✓ Khớp đáp án của tình huống.</b></p>' : `<p class="bad-t"><b>✗ Chưa khớp.</b> Đọc lại tình huống và thử lại.</p>`) : ""}</div>` : ""}`;
+      };
+      el.onclick = (e) => {
+        const v = e.target.closest("[data-v]");
+        if (v) { st.path.push(v.dataset.v); return render(); }
+        const s = e.target.closest("[data-scn]");
+        if (s) { st.scn = +s.dataset.scn; st.path = []; return render(); }
+        if (e.target.closest("[data-act=reset]")) { st.path = []; st.scn = null; render(); }
+      };
+      render();
+    },
+  });
   const mountWidgets = (root) => $$(".kn-widget", root).forEach((el) => WIDGETS[el.dataset.widget]?.(el));
 
   /* ---------- knowledge ---------- */
@@ -874,12 +1430,13 @@
     if (!t) {
       app.innerHTML = `
         <h1>Kiến thức theo chủ đề</h1>
-        <p class="muted">Ghi chú ngắn bằng tiếng Việt: bảng so sánh, ví dụ tính toán và mẹo thi. Mỗi chủ đề liệt kê các câu hỏi liên quan để học ngay sau khi đọc.</p>
+        <p class="muted">Ghi chú ngắn bằng tiếng Việt: bảng so sánh, ví dụ tính toán và mẹo thi. Mỗi chủ đề đi theo vòng <b>Đọc → Thử tay ở lab → Kiểm tra nhanh → Làm câu đề</b>, kèm thẻ nhớ để ôn lại theo lịch.</p>
+        ${CARDS.length ? `<div class="card row"><div><b>Thẻ nhớ:</b> ${cardStats(CARDS).due} thẻ đến hạn, ${cardStats(CARDS).fresh} thẻ chưa học</div><span class="spacer"></span><a class="btn primary" href="#/cards">Ôn thẻ nhớ</a></div>` : ""}
         <div class="kn-grid">${KN.map((t, i) => { const s = topicStat(t); return `<a class="card kn-card" href="#/learn/${t.id}">
           <span class="kn-no">${String(i + 1).padStart(2, "0")}</span><strong>${esc(t.title)}</strong>
           <span class="small muted">${t.toc.length} mục · ${t.qids.length} câu liên quan</span>
           <span class="kn-bar"><i style="width:${pct(s.ok, t.qids.length)}%"></i></span>
-          <span class="small muted">Đã làm ${s.seen}/${t.qids.length}${s.wrong ? ` · ${s.wrong} sai` : ""}</span></a>`; }).join("")}</div>`;
+          <span class="small muted">Đã làm ${s.seen}/${t.qids.length}${s.wrong ? ` · ${s.wrong} sai` : ""}${t.nquiz ? ` · kiểm tra nhanh ${quizStat(t).ok}/${t.nquiz}` : ""}</span></a>`; }).join("")}</div>`;
       return;
     }
     const i = KN.indexOf(t), s = topicStat(t);
@@ -902,15 +1459,20 @@
             <button class="btn primary block" id="knStudy">Học ${t.qids.length} câu này</button>
             ${wrongIn.length ? `<button class="btn block" id="knWrong">Ôn ${wrongIn.length} câu sai</button>` : ""}
           </div>
+          ${t.nquiz || cardsOf(t.id).length ? `<div class="card">
+            <div class="label">Tự kiểm tra</div>
+            ${t.nquiz ? `<p class="small muted">Kiểm tra nhanh trong bài: ${quizStat(t).done}/${t.nquiz} câu đã làm, đúng ${quizStat(t).ok}</p>` : ""}
+            ${cardsOf(t.id).length ? `<a class="btn block" href="#/cards/${t.id}">Thẻ nhớ: ${cardsOf(t.id).length} thẻ${cardStats(cardsOf(t.id)).due ? ` · ${cardStats(cardsOf(t.id)).due} đến hạn` : ""}</a>` : ""}
+          </div>` : ""}
         </aside>
       </div>
       <details class="card kn-qs"><summary>Danh sách ${t.qids.length} câu liên quan</summary><ul>${t.qids.map((q) => qrow(BY_ID.get(q))).join("")}</ul></details>
       <div class="kn-pager">${prev ? `<a class="btn ghost" href="#/learn/${prev.id}">← ${esc(prev.title)}</a>` : "<span></span>"}${next ? `<a class="btn ghost" href="#/learn/${next.id}">${esc(next.title)} →</a>` : ""}</div>`;
-    mountWidgets(app);
+    mountWidgets(app); bindQuizzes(app);
     const label = `Chủ đề: ${t.title}`;
     $("#knStudy").onclick = () => studyFrom(t.qids, 0, label);
     if (wrongIn.length) $("#knWrong").onclick = () => studyFrom(wrongIn, 0, `Ôn sai: ${t.title}`);
-    $$("a[data-q]").forEach((a) => (a.onclick = (e) => {
+    $$("a[data-q]", app).forEach((a) => (a.onclick = (e) => {
       e.preventDefault(); const q = +a.dataset.q;
       return t.qids.includes(q) ? studyFrom(t.qids, t.qids.indexOf(q), label) : studyFrom([q], 0, "Câu " + q);
     }));
