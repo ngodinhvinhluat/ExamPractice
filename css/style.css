@@ -476,3 +476,9 @@ tr.kp-hit td { background: var(--warn-soft); }
 .lc-res { border: 1px solid var(--ok); background: var(--ok-soft); border-radius: 8px; padding: 10px 14px; }
 .lc-res h3 { margin: 0 0 6px; }
 .lc-res p { margin: 0 0 6px !important; }
+
+.fc-opts { display: flex; flex-direction: column; gap: 8px; }
+.fc-opt { display: flex; gap: 10px; align-items: baseline; }
+.fc-opt kbd { font-size: .75rem; border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; color: var(--muted); flex: none; }
+.fc-opt code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .88em; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.qbar .seg .btn { padding: 4px 10px; font-size: .85rem; }
