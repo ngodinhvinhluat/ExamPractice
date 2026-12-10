@@ -1,0 +1,426 @@
+# Từ vựng đề thi AZ-140
+
+<!--
+Mỗi dòng: `- thuật ngữ = dạng khác = ... | nghĩa tiếng Việt | ghi chú (không bắt buộc)`.
+Dạng số nhiều, -ed, -ing của từ đầu tiên được sinh tự động; dạng bất quy tắc thì ghi thêm sau dấu `=`.
+Câu ví dụ và số câu hỏi chứa từ được lấy tự động từ bộ đề khi chạy tools/build_data.py.
+Mục `##` là nhóm từ hiển thị trên trang Từ vựng. Dấu `~` trước thuật ngữ: từ cơ bản, có trong từ điển nhưng không gạch chân trong câu hỏi.
+-->
+
+## Cụm từ yêu cầu của đề
+
+- minimize administrative effort = administrative effort must be minimized | giảm tối đa công sức quản trị | Mẹo: chọn cách tự động, dùng dịch vụ có sẵn (managed), ít bước làm tay nhất.
+- administrative effort | công sức quản trị (thời gian, thao tác của admin)
+- minimize costs = costs must be minimized | giảm tối đa chi phí | Mẹo: chọn SKU rẻ hơn, tắt máy khi không dùng, scaling plan.
+- the solution must | giải pháp bắt buộc phải | Phần sau "must" là điều kiện loại trừ đáp án.
+- you need to ensure that | bạn cần đảm bảo rằng | Đây là yêu cầu chính của câu.
+- you need to recommend | bạn cần đề xuất | Câu kiểu thiết kế: chọn phương án phù hợp nhất, chưa cần làm.
+- what should you include in the recommendation = include in the recommendation | nên đưa gì vào đề xuất
+- which two actions should you perform | bạn nên thực hiện hai hành động nào | Chọn đủ đúng số lượng đáp án.
+- each correct answer presents part of the solution | mỗi đáp án đúng là một phần của giải pháp | Phải chọn tất cả các phần mới đủ.
+- each correct answer presents a complete solution | mỗi đáp án đúng là một giải pháp hoàn chỉnh | Chọn đáp án nào đúng cũng được, chúng là các cách khác nhau.
+- perform in sequence = in sequence | thực hiện theo thứ tự | Câu kéo thả sắp xếp các bước.
+- answer area | vùng trả lời
+- select the answer choice that completes each statement | chọn đáp án hoàn thành mỗi câu
+- based on the information presented in the graphic | dựa trên thông tin trong hình
+- use the drop-down menus | dùng các menu thả xuống
+- select yes if the statement is true | chọn Yes nếu câu đúng
+- otherwise, select no | nếu không thì chọn No
+- does this meet the goal | giải pháp này có đạt mục tiêu không | Câu chuỗi Yes/No: mỗi câu đưa ra một giải pháp khác nhau cho cùng vấn đề.
+- meet the goal | đạt mục tiêu
+- meet the following requirements = meets the following requirements | đáp ứng các yêu cầu sau
+- meet the technical requirements | đáp ứng các yêu cầu kỹ thuật | Trong case study, đọc mục Technical Requirements.
+- meet the security requirements | đáp ứng các yêu cầu bảo mật
+- after you answer a question in this section | sau khi trả lời một câu trong phần này | Trong đề thật không quay lại được.
+- what should you do | bạn nên làm gì
+- what should you use | bạn nên dùng gì
+- what should you configure | bạn nên cấu hình gì
+- what should you create | bạn nên tạo gì
+- what should you run | bạn nên chạy lệnh gì
+- how should you complete the command | bạn nên điền lệnh thế nào cho đủ
+- you plan to | bạn dự định | Việc chưa làm, thường là bối cảnh.
+- you have an Azure Virtual Desktop deployment = you have an Azure subscription | bạn có một hệ thống AVD (một subscription Azure) | Câu mở đầu, mô tả môi trường hiện có.
+- that contains = which contains | có chứa, bao gồm
+- named | có tên là | "a host pool named Pool1": một host pool tên là Pool1.
+- shown in the following table = as shown in the following table | được liệt kê trong bảng sau
+- shown in the following exhibit = the following exhibit | trong hình minh họa sau
+- configured as shown | được cấu hình như hình
+- the principle of least privilege = least privilege | nguyên tắc quyền tối thiểu | Chỉ cấp đúng quyền cần thiết, không hơn. Chọn role hẹp nhất.
+- for each of the following statements | với mỗi câu dưới đây
+- to answer, select the appropriate options | để trả lời, chọn các mục phù hợp
+- which role should you assign | nên gán role nào
+- the minimum number = the minimum | số lượng tối thiểu
+- the maximum number = maximum number | số lượng tối đa
+- ~how many | bao nhiêu
+- at least | ít nhất
+- up to | tối đa, lên đến | "up to 10 users": tối đa 10 người dùng.
+- ~more than | nhiều hơn
+- only | chỉ | Rất quan trọng: "Group1 only" khác "Group1 and Group2".
+- without | mà không cần, không có
+
+## Động từ hay gặp
+
+- ensure | đảm bảo
+- configure | cấu hình, thiết lập
+- deploy | triển khai
+- implement | triển khai, áp dụng (một giải pháp)
+- provision | cấp phát, tạo sẵn (tài nguyên) | "provision session hosts": tạo các máy session host.
+- recommend | đề xuất, khuyến nghị
+- identify | xác định
+- determine | xác định, quyết định
+- prevent | ngăn chặn, ngăn không cho
+- restrict | hạn chế, giới hạn
+- allow | cho phép
+- grant | cấp (quyền)
+- assign | gán (role, license, user vào app group)
+- require | yêu cầu, bắt buộc
+- enforce | bắt buộc áp dụng, cưỡng chế
+- enable | bật
+- disable | tắt
+- exclude | loại trừ
+- include | bao gồm, đưa vào
+- remove | gỡ bỏ, xóa khỏi
+- modify | sửa đổi
+- ~change | thay đổi
+- upgrade | nâng cấp
+- ~update | cập nhật
+- ~install | cài đặt
+- uninstall | gỡ cài đặt
+- register | đăng ký | Session host phải đăng ký vào host pool bằng registration token.
+- reregister | đăng ký lại
+- join | gia nhập (domain) | "domain-joined": đã gia nhập domain.
+- sync = syncs = synced = synchronize | đồng bộ | "syncs to Microsoft Entra ID": đồng bộ lên Entra ID.
+- ~connect | kết nối
+- disconnect | ngắt kết nối (phiên vẫn còn chạy) | Khác "sign out"/"log off": đăng xuất, đóng hẳn phiên.
+- reconnect | kết nối lại
+- sign in = signs in = signed in = signing in | đăng nhập
+- sign out = signs out = signed out | đăng xuất
+- authenticate | xác thực
+- prompt = prompted | nhắc, hỏi (người dùng nhập gì đó) | "prompted for MFA": bị yêu cầu xác thực đa yếu tố.
+- access | truy cập
+- store | lưu trữ
+- back up = backed up | sao lưu
+- restore | khôi phục
+- replicate | sao chép, nhân bản (dữ liệu sang nơi khác)
+- ~copy | sao chép
+- capture | chụp (image từ VM) | "capture an image": tạo image từ máy mẫu.
+- generalize | tổng quát hóa (chạy Sysprep để xóa thông tin riêng của máy trước khi tạo image)
+- ~create | tạo
+- generate | tạo ra, sinh ra (token, khóa)
+- ~add | thêm
+- apply | áp dụng
+- publish | công bố, đưa ra cho người dùng (ứng dụng RemoteApp)
+- distribute | phân phối, chia
+- redirect | chuyển hướng | Ví dụ: chuyển hướng ổ đĩa, clipboard, máy in từ máy người dùng vào phiên.
+- monitor | giám sát
+- troubleshoot | xử lý sự cố, khắc phục lỗi
+- diagnose | chẩn đoán
+- verify | xác minh, kiểm tra lại
+- validate | xác thực tính hợp lệ, kiểm thử
+- review | xem xét, xem lại
+- evaluate | đánh giá
+- estimate | ước tính
+- schedule | lên lịch
+- automate | tự động hóa
+- scale = scaling | co giãn (tăng giảm số máy)
+- ~start | khởi động
+- ~stop | dừng
+- shut down = shuts down | tắt máy
+- deallocate | giải phóng (VM dừng hẳn, không tính tiền compute)
+- restart = reboot | khởi động lại
+- drain | xả (không nhận phiên mới) | "drain mode": host không nhận kết nối mới.
+- migrate | di chuyển, chuyển đổi
+- convert | chuyển đổi (định dạng)
+- upload | tải lên
+- integrate | tích hợp
+- link = linked | liên kết
+- peer = peered | kết nối ngang hàng (peering hai VNet)
+- route = routed | định tuyến
+- resolve | phân giải (DNS), giải quyết
+- exceed | vượt quá
+- reach | đạt tới
+- reduce = decrease | giảm
+- increase | tăng
+- maximize | tăng tối đa
+- support | hỗ trợ
+- ~contain | chứa
+- run = runs = running | chạy (hệ điều hành, ứng dụng) | "hosts that run Windows 11": các host chạy Windows 11.
+- launch | khởi chạy
+- fail = fails = failed | thất bại, lỗi
+- occur | xảy ra
+- affect = affecting | ảnh hưởng đến
+- remain | vẫn còn, giữ nguyên
+- retain | giữ lại
+- maintain | duy trì
+- protect | bảo vệ
+- block | chặn
+- lock | khóa (màn hình)
+- associate | liên kết, gắn với
+- address | giải quyết (vấn đề); địa chỉ | "address the issue": xử lý vấn đề.
+- solve | giải quyết
+- obtain = retrieve | lấy, thu được
+
+## Tính từ, trạng từ và từ nối
+
+- existing | hiện có
+- ~new | mới
+- current = currently | hiện tại
+- available | có sẵn, khả dụng
+- required | bắt buộc, cần có
+- optional | không bắt buộc
+- appropriate | phù hợp
+- ~correct | đúng
+- unique | duy nhất, riêng biệt
+- ~same | giống nhau, cùng
+- ~different | khác nhau
+- multiple | nhiều
+- single | đơn lẻ, một
+- both | cả hai
+- either | một trong hai
+- ~each | mỗi
+- ~every | mọi
+- ~all | tất cả
+- ~any | bất kỳ
+- following | sau đây
+- additional | thêm, bổ sung
+- specific | cụ thể, riêng
+- custom | tùy chỉnh
+- default | mặc định
+- shared | dùng chung
+- personal | cá nhân (host pool mỗi user một máy cố định)
+- pooled | dùng chung (host pool nhiều user dùng chung nhiều máy)
+- concurrent = concurrently | đồng thời (cùng lúc)
+- simultaneous = simultaneously | cùng lúc
+- idle | rảnh, không hoạt động
+- disconnected | đã ngắt kết nối (phiên còn chạy)
+- active | đang hoạt động
+- automatic = automatically | tự động
+- manual = manually | thủ công, làm tay
+- remote = remotely | từ xa
+- local = locally | cục bộ, trên máy
+- on-premises | tại chỗ (hạ tầng trong công ty, không phải cloud)
+- cloud-only | chỉ trên cloud (tài khoản không đồng bộ từ AD)
+- hybrid | lai (kết hợp on-premises và cloud)
+- external | bên ngoài (người ngoài tổ chức)
+- internal | nội bộ
+- public | công khai
+- private | riêng tư, nội bộ
+- inbound | chiều vào
+- outbound | chiều ra
+- primary | chính
+- secondary | phụ, dự phòng
+- resilient = resiliency | chịu lỗi, phục hồi được
+- persistent | lưu giữ lâu dài
+- ephemeral | tạm thời (mất khi tắt máy) | "ephemeral OS disk": đĩa OS tạm, nằm trên cache của host.
+- read-only | chỉ đọc
+- compliant | tuân thủ (chính sách) | "marked as compliant": được đánh dấu tuân thủ trong Intune.
+- slow | chậm
+- poor | kém
+- sufficient = insufficient | đủ / không đủ
+- ~largest | lớn nhất
+- ~lowest | thấp nhất
+- ~highest | cao nhất
+- ~most | nhiều nhất
+- ~least | ít nhất
+- approximately | khoảng, xấp xỉ
+- immediately | ngay lập tức
+- ~later | sau đó
+- ~first | đầu tiên, trước tiên
+- ~next | tiếp theo
+- ~then | sau đó
+- ~after | sau khi
+- ~before | trước khi
+- during | trong suốt (khoảng thời gian)
+- ~while | trong khi
+- ~when | khi
+- whether | liệu, có... hay không
+- otherwise | nếu không thì
+- instead of = instead | thay vì
+- based on | dựa trên
+- per | mỗi, trên mỗi | "per user": tính theo từng người dùng.
+- via = through | thông qua
+- ~between | giữa
+- across | trên khắp, xuyên qua
+- ~within | bên trong, trong vòng
+- ~if | nếu
+
+## Danh từ chung
+
+- requirement | yêu cầu
+- solution | giải pháp
+- recommendation | đề xuất
+- goal | mục tiêu
+- issue = problem | vấn đề, sự cố
+- action | hành động, thao tác
+- task | tác vụ, công việc
+- step | bước
+- sequence | trình tự
+- statement | câu khẳng định (trong câu Yes/No)
+- setting | thiết lập, tùy chọn cấu hình
+- property | thuộc tính
+- value | giá trị
+- configuration | cấu hình
+- deployment | hệ thống đã triển khai, việc triển khai
+- environment | môi trường
+- infrastructure | hạ tầng
+- resource | tài nguyên (VM, storage, VNet...)
+- workload | khối lượng công việc, loại tác vụ chạy trên máy
+- performance | hiệu năng
+- cost | chi phí
+- license | giấy phép
+- permission | quyền
+- privilege | đặc quyền
+- membership | tư cách thành viên (của group)
+- ~employee | nhân viên
+- ~department | phòng ban
+- branch Office = branch | văn phòng chi nhánh
+- ~device | thiết bị
+- ~computer | máy tính
+- device only | chỉ thiết bị
+- capacity | công suất, sức chứa
+- utilization | mức sử dụng
+- usage | mức dùng
+- bandwidth | băng thông
+- latency | độ trễ
+- throughput | thông lượng
+- traffic | lưu lượng mạng
+- failover | chuyển sang hệ thống dự phòng khi hệ thống chính lỗi
+- disaster recovery | khôi phục sau thảm họa
+- business continuity | duy trì hoạt động kinh doanh liên tục
+- maintenance | bảo trì
+- peak hours = peak | giờ cao điểm
+- off-hours = off-peak | ngoài giờ làm việc
+- limit | giới hạn
+- timeout | thời gian chờ tối đa
+- ability | khả năng
+- behavior = behaviour | hành vi, cách hoạt động
+- event | sự kiện
+- log | nhật ký
+- alert | cảnh báo
+- prerequisite | điều kiện tiên quyết
+- scope | phạm vi (gán quyền, áp chính sách)
+- exhibit | hình minh họa trong đề
+- scenario | tình huống
+- overview | tổng quan
+- technical requirements | yêu cầu kỹ thuật (mục trong case study)
+
+## Thuật ngữ AVD và Azure
+
+- session host | máy chủ phiên (VM cho người dùng đăng nhập vào)
+- host pool | nhóm máy chủ phiên (tập session host cấu hình giống nhau)
+- host pool type | loại host pool (Pooled hoặc Personal)
+- application group = app group | nhóm ứng dụng (Desktop hoặc RemoteApp) gán cho người dùng
+- workspace | không gian làm việc (gom các app group để hiện lên feed)
+- feed | danh sách tài nguyên người dùng thấy trong ứng dụng Remote Desktop
+- RemoteApp | ứng dụng từ xa (chỉ mở cửa sổ ứng dụng, không cả desktop)
+- multi-session | nhiều phiên (nhiều người dùng chung một máy Windows Enterprise)
+- load balancing | cân bằng tải
+- load balancing algorithm | thuật toán cân bằng tải
+- breadth-first | dàn trải (chia đều người dùng sang các host)
+- depth-first | lấp đầy (dồn đầy một host rồi mới sang host sau)
+- max session limit = maximum session limit | số phiên tối đa trên mỗi host
+- scaling plan | kế hoạch tự động co giãn (bật tắt host theo lịch)
+- ramp-up | giai đoạn tăng dần (đầu giờ làm việc)
+- Start VM on Connect | tự bật VM khi người dùng kết nối
+- registration token = registration key | mã đăng ký host vào host pool
+- drain mode | chế độ xả (host không nhận phiên mới)
+- assignment | việc gán (người dùng, role, license)
+- direct assignment | gán trực tiếp (host personal gán sẵn cho từng người)
+- automatic assignment | gán tự động (người dùng nhận host trống đầu tiên)
+- profile | hồ sơ người dùng (dữ liệu và cài đặt cá nhân)
+- profile container | ổ đĩa ảo VHD(X) chứa hồ sơ người dùng (FSLogix)
+- Office container = ODFC | container riêng cho dữ liệu Office (Outlook, OneDrive, Teams)
+- cloud cache | bộ nhớ đệm cloud của FSLogix (ghi hồ sơ lên nhiều nơi lưu cùng lúc)
+- application masking | ẩn ứng dụng (FSLogix ẩn app với người không được phép)
+- app attach = MSIX app attach | gắn ứng dụng động (gói MSIX/App-V gắn vào phiên khi đăng nhập)
+- package | gói cài đặt
+- image | ảnh đĩa mẫu dùng để tạo máy hàng loạt
+- golden image = master image | ảnh đĩa mẫu chuẩn
+- image definition | định nghĩa image (trong Compute Gallery)
+- image version | phiên bản image
+- compute gallery = shared image gallery | kho image dùng chung của Azure
+- disk type | loại đĩa (Standard HDD, Standard SSD, Premium SSD)
+- virtual machine = VM | máy ảo
+- virtual network = VNet | mạng ảo
+- subnet | mạng con
+- network security group = NSG | nhóm bảo mật mạng (luật chặn hoặc cho phép lưu lượng)
+- private endpoint | điểm truy cập riêng (IP nội bộ cho dịch vụ PaaS)
+- target sub-resource | tài nguyên con đích (chọn khi tạo private endpoint)
+- peering | kết nối ngang hàng giữa hai VNet
+- vpn gateway = gateway | cổng VPN
+- site-to-site | kết nối VPN giữa văn phòng và Azure
+- Azure Firewall = firewall | tường lửa Azure
+- Microsoft backbone network = backbone | mạng lõi riêng của Microsoft
+- RDP shortpath | đường kết nối RDP trực tiếp qua UDP (giảm độ trễ)
+- domain controller | máy chủ điều khiển domain
+- domain services | dịch vụ domain (AD DS hoặc Entra Domain Services)
+- managed domain | domain được Azure quản lý (Entra Domain Services)
+- organizational unit = OU | đơn vị tổ chức (thư mục trong AD)
+- group policy object = GPO | đối tượng chính sách nhóm
+- group policy | chính sách nhóm
+- tenant | đối tượng thuê (một thư mục Microsoft Entra ID của tổ chức)
+- subscription | gói đăng ký Azure (nơi chứa và tính tiền tài nguyên)
+- resource group | nhóm tài nguyên
+- resource provider | nhà cung cấp tài nguyên (phải đăng ký trước khi dùng)
+- role | vai trò (tập quyền)
+- role assignment | việc gán vai trò
+- contributor | vai trò Người đóng góp (quản lý được, không cấp quyền được)
+- reader | vai trò Người đọc (chỉ xem)
+- owner | vai trò Chủ sở hữu (toàn quyền)
+- service principal | danh tính của ứng dụng
+- managed identity | danh tính được quản lý (Azure tự cấp cho tài nguyên)
+- security group | nhóm bảo mật
+- conditional access | truy cập có điều kiện (chính sách Entra ID)
+- multi-factor authentication = MFA | xác thực đa yếu tố
+- single sign-on = SSO | đăng nhập một lần
+- passwordless | không dùng mật khẩu
+- Kerberos | giao thức xác thực Kerberos
+- just-in-time = JIT | truy cập tạm thời đúng lúc cần (JIT VM access)
+- bastion | máy chủ trung gian để vào VM an toàn (Azure Bastion)
+- screen capture protection | chống chụp màn hình
+- watermarking = watermark | đóng dấu mờ lên màn hình phiên
+- clipboard | bộ nhớ tạm (copy/paste)
+- device redirection | chuyển hướng thiết bị
+- RDP properties | thuộc tính RDP của host pool (cấu hình kết nối)
+- idle session timeout | thời gian chờ cho phiên rảnh
+- storage account | tài khoản lưu trữ
+- file share = share | thư mục chia sẻ
+- Azure Files | dịch vụ chia sẻ file của Azure
+- Azure NetApp Files | dịch vụ file hiệu năng cao của NetApp trên Azure
+- premium | cao cấp (SSD, hiệu năng cao)
+- standard | tiêu chuẩn
+- redundancy | dự phòng dữ liệu (LRS, ZRS, GRS)
+- locally-redundant = LRS | dự phòng trong một trung tâm dữ liệu
+- zone-redundant = ZRS | dự phòng qua nhiều zone
+- geo-redundant = GRS | dự phòng sang vùng địa lý khác
+- availability set | tập khả dụng
+- region | vùng (khu vực trung tâm dữ liệu Azure)
+- ntfs permissions | quyền NTFS trên thư mục
+- recovery services vault = vault | kho Recovery Services (sao lưu, khôi phục)
+- Azure Backup | dịch vụ sao lưu của Azure
+- Azure Site Recovery | dịch vụ khôi phục sau thảm họa
+- snapshot | ảnh chụp đĩa tại một thời điểm
+- log analytics workspace | không gian Log Analytics (lưu và truy vấn log)
+- diagnostic settings | thiết lập chẩn đoán (gửi log đi đâu)
+- insights | trang tổng quan giám sát (AVD Insights)
+- Azure Monitor | dịch vụ giám sát của Azure
+- query | truy vấn (KQL)
+- automation account | tài khoản Azure Automation (chạy runbook)
+- runbook | kịch bản tự động hóa
+- cmdlet | lệnh PowerShell
+- template | mẫu triển khai (ARM, Bicep)
+- extension | phần mở rộng (cài thêm vào VM)
+- agent | tác tử (phần mềm chạy nền trên máy)
+- Intune | dịch vụ quản lý thiết bị Microsoft Intune
+- enroll = enrolled | đăng ký thiết bị vào hệ thống quản lý
+- Defender for Endpoint | Microsoft Defender for Endpoint (bảo vệ máy trạm)
+- onboard = onboarded = onboarding | đưa (máy) vào dịch vụ quản lý
+- antivirus exclusions = exclusions | các ngoại lệ không quét virus
+- per-user access pricing | tính phí theo người dùng (cho người ngoài tổ chức dùng AVD)
+- Teams optimization = WebRTC | tối ưu Teams (âm thanh, video xử lý trên máy người dùng)
+- quality of service = QoS | chất lượng dịch vụ (ưu tiên lưu lượng mạng)
+- language pack | gói ngôn ngữ
+- ~feature | tính năng
+- hibernate | ngủ đông (lưu trạng thái VM rồi tắt)
+- GPU | bộ xử lý đồ họa
+- vCPU = vCPUs | CPU ảo
