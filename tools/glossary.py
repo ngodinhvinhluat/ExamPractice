@@ -100,7 +100,7 @@ def load_glossary(path: Path, questions):
             for s in _sentences(q):
                 m = rx[i].search(s)
                 if m and not re.search(r"[|]|https?:", s):
-                    s = s.lstrip("•*- ").strip()
+                    s = s.lstrip("•*✑- ").strip()
                     words = len(s.split())
                     score = abs(words - 16) + (100 if words < 5 or words > 40 else 0) + (30 if re.search(r"•| \* ", s) else 0)
                     if best is None or score < best[0]:
