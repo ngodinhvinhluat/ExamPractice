@@ -476,3 +476,30 @@ tr.kp-hit td { background: var(--warn-soft); }
 .lc-res { border: 1px solid var(--ok); background: var(--ok-soft); border-radius: 8px; padding: 10px 14px; }
 .lc-res h3 { margin: 0 0 6px; }
 .lc-res p { margin: 0 0 6px !important; }
+
+/* ---------- vocabulary ---------- */
+.vw { text-decoration: underline dotted var(--accent); text-decoration-thickness: 1.5px; text-underline-offset: 3px; cursor: help; border-radius: 3px; }
+.vw:hover, .vw:focus-visible { background: var(--accent-soft); outline: none; }
+.vpop { position: absolute; z-index: 40; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: 10px 12px; font-size: .93rem; line-height: 1.45; }
+.vpop[hidden] { display: none; }
+.vp-term { font-weight: 700; }
+.vp-vi { margin-top: 2px; color: var(--accent); font-weight: 600; }
+.vp-note { margin-top: 6px; color: var(--muted); font-size: .88rem; }
+.vp-act { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: .88rem; }
+.btn.sm { padding: 3px 10px; font-size: .84rem; min-height: 0; }
+.chip.sm { padding: 3px 10px; font-size: .84rem; }
+.vocab-cta { border-left: 4px solid var(--accent); margin-bottom: 14px; }
+.vocab-ctl input[type=search] { flex: 1 1 260px; }
+.vlist { display: flex; flex-direction: column; gap: 8px; }
+.vrow { display: flex; gap: 12px; align-items: flex-start; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 14px; box-shadow: var(--shadow); }
+.vrow.known { opacity: .62; }
+.vr-main { flex: 1; min-width: 0; }
+.vr-term b { font-size: 1.02rem; }
+.vr-vi { color: var(--accent); font-weight: 600; }
+.vrow.hide .vr-vi:not(.show) { filter: blur(6px); cursor: pointer; user-select: none; }
+.vr-note { color: var(--muted); margin-top: 2px; }
+.vr-ex { margin-top: 4px; color: var(--muted); font-style: italic; }
+.vr-ex mark { background: var(--warn-soft); color: var(--text); font-style: normal; border-radius: 3px; padding: 0 2px; }
+.vr-ex a { font-style: normal; }
+.vr-side { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; flex: none; }
+@media (max-width: 600px) { .vrow { flex-direction: column; } .vr-side { flex-direction: row; align-self: stretch; justify-content: space-between; } }
