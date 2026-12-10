@@ -477,6 +477,11 @@ tr.kp-hit td { background: var(--warn-soft); }
 .lc-res h3 { margin: 0 0 6px; }
 .lc-res p { margin: 0 0 6px !important; }
 
+.fc-opts { display: flex; flex-direction: column; gap: 8px; }
+.fc-opt { display: flex; gap: 10px; align-items: baseline; }
+.fc-opt kbd { font-size: .75rem; border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; color: var(--muted); flex: none; }
+.fc-opt code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .88em; background: var(--accent-soft); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+.qbar .seg .btn { padding: 4px 10px; font-size: .85rem; }
 /* ---------- vocabulary ---------- */
 .vw { text-decoration: underline dotted var(--accent); text-decoration-thickness: 1.5px; text-underline-offset: 3px; cursor: help; border-radius: 3px; }
 .vw:hover, .vw:focus-visible { background: var(--accent-soft); outline: none; }

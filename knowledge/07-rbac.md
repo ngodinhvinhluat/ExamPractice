@@ -1,24 +1,36 @@
 # Role RBAC của Azure Virtual Desktop
 <!-- refs: rbac rbacbuiltin customrole pim -->
 
-## 1. Bảng role built-in
+Quyền trong Azure được cấp bằng **RBAC**: gán một **role** (vai trò, tức tập quyền) cho một **người, nhóm hoặc service principal**, tại một **scope** (phạm vi: subscription, resource group hay một tài nguyên cụ thể). AVD có bộ role built-in riêng, mỗi role gắn với một loại đối tượng của AVD: host pool, application group, workspace, session host hay phiên người dùng. Đề hay hỏi "role nào **ít quyền nhất** mà vẫn làm được việc X". Bài này giới thiệu các role theo nhóm, rồi đưa ra cách chọn từng bước.
+
+## 1. Các role built-in, xếp theo nhóm
 
 ![Mỗi role gắn với một loại đối tượng. Người dùng cuối chỉ cần Desktop Virtualization User trên app group.](diagrams/rbac-scope.svg)
 
+Các role của AVD chia thành bốn nhóm theo mục đích:
+
+**Người dùng cuối.** Chỉ có một role: **Desktop Virtualization User**, gán trên **application group**. Role này cho phép người dùng thấy và mở desktop hoặc app trong app group đó (Q73, Q129). Nếu session host là Entra-joined, người dùng còn cần **Virtual Machine User Login** (hoặc Administrator Login) trên máy để đăng nhập vào Windows.
+
+**Quản trị toàn bộ AVD.**
+- **Desktop Virtualization Contributor**: làm được mọi việc trên tài nguyên AVD (pool, app group, workspace, session host), nhưng **không gán role cho người khác** và **không tạo VM**.
+- **Desktop Virtualization Reader**: chỉ xem mọi tài nguyên AVD.
+
+**Quản trị từng loại đối tượng.** Mỗi đối tượng có role Contributor (quản lý) và thường có Reader (chỉ xem) riêng:
+
 | Role | Làm được | Không làm được |
 |---|---|---|
-| **Desktop Virtualization Contributor** | Mọi thứ trên AVD (pool, app group, workspace, session host) | Gán role cho người khác, tạo VM |
-| **Desktop Virtualization Reader** | Xem mọi tài nguyên AVD | Sửa |
-| **Host Pool Contributor** | Quản lý host pool, kể cả **RDP Properties**, tạo token | Tạo VM (cần thêm *Virtual Machine Contributor*) (Q331, Q324) |
-| **Session Host Operator** | Xem, xóa session host, bật drain mode | Thêm host qua portal (vì không có quyền ghi host pool). Ngoài portal thì thêm được khi có token hợp lệ (Q74) |
-| **Application Group Contributor** | Quản lý app group và app | **Gán user** (cần *User Access Administrator*) (Q58, Q337) |
-| **Application Group Reader** | Xem app group và app bên trong | |
-| **Workspace Contributor** | Quản lý workspace, gắn app group | (Q335) |
-| **User Session Operator** | Gửi tin nhắn, ngắt kết nối, đăng xuất phiên | Kết nối vào desktop (Q51) |
-| **Desktop Virtualization User** (trên **app group**) | **Kết nối/dùng** desktop hoặc app | Đây là quyền người dùng cuối (Q73, Q129) |
-| **Power On Contributor** | Bật VM (Start VM on Connect) | Gán cho service principal AVD |
-| **Power On Off Contributor** | Bật và tắt VM (scaling plan) | Gán cho service principal AVD |
-| **Virtual Machine User Login / Administrator Login** | Đăng nhập VM **Entra-joined** | Quản lý AVD |
+| **Host Pool Contributor** | Quản lý host pool, kể cả **RDP Properties**, tạo registration token | Tạo VM, cần thêm *Virtual Machine Contributor* (Q331, Q324) |
+| **Application Group Contributor** | Quản lý app group và ứng dụng trong đó | **Gán người dùng**, cần thêm *User Access Administrator* (Q58, Q337) |
+| **Application Group Reader** | Xem app group và ứng dụng | |
+| **Workspace Contributor** | Quản lý workspace, đăng ký app group vào workspace | (Q335) |
+
+**Vận hành hằng ngày.**
+- **Session Host Operator**: xem và xóa session host, bật drain mode. Không có quyền ghi host pool nên **không thêm máy qua portal được**. Ngoài portal thì vẫn thêm được nếu có token hợp lệ (Q74).
+- **User Session Operator**: gửi tin nhắn, ngắt kết nối, đăng xuất phiên người dùng. Không tự kết nối vào desktop được (Q51).
+
+**Dành cho service principal "Azure Virtual Desktop"** để AVD tự bật/tắt máy:
+- **Desktop Virtualization Power On Contributor**: chỉ bật máy, dùng cho Start VM on Connect.
+- **Desktop Virtualization Power On Off Contributor**: bật và tắt máy, dùng cho scaling plan.
 
 <!-- quiz -->
 ? Helpdesk cần đăng xuất phiên người dùng. Role ít quyền nhất?
@@ -33,12 +45,16 @@
 = Người dùng được gán vào app group (Q73).
 <!-- /quiz -->
 
-## 2. Mẹo chọn role (least privilege)
+## 2. Chọn role ít quyền nhất trong bốn bước
 
-1. Xác định **đối tượng**: host pool, app group, workspace hay session.
-2. Xác định **mức độ**: chỉ xem (Reader), quản lý (Contributor) hay vận hành (Operator).
-3. Cần **gán quyền cho người khác** thì thêm **User Access Administrator**.
-4. Cần **tạo VM** thì thêm **Virtual Machine Contributor**.
+Khi đề mô tả một người cần làm một việc, đi qua bốn câu hỏi:
+
+1. **Việc đó tác động lên đối tượng nào?** Host pool, app group, workspace hay phiên người dùng. Câu trả lời cho biết dùng nhóm role nào.
+2. **Cần làm ở mức nào?** Chỉ xem thì Reader, quản lý thì Contributor, thao tác vận hành thì Operator.
+3. **Có cần gán quyền cho người khác không?** Các role Contributor của AVD không gán quyền được. Cần thêm **User Access Administrator**.
+4. **Có cần tạo VM không?** Các role AVD không tạo VM được. Cần thêm **Virtual Machine Contributor**.
+
+Ví dụ: "admin quản lý app group và tự gán người dùng vào app group" → đối tượng là app group, mức quản lý, có gán quyền → **Application Group Contributor + User Access Administrator**.
 
 **Thử tay:** chọn role ít quyền nhất cho từng tình huống.
 
@@ -52,10 +68,10 @@
 = Gán quyền cho người khác cần User Access Administrator (Q58, Q337).
 <!-- /quiz -->
 
-## 3. Role ngoài AVD hay gặp
+## 3. Role ngoài AVD hay gặp trong đề
 
-- Quản lý bảo mật toàn tenant trong Defender for Cloud: Entra role **Security Administrator**. Người gán role này: **Privileged Role Administrator** (Q77).
-- Owner/Contributor trên storage account là role **control plane**, **không** cho phép truy cập dữ liệu SMB. Phải dùng role *Storage File Data SMB Share…* (Q49).
+- Quản lý bảo mật toàn tenant trong Defender for Cloud dùng Entra role **Security Administrator**. Người gán được role này là **Privileged Role Administrator** (Q77).
+- Owner hoặc Contributor trên storage account chỉ là quyền **control plane** (quản lý tài nguyên), **không** cho phép đọc ghi dữ liệu trong share SMB. Quyền dữ liệu phải dùng role riêng *Storage File Data SMB Share…* (Q49). Chi tiết ở bài FSLogix.
 
 <!-- quiz -->
 ? Owner trên storage account có mở được dữ liệu trong share SMB không?

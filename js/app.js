@@ -925,7 +925,7 @@
     if (g === 0) { st.b = 1; st.due = Date.now(); CS.again++; CS.q.splice(Math.min(CS.q.length, CS.i + 4), 0, id); }
     else { st.b = Math.min(5, st.b + g); st.due = Date.now() + BOX_DAYS[st.b] * DAY; CS.ok++; }
     P.cards[id] = st; saveP();
-    CS.done++; CS.i++; CS.flip = false;
+    CS.done++; CS.i++; CS.flip = false; CS.pick = null; CS.opts = null;
     viewCards(location.hash.split("/")[2], "run");
   }
   const CARD_BY = new Map(CARDS.map((c) => [c.id, c]));
@@ -941,12 +941,13 @@
         <p class="crumb small"><a href="#/cards">Thẻ nhớ</a> › ${esc(t.title)}</p>
         <h1>Thẻ nhớ: ${esc(t.title)}</h1>
         <div class="row"><button class="btn primary lg" id="cGo" ${s.due + s.fresh ? "" : "disabled"}>Ôn ${s.due} thẻ đến hạn + ${s.fresh} thẻ mới</button>
-          <button class="btn lg" id="cAll">Ôn hết ${s.total} thẻ</button><a class="btn ghost lg" href="#/learn/${t.id}">Đọc ghi chú</a></div>
+          <button class="btn lg" id="cAll">Ôn hết ${s.total} thẻ</button><span class="spacer"></span>${cardModeSeg()}<a class="btn ghost lg" href="#/learn/${t.id}">Đọc ghi chú</a></div>
         <div class="card"><div class="tbl-wrap"><table class="cards-tbl"><tr><th>Mặt trước</th><th>Mặt sau</th><th>Hộp</th></tr>
           ${cardsOf(tid).map((c) => `<tr><td>${c.f}</td><td>${c.b}</td><td class="tnum small">${cardState(c) ? `${cardState(c).b}/5${isDue(c) ? ' <span class="pill warn">đến hạn</span>' : ""}` : '<span class="muted">mới</span>'}</td></tr>`).join("")}
         </table></div></div>`;
       $("#cGo").onclick = () => startCards(tid);
       $("#cAll").onclick = () => startCards(tid, "all");
+      bindCardMode(() => viewCards(tid));
       return;
     }
     app.innerHTML = `
@@ -958,7 +959,8 @@
         <div class="card stat"><div class="v tnum">${st.seen}</div><div class="l">Thẻ đã học</div></div>
         <div class="card stat"><div class="v tnum" style="color:var(--ok)">${st.known}</div><div class="l">Đã thuộc (hộp 4–5)</div></div>
       </div>
-      <div class="row" style="margin-top:16px"><button class="btn primary lg" id="cGo" ${st.due + st.fresh ? "" : "disabled"}>Ôn ngay: ${st.due} đến hạn + ${Math.min(15, st.fresh)} thẻ mới</button></div>
+      <div class="row" style="margin-top:16px"><span class="small muted">Cách ôn:</span>${cardModeSeg()}</div>
+      <div class="row" style="margin-top:12px"><button class="btn primary lg" id="cGo" ${st.due + st.fresh ? "" : "disabled"}>Ôn ngay: ${st.due} đến hạn + ${Math.min(15, st.fresh)} thẻ mới</button></div>
       <h2 class="section-title">Theo chủ đề</h2>
       <div class="card"><div class="tbl-wrap"><table>
         <tr><th>Chủ đề</th><th>Thẻ</th><th>Đã học</th><th>Đến hạn</th><th>Đã thuộc</th><th></th></tr>
@@ -966,36 +968,68 @@
           <td><button class="btn" data-ct="${t.id}">Ôn</button></td></tr>` : ""; }).join("")}
       </table></div></div>`;
     $("#cGo").onclick = () => startCards("");
+    bindCardMode(() => viewCards(""));
     $$("[data-ct]").forEach((b) => (b.onclick = () => startCards(b.dataset.ct)));
   }
+  // Four choices for "pick" mode: the right back plus three backs from other cards, same topic first.
+  function cardOptions(c) {
+    const pool = (list) => shuffle(list.filter((x) => x.id !== c.id && x.b !== c.b));
+    const seen = new Set([c.b]), out = [c];
+    for (const x of [...pool(cardsOf(c.t)), ...pool(CARDS)]) {
+      if (out.length === 4) break;
+      if (!seen.has(x.b)) { seen.add(x.b); out.push(x); }
+    }
+    return shuffle(out).map((x) => x.id);
+  }
+  const cardModeSeg = () => `<span class="seg" title="Cách ôn thẻ">${[["flip", "Lật thẻ"], ["pick", "Chọn đáp án"]].map(([k, v]) => `<button class="btn${(prefs.cardMode || "flip") === k ? " on" : ""}" data-cmode="${k}">${v}</button>`).join("")}</span>`;
+  const bindCardMode = (after) => $$("[data-cmode]").forEach((b) => (b.onclick = () => { prefs.cardMode = b.dataset.cmode; savePrefs(); after(); }));
   function viewCardRun() {
     const back = CS.tid ? `#/cards/${CS.tid}` : "#/cards";
     if (CS.i >= CS.q.length) {
       app.innerHTML = `<div class="card cards-done"><h1>Xong lượt ôn 🎉</h1>
-        <p>${CS.done} lượt lật thẻ: <b class="ok-t">${CS.ok} nhớ</b>, <b class="bad-t">${CS.again} chưa nhớ</b> (đã ôn lại trong lượt).</p>
+        <p>${CS.done} lượt ôn: <b class="ok-t">${CS.ok} nhớ</b>, <b class="bad-t">${CS.again} chưa nhớ</b> (đã ôn lại trong lượt).</p>
         <p class="muted">Lần ôn tới theo lịch: thẻ vừa nhớ sẽ quay lại sau 1–16 ngày tùy hộp.</p>
         <div class="row"><a class="btn primary" href="${back}">Về danh sách thẻ</a>${CS.tid ? `<a class="btn" href="#/learn/${CS.tid}">Đọc ghi chú chủ đề</a>` : ""}</div></div>`;
       document.onkeydown = null;
       return;
     }
     const c = CARD_BY.get(CS.q[CS.i]), st = cardState(c), t = KN_BY.get(c.t);
+    const pick = prefs.cardMode === "pick";
+    if (pick && !CS.opts) CS.opts = cardOptions(c);
+    const picked = CS.pick ?? null, done = pick ? picked !== null : CS.flip;
+    const ok = pick && picked !== null && CS.opts[picked] === c.id;
+    const optCls = (id, i) => (picked === null ? "" : id === c.id ? "right" : i === picked ? "wrong" : "");
     app.innerHTML = `
-      <div class="qbar"><a class="btn ghost" href="${back}">← Thẻ nhớ</a><b>${CS.tid ? esc(KN_BY.get(CS.tid).title) : "Ôn thẻ"}</b><span class="spacer"></span><span class="muted tnum">${CS.i + 1}/${CS.q.length}</span></div>
+      <div class="qbar"><a class="btn ghost" href="${back}">← Thẻ nhớ</a><b>${CS.tid ? esc(KN_BY.get(CS.tid).title) : "Ôn thẻ"}</b><span class="spacer"></span>${cardModeSeg()}<span class="muted tnum">${CS.i + 1}/${CS.q.length}</span></div>
       <div class="kn-bar" style="margin-bottom:14px"><i style="width:${pct(CS.i, CS.q.length)}%"></i></div>
-      <div class="fcard ${CS.flip ? "flip" : ""}" id="fcard" tabindex="0">
+      <div class="fcard ${done ? "flip" : ""}" id="fcard" tabindex="0">
         <div class="small muted">${esc(t.title)} · ${st ? `hộp ${st.b}/5` : "thẻ mới"}</div>
         <div class="fc-front">${c.f}</div>
-        ${CS.flip ? `<div class="fc-back">${c.b}</div>` : `<div class="muted small">Tự nhớ câu trả lời trong đầu, rồi lật thẻ để so.</div>`}
+        ${pick ? `<div class="fc-opts">${CS.opts.map((id, i) => `<button class="qz-opt fc-opt ${optCls(id, i)}" data-pick="${i}" ${picked !== null ? "disabled" : ""}><kbd>${i + 1}</kbd><span>${CARD_BY.get(id).b}</span></button>`).join("")}</div>
+            ${picked !== null ? `<div class="small ${ok ? "ok-t" : "bad-t"}"><b>${ok ? "✓ Đúng." : "✗ Chưa đúng."}</b>${ok ? "" : " Thẻ này sẽ quay lại sau vài thẻ nữa."}</div>` : ""}`
+          : CS.flip ? `<div class="fc-back">${c.b}</div>` : `<div class="muted small">Tự nhớ câu trả lời trong đầu, rồi lật thẻ để so.</div>`}
       </div>
-      <div class="row fc-actions">${CS.flip
+      <div class="row fc-actions">${pick
+        ? (picked === null ? `<span class="muted small">Bấm vào đáp án hoặc phím <kbd>1</kbd>–<kbd>${CS.opts.length}</kbd></span>`
+          : ok ? `<button class="btn lg ok-b" data-g="1">Tiếp <kbd>Enter</kbd></button><button class="btn lg" data-g="2">Quá dễ <kbd>3</kbd></button>`
+          : `<button class="btn lg primary" data-g="0">Tiếp <kbd>Enter</kbd></button>`)
+        : CS.flip
         ? `<button class="btn lg bad-b" data-g="0">✗ Chưa nhớ <kbd>1</kbd></button><button class="btn lg ok-b" data-g="1">✓ Nhớ <kbd>2</kbd></button><button class="btn lg" data-g="2">Quá dễ <kbd>3</kbd></button>`
         : `<button class="btn primary lg" id="flip">Lật thẻ <kbd>Space</kbd></button>`}</div>`;
+    bindCardMode(viewCardRun);
     const flip = () => { CS.flip = true; viewCardRun(); };
+    const choose = (i) => { if (CS.pick == null && CS.opts[i]) { CS.pick = i; viewCardRun(); } };
     $("#flip") && ($("#flip").onclick = flip);
-    $("#fcard").onclick = () => !CS.flip && flip();
+    $("#fcard").onclick = (e) => { const b = e.target.closest("[data-pick]"); if (b) return choose(+b.dataset.pick); if (!pick && !CS.flip) flip(); };
     $$("[data-g]").forEach((b) => (b.onclick = () => gradeCard(+b.dataset.g)));
     document.onkeydown = (e) => {
       if (!location.hash.startsWith("#/cards") || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (pick) {
+        if (picked === null && /^[1-4]$/.test(e.key)) { e.preventDefault(); return choose(+e.key - 1); }
+        if (picked !== null && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); return gradeCard(ok ? 1 : 0); }
+        if (picked !== null && ok && e.key === "3") { e.preventDefault(); return gradeCard(2); }
+        return;
+      }
       if (!CS.flip && (e.key === " " || e.key === "Enter")) { e.preventDefault(); return flip(); }
       if (CS.flip && /^[123]$/.test(e.key)) { e.preventDefault(); return gradeCard(+e.key - 1); }
     };
