@@ -1,21 +1,20 @@
 # Chọn dòng VM theo workload và chi phí
 <!-- refs: vmsizes sizes gpu quota spot reserved ephemeral disks avset -->
 
-Chọn VM có trong mọi domain của đề. Nên làm theo thứ tự: **workload → dòng VM → số vCPU/RAM → loại đĩa → cách trả tiền**.
+Session host trong AVD là máy ảo Azure, nên câu hỏi "chọn VM nào" xuất hiện ở gần như mọi phần của đề. Cách nghĩ gọn nhất là đi theo năm bước: **người dùng làm việc gì (workload) → dòng VM nào → bao nhiêu vCPU và bao nhiêu máy → loại đĩa nào → trả tiền theo cách nào**. Bài này đi đúng theo thứ tự đó.
 
-## 1. Đọc tên size của Azure
+## 1. Đọc tên một size VM
 
-Ví dụ `Standard_D4s_v5`, `Standard_NV12ads_A10_v5`:
+Trước khi chọn được, cần đọc được tên size. Tên size của Azure không ngẫu nhiên mà ghép từ nhiều phần, mỗi phần cho biết một đặc điểm. Lấy ví dụ `Standard_D4s_v5`:
 
-| Phần | Ý nghĩa | Ví dụ |
-|---|---|---|
-| Chữ cái đầu (family) | Loại workload | D = đa dụng, E = nhiều RAM, F = nhiều CPU, N = GPU, B = burstable |
-| Số | Số vCPU | D**4** = 4 vCPU |
-| `s` | Hỗ trợ **Premium SSD** | D4**s** |
-| `a` / `d` | CPU AMD / có đĩa tạm cục bộ | D4**a**s, D4**d**s |
-| `_v5` | Thế hệ phần cứng (mới hơn thường rẻ hơn trên mỗi hiệu năng) | v3, v4, v5 |
+- **Chữ cái đầu là family (dòng)**, cho biết máy được thiết kế cho loại việc nào: D là đa dụng, E nhiều RAM, F nhiều CPU, N có GPU, B là loại burstable.
+- **Con số ngay sau là số vCPU**: D**4** có 4 vCPU.
+- **Các chữ cái nhỏ sau số là tính năng thêm**: **s** là hỗ trợ **Premium SSD**, **a** là CPU AMD, **d** là có đĩa tạm cục bộ. Ví dụ D4**ads** có cả ba.
+- **Hậu tố `_v5` là thế hệ phần cứng**. Thế hệ mới thường rẻ hơn trên cùng hiệu năng.
 
-**Mẹo thi:** đề hay ghi "must support premium storage". Khi đó chỉ chọn size có chữ **s** (Dsv4, Esv5, NVv3…).
+Tên dài hơn như `Standard_NV12ads_A10_v5` đọc cùng cách: dòng NV (GPU đồ họa), 12 vCPU, có a/d/s, dùng card A10, thế hệ 5.
+
+**Mẹo thi:** đề hay ghi "must support premium storage". Lúc đó chỉ chọn size **có chữ s** (Dsv4, Esv5, NVv3…).
 
 <!-- quiz -->
 ? Đề yêu cầu session host "must support Premium SSD". Size nào dùng được?
@@ -30,22 +29,30 @@ Ví dụ `Standard_D4s_v5`, `Standard_NV12ads_A10_v5`:
 = Số đứng sau chữ cái family là số vCPU. Thế hệ nằm ở hậu tố `_v5`.
 <!-- /quiz -->
 
-## 2. Bảng chọn dòng VM
+## 2. Chọn dòng VM theo workload
+
+Sau khi đọc được tên, việc chọn dòng chỉ là ghép **loại công việc của người dùng** với **thế mạnh của dòng máy**:
+
+- Người dùng văn phòng (Office, Teams, trình duyệt) cần CPU và RAM cân bằng, nên chọn **D-series**. Đây là lựa chọn mặc định cho đa số pool multi-session.
+- Ứng dụng ngốn RAM (nhiều tab, phân tích dữ liệu) cần nhiều RAM trên mỗi vCPU, nên chọn **E-series**.
+- Ứng dụng nặng tính toán (build, xử lý số liệu) cần nhiều CPU trên mỗi GB RAM, nên chọn **F-series**.
+- Công việc đồ họa (CAD, render, dựng video) cần GPU. Trong nhóm N có hai nhánh: **NV** (Visualization) dành cho hiển thị đồ họa và VDI, còn **NC/ND** (Compute) dành cho tính toán và AI. Đề về VDI gần như luôn chọn **NV**.
+- Tải thấp, lúc có lúc không (dev/test, pool ít người) hợp với **B-series**: máy tích **CPU credit** khi rảnh và dùng credit đó khi tải tăng.
 
 ![Đi từ workload tới dòng VM. Chữ **s** trong tên size (Dsv5, Esv5) là hỗ trợ Premium SSD.](diagrams/vm-series.svg)
 
+Bảng tóm tắt, kèm câu trong đề dùng đúng dòng đó:
+
 | Dòng | Đặc điểm | Dùng cho AVD khi | Ví dụ trong đề |
 |---|---|---|---|
-| **D** (Dsv4, Dsv5, Dasv5) | Cân bằng CPU/RAM | Văn phòng, Office 365, Teams, đa số pool multi-session | Q5 Pool2 (Office + Teams) → Dsv4 |
-| **E** (Esv5) | Nhiều RAM trên mỗi vCPU | Ứng dụng ngốn RAM, nhiều tab, phân tích dữ liệu | Q23 "memory optimized" → E |
-| **F** (Fsv2) | Nhiều CPU trên mỗi RAM | Tính toán, build, app nặng CPU | Q23 "high CPU-to-memory" → F |
-| **N**: NV, NVadsA10 v5 | **GPU cho đồ họa/VDI** | CAD, render, dựng video, tăng tốc đồ họa | Q5 Pool1 → NVv3 |
-| **N**: NC / ND | GPU cho tính toán/AI | Không phải lựa chọn VDI thông thường | |
-| **B** (Bs, Bsv2) | **Burstable**: tích CPU credit khi rảnh, dùng khi tải cao | Dev/test, pool ít người, tải thất thường | Q43 "accumulate credits" → B |
-| **A** | Cấp thấp, không có credit | Lab, không khuyến nghị cho người dùng thật | |
+| **D** (Dsv4, Dsv5, Dasv5) | Cân bằng CPU/RAM | Văn phòng, Office, Teams | Q5 Pool2 (Office + Teams) → Dsv4 |
+| **E** (Esv5) | Nhiều RAM trên mỗi vCPU | Ứng dụng ngốn RAM | Q23 "memory optimized" → E |
+| **F** (Fsv2) | Nhiều CPU trên mỗi RAM | Tính toán, build | Q23 "high CPU-to-memory" → F |
+| **NV**, NVadsA10 v5 | GPU cho đồ họa/VDI | CAD, render, video | Q5 Pool1 → NVv3 |
+| **NC / ND** | GPU cho tính toán/AI | Không phải lựa chọn VDI thông thường | |
+| **B** (Bs, Bsv2) | Burstable, tích CPU credit | Dev/test, tải thất thường | Q43 "accumulate credits" → B |
+| **A** | Cấp thấp, không có credit | Lab, không dùng cho người dùng thật | |
 | **H** | HPC | Không dùng cho VDI | |
-
-> Câu hỏi về **GPU**: phân biệt **NV** (Visualization, dành cho VDI và đồ họa) và **NC/ND** (Compute, AI). Đề VDI gần như luôn chọn NV.
 
 <!-- quiz -->
 ? Pool cho nhân viên thiết kế CAD cần tăng tốc đồ họa. Chọn dòng nào?
@@ -60,9 +67,9 @@ Ví dụ `Standard_D4s_v5`, `Standard_NV12ads_A10_v5`:
 = B-series là burstable: tích credit khi rảnh, dùng credit khi tải cao (Q43).
 <!-- /quiz -->
 
-## 3. Ước lượng số host và số vCPU (multi-session)
+## 3. Tính số vCPU và số máy cho pool multi-session
 
-Microsoft đưa ra mật độ người dùng tham khảo cho mỗi vCPU (trang *Session host virtual machine sizing guidelines*):
+Chọn xong dòng máy, câu hỏi tiếp theo là **mỗi máy bao nhiêu vCPU** và **cần bao nhiêu máy**. Microsoft đưa ra mật độ tham khảo: mỗi vCPU phục vụ được bao nhiêu người, tùy độ nặng của công việc (trang *Session host virtual machine sizing guidelines*):
 
 | Workload | Người dùng / vCPU | VM ví dụ | Đĩa OS tối thiểu |
 |---|---|---|---|
@@ -71,22 +78,23 @@ Microsoft đưa ra mật độ người dùng tham khảo cho mỗi vCPU (trang 
 | Heavy | 2 | D8s_v5, D16s_v5 | 32 GB |
 | Power | 1 | D16s_v5 (+ GPU) | 64 GB |
 
-Một số quy tắc đi kèm:
-- Mỗi session host multi-session nên có **từ 4 vCPU trở lên**, không nên dùng 2 vCPU cho môi trường thật. Từ 16 vCPU trở lên lợi ích giảm dần, thường tốt hơn là nhiều VM 8–16 vCPU.
-- RAM tham khảo: khoảng 2–4 GB mỗi người với Light/Medium, nhiều hơn với Heavy.
+Từ bảng này có hai công thức:
 
-**Công thức:**
-- Số host = (số người dùng đồng thời) ÷ (số người mỗi host).
-- vCPU mỗi host = (người mỗi host) ÷ (người/vCPU theo workload).
+1. **Số người mỗi máy** = số vCPU của máy × số người/vCPU.
+2. **Số máy cần** = số người dùng **đồng thời** ÷ số người mỗi máy, làm tròn lên.
 
-**Ví dụ (Q55):** 400 người mỗi ca, mỗi host 16 người, workload Medium.
-- Số host = 400 ÷ 16 = **25 host**.
-- vCPU mỗi host = 16 ÷ 4 = **4 vCPU**.
-- Ca khác giờ không cộng dồn, nên tính theo số người **đồng thời** chứ không theo tổng người dùng.
+Chữ "đồng thời" rất quan trọng. Nếu công ty chia ca, người ca sáng và ca chiều không dùng cùng lúc, nên chỉ tính số người của một ca.
 
-**Ví dụ chịu lỗi (Q221):** cần 60 phiên với 4 host và vẫn phục vụ đủ khi 1 host hỏng. Còn 3 host chạy, nên max session limit = 60 ÷ 3 = **20**.
+**Ví dụ (Q55):** mỗi ca có 400 người, mỗi máy chứa 16 người, workload Medium. Số máy = 400 ÷ 16 = **25 máy**. Mỗi máy cần 16 ÷ 4 = **4 vCPU**.
 
-**Thử tính:** đổi số người dùng, workload và cỡ VM để xem số host, max session limit, tổng vCPU cần quota và chi phí khi chạy 24/7 so với chỉ chạy giờ làm việc.
+**Ví dụ chịu lỗi (Q221):** cần phục vụ 60 phiên trên 4 máy, và khi 1 máy hỏng vẫn đủ chỗ. Lúc hỏng chỉ còn 3 máy, nên mỗi máy phải nhận 60 ÷ 3 = **20 phiên**. Đó là max session limit cần đặt.
+
+Vài quy tắc đi kèm:
+- Máy multi-session nên có **từ 4 vCPU trở lên**. Máy 2 vCPU không hợp cho môi trường thật.
+- Từ khoảng 16 vCPU trở lên lợi ích giảm dần. Thường nên dùng nhiều máy 8–16 vCPU hơn là ít máy rất lớn, vì một máy hỏng sẽ ảnh hưởng ít người hơn.
+- RAM tham khảo khoảng 2–4 GB mỗi người với Light/Medium, nhiều hơn với Heavy.
+
+**Thử tính:** đổi số người dùng, workload và cỡ VM để xem số máy, max session limit, tổng vCPU cần quota và chi phí khi chạy 24/7 so với chỉ chạy giờ làm việc.
 
 <!-- widget: vmcalc -->
 
@@ -103,16 +111,19 @@ Một số quy tắc đi kèm:
 = Khi hỏng 1 host thì còn 4 host, nên mỗi host phải nhận 80 ÷ 4 = 20 phiên.
 <!-- /quiz -->
 
-## 4. Đĩa và tùy chọn tạo VM
+## 4. Chọn đĩa và các tùy chọn khi tạo VM
+
+Mỗi session host có một **đĩa OS**. Với pool thật, nên dùng **Premium SSD** cho đĩa OS (nhớ là size phải có chữ s). **Standard SSD/HDD** rẻ hơn, hợp cho lab và thử nghiệm.
+
+Có một lựa chọn đặc biệt hay ra đề là **Ephemeral OS disk**. Đĩa OS kiểu này không phải đĩa managed riêng mà nằm luôn trên cache hoặc đĩa tạm của máy chủ vật lý. Nhờ vậy nó **miễn phí, khởi động nhanh, reimage nhanh**, nhưng **mất hết dữ liệu khi reimage hoặc deallocate**. Điều này hợp với pool **Pooled** dùng FSLogix, vì dữ liệu người dùng đã nằm ngoài máy. Nó không hợp với pool **Personal**, nơi người dùng giữ dữ liệu trên máy.
+
+Các điểm khác cần nhớ:
 
 | Tùy chọn | Ghi chú cho đề thi |
 |---|---|
-| **Premium SSD** | Cần size có `s`. Khuyến nghị cho đĩa OS của session host. |
-| **Standard SSD/HDD** | Rẻ hơn, dùng cho lab/test. |
-| **Ephemeral OS disk** | Đĩa OS nằm trên cache/đĩa tạm của host, **miễn phí, khởi động nhanh, reimage nhanh**. Dữ liệu mất khi reimage/deallocate. Hợp với **pooled + FSLogix**. Không hợp với personal. |
-| **Đĩa tạm (D:)** | Chứa pagefile. Muốn trả chữ D cho đĩa dữ liệu thì chuyển pagefile sang C, đổi chữ ổ đĩa tạm, thêm đĩa mới làm D, rồi chuyển pagefile về lại (Q30). |
-| **Gen1 / Gen2** | **Trusted launch** (Secure Boot, vTPM) cần **Gen2**. Windows 11 cần vTPM nên dùng Gen2. |
-| **Băng thông mạng** | Giới hạn **theo size VM**. Thêm NIC không tăng băng thông (Q133, Q238). |
+| **Đĩa tạm (D:)** | Chứa pagefile. Muốn lấy chữ D cho đĩa dữ liệu: chuyển pagefile sang C, đổi chữ ổ đĩa tạm, gắn đĩa mới làm D, rồi chuyển pagefile về lại (Q30). |
+| **Gen1 / Gen2** | **Trusted launch** (Secure Boot, vTPM) chỉ có trên **Gen2**. Windows 11 cần vTPM nên dùng Gen2. |
+| **Băng thông mạng** | Bị giới hạn **theo size VM**. Thêm NIC không làm tăng băng thông, muốn nhiều hơn thì tăng size (Q133, Q238). |
 
 <!-- quiz -->
 ? Pool pooled dùng FSLogix, muốn đĩa OS miễn phí và reimage nhanh. Chọn gì?
@@ -127,18 +138,18 @@ Một số quy tắc đi kèm:
 = Băng thông bị giới hạn theo size VM. Thêm NIC không tăng băng thông (Q133, Q238).
 <!-- /quiz -->
 
-## 5. Tối ưu chi phí
+## 5. Giảm chi phí
 
-| Cách | Tiết kiệm | Khi nào dùng |
-|---|---|---|
-| **Pooled + multi-session** | Nhiều người dùng chung một VM | Hầu hết người dùng văn phòng |
-| **Scaling plan / Start VM on Connect** | Chỉ trả tiền compute khi VM chạy (deallocated thì không tính compute) | Pool có giờ làm việc rõ ràng |
-| **Reserved Instances** (1 hoặc 3 năm) | Tới khoảng 70% so với pay-as-you-go | Số host chạy ổn định, chạy cả ngày |
-| **Azure Savings Plan for compute** | Cam kết số tiền/giờ, linh hoạt dòng VM | Tải thay đổi dòng/region |
-| **Spot VM** | Rẻ nhưng **có thể bị thu hồi** | Không dùng cho người dùng thật, chỉ cho dev/test |
-| **B-series** | Rẻ cho tải thấp, thất thường | Pool nhỏ, dev/test |
-| **Azure Hybrid Benefit / quyền Windows client** | Không trả phí license Windows trong giá VM | Luôn áp dụng (LicenseType = `Windows_Client`), xem chủ đề License |
-| **Ephemeral OS disk** | Không trả phí đĩa OS | Pool pooled không lưu dữ liệu trên host |
+Tiền VM gồm tiền compute (tính khi máy chạy) và tiền license Windows (có thể miễn). Mỗi cách tiết kiệm dưới đây đánh vào một phần trong đó:
+
+- **Dùng chung máy**: pool Pooled với Windows multi-session cho nhiều người dùng một máy. Đây là cách tiết kiệm cơ bản nhất.
+- **Chỉ chạy khi cần**: máy ở trạng thái deallocated thì không tính tiền compute. **Scaling plan** và **Start VM on Connect** (bài Scaling) tự bật và tắt máy theo nhu cầu.
+- **Cam kết dài hạn**: với máy chạy cả ngày, ổn định trong nhiều năm, **Reserved Instances** 1 hoặc 3 năm giảm tới khoảng 70%. **Azure Savings Plan for compute** cam kết số tiền mỗi giờ, linh hoạt hơn khi đổi dòng máy hoặc region.
+- **Không trả tiền license Windows trong giá VM**: đặt `LicenseType = Windows_Client` (xem bài License).
+- **Không trả tiền đĩa OS**: dùng Ephemeral OS disk cho pool Pooled.
+- **Máy rẻ cho tải nhẹ**: B-series cho pool nhỏ hoặc dev/test.
+
+Một lựa chọn rẻ nhưng **không dùng cho người dùng thật** là **Spot VM**: Azure có thể thu hồi máy bất cứ lúc nào, nên chỉ hợp với dev/test.
 
 <!-- quiz -->
 ? Số host chạy cả ngày, ổn định trong 3 năm. Cách giảm chi phí compute nhiều nhất?
@@ -148,9 +159,9 @@ Một số quy tắc đi kèm:
 = Reserved Instances giảm tới khoảng 70% cho tải ổn định. Spot VM có thể bị thu hồi nên không dùng cho người dùng thật.
 <!-- /quiz -->
 
-## 6. Quota
+## 6. Quota vCPU
 
-Mỗi subscription có **quota vCPU theo region và theo family**. Ví dụ đang dùng 40/50 vCPU mà cần thêm 10 VM D8s_v3 thì phải **gửi yêu cầu tăng quota** (Service and subscription limits), như Q16. Tắt bớt VM hay đổi size chỉ là chữa cháy.
+Mỗi subscription có **giới hạn số vCPU (quota) theo từng region và từng family**. Khi tạo thêm máy mà vượt quota thì việc triển khai bị từ chối. Ví dụ đang dùng 40/50 vCPU của family Dsv3, cần thêm 10 máy D8s_v3 (80 vCPU) thì phải **gửi yêu cầu tăng quota** trong *Service and subscription limits* (Q16). Tắt bớt máy hay đổi size chỉ là chữa cháy.
 
 <!-- quiz -->
 ? Triển khai thêm 10 VM D8s_v3 thì báo vượt quota vCPU. Cách xử lý đúng?
@@ -160,11 +171,11 @@ Mỗi subscription có **quota vCPU theo region và theo family**. Ví dụ đan
 = Quota tính theo region và theo family. Tắt VM hay đổi size chỉ là chữa cháy (Q16).
 <!-- /quiz -->
 
-## Câu thường gặp
+## Tóm tắt theo dạng câu hỏi
 
-- **"Minimize costs" + Office/Teams** → D-series có `s`, pooled multi-session.
+- **"Minimize costs" + Office/Teams** → D-series có chữ s, pool Pooled multi-session.
 - **"Graphics/CAD/video" + pooled** → NV-series.
 - **"Credits"/"burst"** → B-series.
-- **"Mỗi host chịu được X phiên khi một host hỏng"** → chia tổng phiên cho (số host − 1).
+- **"Vẫn đủ chỗ khi một máy hỏng"** → chia tổng số phiên cho (số máy − 1).
 - **Băng thông VM không đủ** → tăng size VM.
-- **Không triển khai được do vượt vCPU** → tăng quota.
+- **Không triển khai được vì vượt vCPU** → tăng quota.

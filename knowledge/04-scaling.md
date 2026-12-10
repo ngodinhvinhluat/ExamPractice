@@ -1,22 +1,35 @@
 # Scaling plan, Start VM on Connect, tiết kiệm compute
 <!-- refs: scaling startvm automation autoscaletrouble -->
 
+Máy ảo Azure chỉ tính tiền compute khi đang chạy. Máy đã tắt hẳn (deallocated) thì không tính. Vì vậy cách tiết kiệm lớn nhất cho AVD là **chỉ bật số máy vừa đủ cho số người đang dùng**. AVD có hai tính năng làm việc này, và hai tính năng bổ sung cho nhau:
+
+- **Scaling plan (autoscale)** bật và tắt máy **theo lịch và theo tải**: sáng bật dần, trưa giữ đủ, chiều tắt dần, đêm tắt gần hết.
+- **Start VM on Connect** bật một máy **khi có người kết nối** mà không còn máy nào đang chạy có chỗ trống.
+
+Bài này giải thích từng tính năng, rồi nói qua cách làm cũ bằng Azure Automation vì đề vẫn còn hỏi.
+
 ## 1. Scaling plan (autoscale)
 
-Một scaling plan gồm **các lịch (schedule)**. Mỗi lịch có 4 giai đoạn: **Ramp-up → Peak → Ramp-down → Off-peak**.
+Một scaling plan chứa một hoặc nhiều **lịch (schedule)**, ví dụ một lịch cho ngày thường và một lịch cho cuối tuần. Mỗi lịch chia một ngày thành **4 giai đoạn**, giống nhịp làm việc của một văn phòng:
+
+1. **Ramp-up** (đầu giờ sáng): người dùng bắt đầu vào. Autoscale bật sẵn một số máy tối thiểu để người đến sớm không phải chờ, rồi bật thêm khi tải tăng. Giai đoạn này **không tắt máy**.
+2. **Peak** (giờ cao điểm): giữ đủ máy cho số người đông nhất.
+3. **Ramp-down** (cuối giờ chiều): người dùng về dần. Autoscale dồn phiên vào ít máy hơn và tắt các máy đã trống.
+4. **Off-peak** (ngoài giờ): chỉ giữ số máy tối thiểu.
 
 ![Pool 20 host trong một ngày. Số host chạy bám theo số phiên, nên ngoài giờ gần như không tốn tiền compute.](diagrams/scaling-day.svg)
 
-| Thiết lập | Ý nghĩa |
-|---|---|
-| **Minimum percentage of hosts** (ramp-up) | Số host bật sẵn khi vào giai đoạn. Ví dụ 20% × 20 host = **4 host** (Q54). |
-| **Capacity threshold** | Tỉ lệ dùng (phiên ÷ sức chứa của các host đang chạy). Vượt ngưỡng thì bật thêm host. |
-| **Load balancing** theo giai đoạn | Thường breadth-first lúc ramp-up/peak, depth-first lúc ramp-down |
-| Ramp-down: *force logoff*, *wait time*, *notification* | Cách đăng xuất người dùng trước khi tắt host |
+Trong mỗi giai đoạn, autoscale quyết định số máy dựa trên hai thiết lập:
 
-**Điều kiện gán (Q237):** scaling plan phải **cùng region** và **cùng loại pool** (Pooled hoặc Personal) với host pool.
+- **Minimum percentage of hosts**: số máy luôn bật, tính theo phần trăm tổng số máy. Ví dụ ramp-up đặt 20% cho pool 20 máy thì đầu giờ có sẵn **4 máy** (Q54).
+- **Capacity threshold**: ngưỡng tỉ lệ sử dụng, tính bằng số phiên ÷ sức chứa của các máy đang chạy. Vượt ngưỡng thì bật thêm máy. Số máy cần = số phiên ÷ (max session limit × capacity threshold).
 
-**Quyền:** gán role **Desktop Virtualization Power On Off Contributor** cho **service principal "Azure Virtual Desktop"** (ở subscription hoặc resource group chứa VM). Người gán scaling plan cho host pool cần quyền ghi trên cả host pool và scaling plan, ví dụ Owner hoặc Desktop Virtualization Contributor (Q293–Q297).
+Ngoài ra mỗi giai đoạn có thể đặt **load balancing** riêng: thường là breadth-first lúc ramp-up và peak để người dùng có nhiều tài nguyên, depth-first lúc ramp-down để dồn phiên và tắt được máy. Riêng ramp-down còn có các thiết lập để xử lý người chưa đăng xuất: **force logoff** (buộc đăng xuất), **wait time** (thời gian chờ) và **notification** (tin nhắn báo trước). Nếu không bật force logoff thì máy còn người dùng sẽ chưa tắt được.
+
+Để scaling plan chạy được, cần thêm hai điều kiện:
+
+- **Gán đúng host pool:** scaling plan phải **cùng region** và **cùng loại pool** (Pooled hoặc Personal) với host pool (Q237).
+- **Cấp quyền:** service principal **"Azure Virtual Desktop"** phải có role **Desktop Virtualization Power On Off Contributor** ở subscription hoặc resource group chứa máy, vì nó vừa bật vừa tắt máy. Người gán scaling plan cho host pool cần quyền ghi trên cả host pool và scaling plan, ví dụ Owner hoặc Desktop Virtualization Contributor (Q293–Q297).
 
 **Thử tay:** đổi giờ bắt đầu, % tối thiểu và capacity threshold để xem số host chạy theo từng giờ. Bấm vào một cột để xem cách tính.
 
@@ -47,13 +60,14 @@ Một scaling plan gồm **các lịch (schedule)**. Mỗi lịch có 4 giai đo
 
 ## 2. Start VM on Connect
 
+Scaling plan làm việc theo lịch, nhưng có lúc người dùng kết nối vào giờ mà mọi máy đều đã tắt, hoặc các máy đang chạy đã đầy. **Start VM on Connect** xử lý đúng tình huống này: khi người dùng kết nối mà **không còn máy đang chạy nào có chỗ trống**, AVD tự bật một máy đang deallocated cho họ.
+
 - Bật trong **Properties của host pool** (Q57, Q299).
-- Khi người dùng kết nối mà **không còn host đang chạy có chỗ trống**, AVD tự bật một VM đang deallocated.
-- **Role:** **Desktop Virtualization Power On Contributor** cho service principal **Azure Virtual Desktop** (Q79, Q231). Managed identity của VM không dùng được, vì VM đang tắt.
+- Cần cấp role **Desktop Virtualization Power On Contributor** cho service principal **Azure Virtual Desktop** (Q79, Q231). Role này chỉ cần quyền bật, không cần quyền tắt. Managed identity của VM không dùng được, vì lúc đó VM đang tắt.
 
 ![Start VM on Connect chỉ bật VM đang tắt khi mọi host đang chạy đã hết chỗ.](diagrams/startvm.svg)
 
-**Tính nhanh (Q279):** max 5 phiên, Host1 có 3 phiên, Host2 có 2 phiên, Host3 đang tắt. Còn trống 2 + 3 = 5 chỗ, nên người thứ **6** mới làm Host3 khởi động.
+**Tính nhanh (Q279):** max session limit 5, Host1 có 3 phiên, Host2 có 2 phiên, Host3 đang tắt. Còn trống 2 + 3 = 5 chỗ trên các máy đang chạy, nên 5 người tiếp theo vẫn vào Host1 và Host2. Người thứ **6** mới làm Host3 khởi động.
 
 <!-- quiz -->
 ? Max 4 phiên. Host1 có 4 phiên, Host2 có 2, Host3 đang tắt. Người thứ mấy kế tiếp làm Host3 bật?
@@ -70,12 +84,14 @@ Một scaling plan gồm **các lịch (schedule)**. Mỗi lịch có 4 giai đo
 
 ## 3. Cách cũ: Azure Automation
 
+Trước khi có scaling plan, người ta tự viết công cụ bật tắt máy bằng Azure Automation. Đề cũ vẫn còn những câu này, nên cần nhận ra chúng:
+
 | Công cụ | Ghi chú |
 |---|---|
-| Scaling tool (Automation runbook + Logic App) | Có trong đề cũ (Q190). Hiện nay thay bằng scaling plan. |
-| Xác thực runbook | Dùng **managed identity** của Automation account (Run As account đã bị ngừng) (Q192) |
-| Start/Stop VMs during off-hours (v1) | Biến `External_ExcludeVMNames` loại trừ VM không được tắt (Q197) |
-| "VM chỉ chạy trong giờ làm việc" (case Contoso) | Đáp án đề: Azure Automation. Thực tế hiện nay: scaling plan (Q226, Q342) |
+| Scaling tool (Automation runbook + Logic App) | Có trong đề cũ (Q190). Hiện nay đã thay bằng scaling plan. |
+| Xác thực cho runbook | Dùng **managed identity** của Automation account. Run As account đã bị ngừng (Q192). |
+| Start/Stop VMs during off-hours (v1) | Biến `External_ExcludeVMNames` để loại trừ máy không được tắt (Q197). |
+| "VM chỉ chạy trong giờ làm việc" (case Contoso) | Đáp án theo đề: Azure Automation. Thực tế hiện nay: scaling plan (Q226, Q342). |
 
 <!-- quiz -->
 ? Runbook Azure Automation cần xác thực để tắt VM. Dùng gì?
@@ -85,9 +101,9 @@ Một scaling plan gồm **các lịch (schedule)**. Mỗi lịch có 4 giai đo
 = Run As account đã bị ngừng (Q192).
 <!-- /quiz -->
 
-## 4. Mẹo thi
+## 4. Mẹo đọc đề
 
-- "Bật host khi nhu cầu tăng" → **scaling plan**.
-- "Người dùng kết nối vào host đang tắt" → **Start VM on Connect**.
+- "Bật thêm máy khi nhu cầu tăng", "tắt máy ngoài giờ" → **scaling plan**.
+- "Người dùng kết nối vào lúc máy đang tắt" → **Start VM on Connect**.
 - "Phân bổ tài nguyên theo số phiên" → **scaling plan**, không phải VMSS hay load balancer (Q223).
-- Scaling plan nằm ở region khác hoặc khác loại pool → không gán được.
+- Scaling plan ở region khác hoặc khác loại pool → không gán được.

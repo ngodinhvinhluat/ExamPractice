@@ -1,16 +1,27 @@
 # Host pool, application group, workspace
 <!-- refs: terms hostpool lb appgroups assignpersonal drain addhost publishapps validation updates -->
 
-## 1. Các đối tượng chính
+Một hệ thống Azure Virtual Desktop được dựng từ bốn khối: **session host**, **host pool**, **application group** và **workspace**. Bài này đi lần lượt từ dưới lên: máy chạy phiên, nhóm máy, thứ được cấp cho người dùng, rồi chỗ người dùng nhìn thấy nó. Sau đó mới đến các thao tác hằng ngày như chia tải, bảo trì, publish ứng dụng và thêm máy.
+
+## 1. Bốn khối tạo nên AVD
+
+Hãy hình dung đường đi của một người dùng: họ mở ứng dụng Remote Desktop, thấy danh sách desktop và app, bấm vào một mục, rồi được đưa vào một máy ảo trên Azure. Mỗi bước trong đường đi đó ứng với một khối.
+
+- **Session host** là máy ảo Windows thật sự chạy phiên làm việc. Trên máy có cài **AVD Agent** và **Boot Loader** để nói chuyện với dịch vụ AVD.
+- **Host pool** là một nhóm session host giống nhau: **cùng image, cùng cỡ VM**. Người dùng không chọn máy cụ thể, họ kết nối vào host pool và AVD chọn máy cho họ.
+- **Application group** quyết định người dùng được dùng **cái gì** trên host pool đó: cả màn hình desktop, hoặc chỉ vài ứng dụng riêng lẻ. Người dùng được **gán quyền vào application group**, không gán vào host pool.
+- **Workspace** là nơi gom các application group lại thành danh sách (feed) mà người dùng nhìn thấy trong client.
 
 ![Người dùng được gán vào app group, không gán vào host pool (trừ personal pool). App group phải đăng ký vào workspace thì mới hiện trong client.](diagrams/avd-objects.svg)
 
-| Đối tượng | Vai trò | Quy tắc hay ra đề |
-|---|---|---|
-| **Host pool** | Tập session host **cùng image, cùng cỡ VM** | Mỗi pool một OS/image. Pool chỉ ở **một region** (metadata). Muốn Windows 11 thì cần pool mới (Q50). |
-| **Application group** | Desktop (toàn màn hình) hoặc RemoteApp (từng ứng dụng) | Mỗi host pool có **tối đa 1 Desktop app group**, có thể nhiều RemoteApp app group. Mọi app group của một pool phải nằm chung **một workspace**. |
-| **Workspace** | Thứ người dùng thấy trong client (feed) | App group chỉ đăng ký vào workspace **cùng location** với host pool (Q53). App group **chưa vào workspace thì không ai thấy** (Q123). |
-| **Session host** | VM chạy AVD Agent + Boot Loader | Đăng ký vào pool bằng **registration token** (tối đa 27 ngày) (Q8, Q278). |
+Từ cách các khối nối với nhau, ta suy ra được các quy tắc hay ra đề:
+
+| Khối | Quy tắc cần nhớ |
+|---|---|
+| Session host | Đăng ký vào host pool bằng **registration token**, token có hạn tối đa **27 ngày** (Q8, Q278). |
+| Host pool | Mọi máy trong pool dùng chung một image và một OS. Muốn đổi sang Windows 11 thì tạo **host pool mới** (Q50). Metadata của pool nằm ở **một region**. |
+| Application group | Có hai loại: **Desktop** (cả màn hình) và **RemoteApp** (từng ứng dụng). Mỗi host pool có **tối đa 1 Desktop app group**, nhưng có thể có nhiều RemoteApp app group. |
+| Workspace | App group chỉ đăng ký được vào workspace **cùng location** với host pool (Q53). App group **chưa đăng ký vào workspace thì không ai thấy**, dù đã gán người dùng (Q123). |
 
 <!-- quiz -->
 ? Đã tạo RemoteApp app group và gán người dùng, nhưng họ không thấy app trong client. Thiếu gì?
@@ -30,16 +41,32 @@
 = Token đăng ký session host có hạn tối đa 27 ngày (Q8).
 <!-- /quiz -->
 
-## 2. Pooled và Personal
+## 2. Host pool có hai loại: Pooled và Personal
+
+Khi tạo host pool, câu hỏi đầu tiên portal hỏi là **Host pool type**. Có đúng hai lựa chọn, và lựa chọn này quyết định gần như mọi thứ phía sau.
+
+**Pooled (dùng chung).** Nhiều người dùng chia nhau các máy trong pool. Một máy chạy Windows 10/11 **multi-session** (hoặc Windows Server) nên chứa được nhiều phiên cùng lúc. Người dùng không có máy riêng: hôm nay vào máy 1, mai có thể vào máy 3. Vì vậy dữ liệu cá nhân phải nằm ngoài máy, thường là profile FSLogix trên file share. Pooled rẻ vì một máy phục vụ nhiều người.
+
+**Personal (mỗi người một máy).** Mỗi người dùng được gắn với **một máy cố định** và luôn quay lại đúng máy đó. Máy chạy Windows 10/11 Enterprise bình thường, chỉ một phiên. Người dùng có thể cài phần mềm riêng, giữ dữ liệu trên máy, giống một chiếc PC ở văn phòng. Đổi lại chi phí cao vì mỗi người chiếm trọn một VM.
+
+Vì hai loại khác nhau ở chỗ "chia máy" hay "giữ máy", cách AVD đưa người dùng vào máy cũng khác:
+
+- Pool **Pooled** cần **load balancing** để chọn máy nào nhận phiên mới (mục 3), và có **max session limit** để giới hạn số phiên mỗi máy.
+- Pool **Personal** không chia tải mà dùng **assignment** (gán máy):
+  - **Automatic**: người dùng kết nối lần đầu thì AVD tự gán cho họ một máy còn trống.
+  - **Direct**: admin gán sẵn từng người vào từng máy (Q189).
 
 | | **Pooled** | **Personal** |
 |---|---|---|
-| Người/VM | Nhiều người dùng chung, multi-session | 1 người ↔ 1 VM cố định |
+| Người dùng trên một máy | Nhiều người, multi-session | Một người, máy cố định |
 | OS thường dùng | Windows 10/11 **multi-session**, Windows Server | Windows 10/11 Enterprise |
-| Load balancing | **Breadth-first / Depth-first** | Không có. Dùng **assignment**: Automatic (gán VM trống khi người dùng kết nối lần đầu) hoặc Direct (admin gán sẵn) |
+| Cách chọn máy | **Load balancing**: breadth-first hoặc depth-first | **Assignment**: Automatic hoặc Direct |
 | Max session limit | Có | Không áp dụng (luôn 1) |
-| Gán user trực tiếp vào VM | Không | Có (Q189) |
+| Gán người dùng thẳng vào máy | Không | Có |
 | Chi phí | Thấp | Cao |
+| Hợp với | Nhân viên văn phòng, công việc giống nhau | Lập trình viên, người cần quyền admin hoặc app riêng |
+
+**Mẹo đọc đề:** thấy "mỗi người dùng cần máy riêng", "cài được phần mềm của mình", "giữ trạng thái máy" thì nghĩ tới **Personal**. Thấy "minimize cost", "nhiều người dùng chung", "multi-session" thì nghĩ tới **Pooled**.
 
 <!-- quiz -->
 ? Admin muốn gán sẵn từng người dùng vào một VM cố định. Chọn loại pool và assignment nào?
@@ -49,20 +76,20 @@
 = Direct là admin gán sẵn. Automatic là hệ thống gán VM trống khi người dùng kết nối lần đầu.
 <!-- /quiz -->
 
-## 3. Load balancing
+## 3. Load balancing trong pool Pooled
 
-| Thuật toán | Phiên mới vào | Ưu điểm | Đề gợi ý bằng cụm từ |
-|---|---|---|---|
-| **Breadth-first** (mặc định) | Host có **ít phiên nhất** | Trải nghiệm đều, phiên được chia đều | "distribute evenly", "across all hosts" |
-| **Depth-first** | Host có **nhiều phiên nhất nhưng chưa đạt max session limit** | Dồn tải, ít host phải chạy, rẻ | "until the max session limit is reached", "minimize cost" |
+Trong pool Pooled, mỗi khi có người dùng mới kết nối, AVD phải chọn một máy cho họ. Quy tắc chọn gọi là **load balancing algorithm**, có hai kiểu:
 
-**Ví dụ:**
-- 5 host, max 10, depth-first → 5 phiên đầu tiên vào **cùng một host**, sức chứa tối đa 50 (Q152).
-- Bảng session host có một host 59 phiên, các host khác 0 → đang dùng **depth-first** (Q221).
+- **Breadth-first** (mặc định): đưa phiên mới vào máy **đang có ít phiên nhất**. Phiên được rải đều lên mọi máy, nên mỗi người dùng có nhiều tài nguyên hơn. Đề gợi ý bằng các cụm như "distribute evenly", "across all session hosts".
+- **Depth-first**: đưa phiên mới vào máy **đang có nhiều phiên nhất nhưng chưa chạm max session limit**. Máy này đầy rồi mới sang máy kế tiếp. Nhờ dồn tải, các máy còn lại có thể tắt để tiết kiệm. Đề gợi ý bằng "until the max session limit is reached" hoặc "minimize cost".
 
-Host **nhận phiên mới** khi: Available + **Drain mode Off** + chưa đạt max session limit (Q28).
+Hai ví dụ trong đề:
+- 5 host, max session limit 10, depth-first: 5 người dùng đầu tiên đều vào **cùng một máy**. Sức chứa tối đa của pool là 5 × 10 = 50 phiên (Q152).
+- Bảng session host có một máy 59 phiên, các máy khác 0 phiên: pool đang dùng **depth-first** (Q221).
 
-**Thử mô phỏng:** bấm thêm người dùng để xem phiên mới vào host nào theo từng thuật toán. Bấm vào một host để bật hoặc tắt drain mode.
+Dù dùng kiểu nào, một máy chỉ **nhận phiên mới** khi đủ ba điều kiện: trạng thái **Available**, **drain mode Off**, và **chưa đạt max session limit** (Q28).
+
+**Thử mô phỏng:** bấm thêm người dùng để xem phiên mới vào máy nào theo từng thuật toán. Bấm vào một máy để bật hoặc tắt drain mode.
 
 <!-- widget: lbsim -->
 
@@ -79,11 +106,13 @@ Host **nhận phiên mới** khi: Available + **Drain mode Off** + chưa đạt 
 = Breadth-first đưa phiên mới vào host ít phiên nhất, nên phiên được chia đều.
 <!-- /quiz -->
 
-## 4. Drain mode và bảo trì
+## 4. Drain mode: bảo trì mà không làm phiền người dùng
 
-- **Drain mode** (Allow new sessions = No): **không nhận phiên mới**, phiên cũ vẫn chạy. Đây là cách đúng trước khi bảo trì (Q199).
-- Không đúng: JIT, lock, xóa host khỏi pool, auto-shutdown (Q200, Q201, Q210, Q236).
-- Đăng xuất người dùng: `Remove-AzWvdUserSession` (module **Az.DesktopVirtualization**) (Q141, Q196).
+Khi cần cập nhật hay sửa một máy, ta muốn máy đó **ngừng nhận người mới** nhưng không đuổi người đang làm việc ra. Đó chính là **drain mode** (trên portal là *Allow new sessions = No*). Người đang dùng vẫn làm tiếp, người mới được đưa sang máy khác. Khi máy hết phiên thì bảo trì an toàn. Đây là đáp án đúng cho câu "bảo trì không gián đoạn" (Q199).
+
+Các lựa chọn hay bị đưa ra làm bẫy nhưng **không đúng**: bật JIT VM access, khóa (lock) tài nguyên, xóa máy khỏi host pool, đặt auto-shutdown (Q200, Q201, Q210, Q236).
+
+Nếu cần chủ động đăng xuất người dùng sau khi đã báo trước, dùng `Remove-AzWvdUserSession` trong module **Az.DesktopVirtualization** (Q141, Q196).
 
 <!-- quiz -->
 ? Cần bảo trì một host mà không làm gián đoạn người đang dùng. Làm gì?
@@ -93,12 +122,17 @@ Host **nhận phiên mới** khi: Available + **Drain mode Off** + chưa đạt 
 = Drain mode chặn phiên mới, phiên đang chạy vẫn giữ nguyên (Q199).
 <!-- /quiz -->
 
-## 5. Publish ứng dụng
+## 5. Publish ứng dụng qua RemoteApp
 
-- **RemoteApp app group**: nguồn app là **Start menu** hoặc **File path** (app cài sẵn trên host), hoặc **app attach** (app chỉ có mặt trong phiên) (Q167).
-- Đổi tên hiển thị: `Update-AzWvdApplication -FriendlyName` (Q121).
-- App đổi tên file .exe mỗi tháng: dùng `Remove-AzWvdApplication` rồi `New-AzWvdApplication` (Q131).
-- Muốn mỗi phòng ban thấy app riêng **trong phiên desktop**: dùng **FSLogix App Masking**, không phải RemoteApp group (Q254).
+Với **Desktop app group**, người dùng thấy cả màn hình Windows. Với **RemoteApp app group**, người dùng chỉ thấy từng ứng dụng, mở ra như chạy trên máy mình. Khi thêm ứng dụng vào RemoteApp app group, ta chọn nguồn của ứng dụng:
+
+- **Start menu** hoặc **File path**: ứng dụng đã cài sẵn trên session host.
+- **App attach**: ứng dụng không cài vào máy mà được gắn vào phiên khi người dùng đăng nhập (Q167). Chi tiết ở bài Ứng dụng.
+
+Một số thao tác hay gặp trong đề:
+- Đổi tên hiển thị của ứng dụng: `Update-AzWvdApplication -FriendlyName` (Q121).
+- Ứng dụng đổi tên file .exe mỗi tháng: xóa rồi tạo lại, bằng `Remove-AzWvdApplication` và `New-AzWvdApplication` (Q131).
+- Muốn mỗi phòng ban chỉ thấy ứng dụng của mình **ngay trong phiên desktop**: RemoteApp không giúp được, vì người dùng đang ở trong desktop. Dùng **FSLogix App Masking** để ẩn ứng dụng theo nhóm (Q254).
 
 <!-- quiz -->
 ? Mỗi phòng ban chỉ được thấy app của mình ngay trong phiên desktop. Dùng gì?
@@ -108,11 +142,15 @@ Host **nhận phiên mới** khi: Available + **Drain mode Off** + chưa đạt 
 = App Masking ẩn app theo user/group bên trong phiên desktop (Q254).
 <!-- /quiz -->
 
-## 6. Thêm session host
+## 6. Thêm session host vào pool
 
-1. Tạo **registration key/token** trên host pool (portal, hoặc `New-AzWvdRegistrationInfo`).
-2. Trên VM: với Windows Server thì cài role **RD Session Host** trước (Q291). Sau đó cài **AVD Agent** (nhập token) và **Boot Loader**.
-3. **Không** cài sẵn AVD Agent trong image tùy chỉnh. Nên cài sẵn FSLogix, ứng dụng, language pack (Q329).
+Một máy ảo chỉ trở thành session host khi nó đăng ký được vào host pool. Quy trình gồm ba bước:
+
+1. Trên host pool, tạo **registration key/token** (trên portal, hoặc bằng `New-AzWvdRegistrationInfo`).
+2. Trên máy ảo: nếu là Windows Server thì cài role **RD Session Host** trước (Q291). Sau đó cài **AVD Agent** (nhập token ở bước này) và **Boot Loader**.
+3. Máy xuất hiện trong pool và bắt đầu nhận phiên.
+
+Vì agent cần token lúc cài, **không cài sẵn AVD Agent trong image tùy chỉnh**. Trong image chỉ nên cài sẵn những thứ không phụ thuộc pool, như FSLogix, ứng dụng, language pack (Q329).
 
 <!-- quiz -->
 ? Có nên cài sẵn AVD Agent trong image tùy chỉnh không?
@@ -122,10 +160,12 @@ Host **nhận phiên mới** khi: Available + **Drain mode Off** + chưa đạt 
 = Agent và Boot Loader cài khi đăng ký host vào pool, bằng token (Q329).
 <!-- /quiz -->
 
-## 7. Cập nhật dịch vụ
+## 7. Nhận bản cập nhật dịch vụ an toàn
 
-- **Validation environment**: pool nhận bản cập nhật dịch vụ AVD **trước** các pool khác. Chọn pool **nhỏ** để ít ảnh hưởng (Q163, Q205).
-- **Scheduled agent updates**: tối đa **2 maintenance window**, thử lại tối đa **4 lần** khi lỗi (Q234).
+Microsoft cập nhật dịch vụ AVD và agent định kỳ. Có hai cách để giảm rủi ro:
+
+- **Validation environment**: đánh dấu một host pool là pool thử nghiệm. Pool này nhận bản cập nhật **trước** các pool khác, nên nếu có lỗi thì phát hiện sớm. Chọn pool **nhỏ** để nếu lỗi thì ít người bị ảnh hưởng (Q163, Q205).
+- **Scheduled agent updates**: chọn giờ cài bản cập nhật agent, tối đa **2 maintenance window**. Nếu cài lỗi, agent thử lại tối đa **4 lần** (Q234).
 
 <!-- quiz -->
 ? Pool nào nên đặt làm validation environment?

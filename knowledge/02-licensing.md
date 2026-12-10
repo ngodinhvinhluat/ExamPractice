@@ -1,26 +1,31 @@
 # License và giá Azure Virtual Desktop
 <!-- refs: license -->
 
-Chi phí AVD gồm hai phần tách biệt:
+Bản thân dịch vụ AVD (broker, gateway, web client) **không tính phí**. Tiền phải trả khi dùng AVD chia thành hai lớp tách biệt, và đề thường hỏi xoáy vào ranh giới giữa hai lớp này:
 
-1. **Quyền truy cập (license)**: theo người dùng hoặc theo OS của session host.
-2. **Hạ tầng Azure**: compute, storage, networking, tính theo mức dùng.
-
-Riêng dịch vụ AVD (broker, gateway, web client) không tính phí.
+1. **Quyền truy cập (license):** ai được phép dùng Windows trên session host. Lớp này phụ thuộc **người dùng là ai** (nhân viên hay người ngoài) và **session host chạy OS gì** (Windows client hay Windows Server).
+2. **Hạ tầng Azure:** tiền compute, storage, networking. Lớp này **luôn phải trả** theo mức dùng, dù license thuộc loại nào.
 
 ![Hai lớp chi phí. Lớp 1 phụ thuộc người dùng là ai và session host chạy OS gì. Lớp 2 luôn phải trả.](diagrams/license-layers.svg)
 
-## 1. License theo OS của session host
+Phần còn lại của bài đi qua lớp 1 theo từng trường hợp: nhân viên nội bộ, người dùng bên ngoài, rồi cách khai báo license trên VM.
 
-| Session host chạy | Người dùng nội bộ cần | Ghi chú |
-|---|---|---|
-| **Windows 10/11 Enterprise** hoặc **multi-session** | Một trong các license: **Microsoft 365 E3/E5/A3/A5/F3/Business Premium**, **Windows Enterprise E3/E5**, Windows Education A3/A5, Windows VDA E3/E5 | Office 365 E1/E3 **không** có quyền Windows (Q17) |
-| **Windows Server 2016/2019/2022/2025** | **RDS CAL** (per user hoặc per device) kèm **Software Assurance**, hoặc RDS User Subscription License | Quyền Windows client không dùng được cho Windows Server (Q11, Q287) |
+## 1. Nhân viên nội bộ: license phụ thuộc OS của session host
 
-**Mẹo chọn rẻ nhất:**
-- Người dùng đã có M365 E3/E5 → không cần mua thêm gì.
-- Chỉ có Office 365 E1/E3 → mua thêm **Windows Enterprise E3** (rẻ hơn M365 E5).
-- App chỉ chạy trên Windows Server → RDS CAL.
+Với nhân viên của chính tổ chức, câu hỏi đầu tiên là session host chạy loại Windows nào, vì hai loại cần hai kiểu license khác nhau.
+
+**Session host chạy Windows client** (Windows 10/11 Enterprise hoặc multi-session). Người dùng cần một license có sẵn quyền dùng Windows Enterprise, cụ thể là một trong các gói:
+- **Microsoft 365 E3/E5/A3/A5/F3/Business Premium**
+- **Windows Enterprise E3/E5**, Windows Education A3/A5, Windows VDA E3/E5
+
+Gói **Office 365 E1/E3** chỉ có Office, **không có quyền Windows**, nên không đủ (Q17).
+
+**Session host chạy Windows Server** (2016/2019/2022/2025). Quyền Windows client ở trên không áp dụng cho Windows Server (Q11, Q287). Người dùng cần **RDS CAL** (theo user hoặc theo device) kèm **Software Assurance**, hoặc RDS User Subscription License.
+
+Từ đó suy ra cách chọn rẻ nhất:
+- Người dùng đã có Microsoft 365 E3/E5 → không cần mua thêm gì.
+- Người dùng chỉ có Office 365 E1/E3 → mua thêm **Windows Enterprise E3**, rẻ hơn nâng lên Microsoft 365 E5.
+- Ứng dụng chỉ chạy trên Windows Server → mua **RDS CAL**.
 
 <!-- quiz -->
 ? Session host Windows 11 multi-session, người dùng có Office 365 E3. Mua thêm gì là rẻ nhất?
@@ -35,15 +40,15 @@ Riêng dịch vụ AVD (broker, gateway, web client) không tính phí.
 = Windows Server cần RDS CAL (hoặc RDS User Subscription). Quyền Windows client không áp dụng (Q11).
 <!-- /quiz -->
 
-## 2. Per-user access pricing: người dùng bên ngoài
+## 2. Người dùng bên ngoài: per-user access pricing
 
-License Microsoft 365/Windows chỉ dùng cho **người dùng nội bộ** của tổ chức. Với **khách hàng, đối tác, người dùng bên ngoài**, dùng **per-user access pricing**:
+Các license Microsoft 365 hay Windows ở mục 1 chỉ dùng cho **người dùng nội bộ** của tổ chức. Nếu công ty dùng AVD để cung cấp ứng dụng cho **khách hàng, đối tác, người dùng bên ngoài**, họ không thể "cho mượn" license nội bộ. Microsoft có một hình thức riêng cho trường hợp này là **per-user access pricing**:
 
-- **Bật ở cấp subscription** (Azure Virtual Desktop → Per-user access pricing → Enroll). Không bật theo host pool, user hay app group (Q264).
-- Tính phí theo tháng cho **mỗi người dùng bên ngoài thực sự kết nối** trong tháng. Có hai mức: chỉ RemoteApp, hoặc Desktop + RemoteApp.
-- Chỉ áp dụng cho session host **Windows client** (Windows 10/11 Enterprise, multi-session). **Windows Server vẫn cần RDS CAL** (Q166).
-- **Không bao gồm hạ tầng**: vẫn trả compute, storage, networking (Q252).
-- Một subscription có thể phục vụ cả người dùng nội bộ (dùng license sẵn có) và người dùng ngoài (per-user access), nên không cần tách subscription (Q171, Q255).
+- **Đăng ký ở cấp subscription** (Azure Virtual Desktop → Per-user access pricing → Enroll), không bật theo host pool, người dùng hay app group (Q264).
+- Tính tiền theo tháng cho **mỗi người dùng bên ngoài thực sự kết nối** trong tháng đó. Có hai mức giá: chỉ RemoteApp, hoặc cả Desktop và RemoteApp.
+- Chỉ áp dụng khi session host chạy **Windows client**. Nếu session host là **Windows Server thì vẫn cần RDS CAL** (Q166).
+- Chỉ trả cho quyền truy cập, **không bao gồm hạ tầng**: compute, storage, networking vẫn trả riêng (Q252).
+- Một subscription phục vụ được cả nhân viên (dùng license sẵn có) lẫn người dùng bên ngoài (per-user access), nên **không cần tách subscription** (Q171, Q255).
 
 <!-- quiz -->
 ? Bật per-user access pricing ở đâu?
@@ -58,17 +63,18 @@ License Microsoft 365/Windows chỉ dùng cho **người dùng nội bộ** củ
 = Hạ tầng (compute, storage, networking) luôn trả riêng (Q252).
 <!-- /quiz -->
 
-## 3. Gắn quyền license vào VM
+## 3. Khai báo license trên VM
 
-Mỗi session host Windows client phải có thuộc tính **`LicenseType = Windows_Client`** (quyền multi-tenant hosting). Nếu không, Azure tính thêm phí license Windows vào giá VM.
+Có license rồi vẫn chưa đủ: Azure cần biết VM được chạy theo quyền license của bạn, nếu không Azure sẽ **tính thêm tiền license Windows vào giá VM**. Việc khai báo nằm ở thuộc tính **`LicenseType`** của VM:
 
-| Cách đặt | Lệnh/thao tác |
+- Session host Windows client: **`LicenseType = Windows_Client`** (quyền multi-tenant hosting).
+- Session host Windows Server có license kèm SA: **`Windows_Server`** (Azure Hybrid Benefit).
+
+| Khi nào | Làm thế nào |
 |---|---|
-| Portal khi tạo host pool | Tích "Confirm I have an eligible Windows license with multi-tenant hosting rights" (Q275) |
-| PowerShell cho VM đã có | `$vm = Get-AzVM ...; $vm.LicenseType = "Windows_Client"; Update-AzVM -VM $vm ...` (Q61) |
-| Kiểm tra | Properties của VM trên portal, hoặc `Get-AzVM` xem `LicenseType` (Q250) |
-
-Windows Server dùng `Windows_Server` (Azure Hybrid Benefit nếu có license kèm SA).
+| Tạo host pool trên portal | Tích ô "Confirm I have an eligible Windows license with multi-tenant hosting rights" (Q275) |
+| VM đã tạo, thiếu LicenseType | PowerShell: `$vm = Get-AzVM ...; $vm.LicenseType = "Windows_Client"; Update-AzVM -VM $vm ...` (Q61) |
+| Kiểm tra | Xem Properties của VM trên portal, hoặc `Get-AzVM` (Q250) |
 
 <!-- quiz -->
 ? VM tạo bằng ARM template nhưng quên đặt quyền license. Sửa thế nào?
@@ -80,13 +86,15 @@ Windows Server dùng `Windows_Server` (Azure Hybrid Benefit nếu có license k�
 
 ## 4. Tổng kết theo dạng câu hỏi
 
+Gặp câu hỏi license, đi theo ba câu hỏi: người dùng là **nội bộ hay bên ngoài**? Session host là **Windows client hay Windows Server**? Người dùng **đang có license gì**?
+
 | Tình huống | Đáp án |
 |---|---|
-| 500 user có O365 E1, host Windows 10 multi-session, rẻ nhất | Windows 10 Enterprise E3 |
-| App chỉ chạy trên Windows Server (RemoteApp) | RDS CAL |
+| 500 người dùng có O365 E1, host Windows 10 multi-session, chọn rẻ nhất | Windows 10 Enterprise E3 |
+| Ứng dụng chỉ chạy trên Windows Server (RemoteApp) | RDS CAL |
 | Đối tác bên ngoài dùng RemoteApp | Per-user access pricing (bật trên subscription) |
-| Người dùng ngoài trả những gì | Per-user access + compute + storage + networking |
-| Session host tạo bằng ARM nhưng thiếu license | `Update-AzVM` với LicenseType |
+| Người dùng bên ngoài phải trả những gì | Per-user access + compute + storage + networking |
+| Session host tạo bằng ARM nhưng thiếu khai báo license | `Update-AzVM` với LicenseType |
 
 **Thử tay:** đi theo cây quyết định, hoặc chọn một tình huống đề rồi tự tìm đáp án.
 
