@@ -1,17 +1,21 @@
 # Danh tính, join domain và Conditional Access
 <!-- refs: prereq entrajoin sso aadds aaddspwd aaddsdns aaddsadmin entraconnect ca califetime cagrant cadevice mfa -->
 
+Khi người dùng mở AVD, họ đăng nhập hai lần ở hai nơi: lần đầu vào **Microsoft Entra ID** để thấy danh sách desktop và app, lần sau vào **Windows trên session host**. Lần thứ hai chỉ thành công nếu session host nhận ra tài khoản của họ, và điều đó phụ thuộc vào việc session host được **join vào đâu**. Bài này bắt đầu từ ba kiểu join, rồi đến cách kết nối từ thiết bị lạ, Conditional Access để kiểm soát đăng nhập, các phương thức xác thực, và cuối cùng là hiệu năng xác thực.
+
 ## 1. Ba kiểu join cho session host
 
-| Kiểu | Người dùng đăng nhập được | Ghi chú |
-|---|---|---|
-| **AD DS** (domain on-prem, DC trên Azure VM hoặc qua VPN) | Chỉ **hybrid identity**: tài khoản AD được sync lên Entra ID bằng Entra Connect/Cloud Sync | User cloud-only và guest **không** đăng nhập được (Q103, Q111) |
-| **Microsoft Entra Domain Services** (managed domain) | User trong Entra ID, kể cả cloud-only, **sau khi có password hash** | Cloud-only có từ trước phải **đổi mật khẩu** để sinh hash (Q40). Người join máy: thành viên **AAD DC Administrators**. GPO có sẵn: **AADDC Users / AADDC Computers** |
-| **Microsoft Entra joined** | User Entra (cloud-only lẫn hybrid) | Cần role **Virtual Machine User Login** (hoặc Administrator Login) (Q268). FSLogix trên Azure Files dùng **Entra Kerberos**, trước đây yêu cầu user hybrid. |
+Mỗi session host phải thuộc về một hệ thống quản lý danh tính để biết ai được đăng nhập. Có ba lựa chọn:
+
+**AD DS (Active Directory truyền thống).** Session host join vào domain của công ty, với DC đặt trên Azure VM hoặc nối qua VPN về văn phòng. Máy chỉ nhận tài khoản có trong AD. Vì người dùng cũng phải đăng nhập Entra ID ở bước đầu, tài khoản phải tồn tại ở **cả hai nơi**, tức là **tài khoản hybrid**: tạo trong AD rồi đồng bộ lên Entra ID bằng Entra Connect hoặc Cloud Sync. Tài khoản chỉ có trên cloud (cloud-only) và khách (guest) **không đăng nhập được** (Q103, Q111).
+
+**Microsoft Entra Domain Services (managed domain).** Microsoft dựng sẵn một domain được quản lý, lấy người dùng từ Entra ID, kể cả tài khoản cloud-only. Domain này cần **password hash** của người dùng. Tài khoản cloud-only tạo từ trước khi bật dịch vụ chưa có hash, nên người dùng phải **đổi mật khẩu** một lần (Q40). Người được phép join máy vào domain là thành viên nhóm **AAD DC Administrators**. Domain có sẵn hai GPO là **AADDC Users** và **AADDC Computers**.
+
+**Microsoft Entra joined.** Session host join thẳng vào Entra ID, không cần domain nào. Cả tài khoản cloud-only lẫn hybrid đều đăng nhập được, với điều kiện người dùng có role **Virtual Machine User Login** (hoặc Administrator Login) trên máy (Q268). Lưu ý khi dùng FSLogix trên Azure Files: host Entra-joined dùng **Entra Kerberos**, và trước đây chỉ hỗ trợ tài khoản hybrid.
 
 ![Kiểu join của host quyết định nguồn tài khoản nào đăng nhập được.](diagrams/join-types.svg)
 
-**Mẹo:** câu hỏi "user nào đăng nhập được" thì nhìn vào **kiểu join của host** và **nguồn gốc user** (synced, cloud-only, guest).
+**Mẹo:** câu hỏi "người dùng nào đăng nhập được" thì xét hai thứ: **kiểu join của host** và **nguồn gốc tài khoản** (đồng bộ từ AD, cloud-only hay guest).
 
 <!-- quiz -->
 ? Session host join AD DS on-prem. Người dùng nào đăng nhập được?
@@ -31,14 +35,16 @@
 = Host Entra-joined cần Virtual Machine User Login hoặc Administrator Login (Q268).
 <!-- /quiz -->
 
-## 2. Kết nối tới host Entra-joined từ thiết bị không cùng tenant hoặc không join Entra
+## 2. Kết nối tới host Entra-joined từ thiết bị không join Entra
+
+Với host Entra-joined, mặc định client phải chạy trên thiết bị cũng join (hoặc đăng ký) cùng Entra ID thì mới xác thực được vào Windows. Khi người dùng dùng máy Linux, macOS, Android hay máy cá nhân không join Entra, cần thêm RDP property trên host pool:
 
 | RDP property | Tác dụng |
 |---|---|
-| `targetisaadjoined:i:1` | Cho phép đăng nhập bằng username/password từ thiết bị **không** join Entra (Linux, macOS, Android, máy đã registered) (Q261, Q289, Q300) |
-| `enablerdsaadauth:i:1` | Bật **Microsoft Entra authentication / SSO** |
+| `targetisaadjoined:i:1` | Cho phép đăng nhập bằng username/password từ thiết bị **không** join Entra (Q261, Q289, Q300) |
+| `enablerdsaadauth:i:1` | Bật **Microsoft Entra authentication**, cũng là cách để có **single sign-on (SSO)** |
 
-**SSO:** bật Entra authentication cho RDP bằng cách sửa `remoteDesktopSecurityConfiguration` trên service principal **Windows Cloud Login** (và Microsoft Remote Desktop) (Q173).
+Để SSO hoạt động, còn phải bật Entra authentication cho RDP bằng cách sửa `remoteDesktopSecurityConfiguration` trên service principal **Windows Cloud Login** (và Microsoft Remote Desktop) (Q173).
 
 <!-- quiz -->
 ? Máy macOS không join Entra cần kết nối tới host Entra-joined. Dùng RDP property nào?
@@ -50,22 +56,24 @@
 
 ## 3. Conditional Access cho AVD
 
+**Conditional Access** (CA) là các chính sách dạng "**nếu** người dùng thỏa điều kiện X **thì** yêu cầu Y". Mỗi chính sách có ba phần: **áp cho ai và ứng dụng nào** (Assignments, Target resources), **trong điều kiện nào** (Conditions), và **yêu cầu gì** (Grant hoặc Session). Với AVD, các yêu cầu hay gặp ghép với các phần đó như sau:
+
 | Muốn | Cấu hình |
 |---|---|
-| Bắt **MFA** | Target resources: **Azure Virtual Desktop** → **Grant: Require MFA** (Q20, Q66) |
+| Bắt **MFA** khi vào AVD | Target resources: **Azure Virtual Desktop** → **Grant: Require MFA** (Q20, Q66) |
 | **Xác thực lại sau N giờ** | **Session: Sign-in frequency** (Q24, Q96, Q168) |
-| Thiết bị phải **compliant** | Grant: Require device to be marked as compliant (cùng mục Grant với MFA) (Q110) |
-| Chỉ từ văn phòng/quốc gia nhất định | **Named locations** + Conditions: Locations (Q108, Q142) |
+| Thiết bị phải **compliant** | Grant: Require device to be marked as compliant, cùng mục Grant với MFA (Q110) |
+| Chỉ cho phép từ văn phòng hoặc quốc gia nhất định | **Named locations** + Conditions: Locations (Q108, Q142) |
 | Chỉ áp dụng khi dùng **trình duyệt** | Conditions: **Client apps → Browser** (Q101, Q117) |
 | Bắt **passwordless/phishing-resistant** | Grant: **Require authentication strength** (Q115) |
 
-**Các app trong Target resources:**
-- **Azure Virtual Desktop** (9cdead84-…): subscribe feed và kết nối.
-- **Microsoft Remote Desktop / Windows Cloud Login**: xác thực vào session host khi bật **SSO** (Q84).
+Trong Target resources có hai ứng dụng liên quan tới AVD, đừng nhầm:
+- **Azure Virtual Desktop** (9cdead84-…): dùng khi người dùng tải feed và kết nối. Bắt MFA cho AVD thì chọn ứng dụng này.
+- **Microsoft Remote Desktop / Windows Cloud Login**: dùng khi xác thực vào session host lúc đã bật **SSO** (Q84).
 
 ![Sign-in frequency là khoảng thời gian không phải xác thực lại. Lần đầu và sau khi hết hạn thì bị hỏi.](diagrams/ca-timeline.svg)
 
-**Tính thời điểm bị hỏi MFA (Q72):** lần subscribe đầu tiên thì có. Kết nối trong vòng sign-in frequency thì không. Quá thời hạn thì có. Exchange Online không nằm trong Target resources thì policy không áp dụng (Q67).
+**Tính thời điểm bị hỏi MFA (Q72):** lần đầu tiên tải feed thì bị hỏi. Kết nối lại trong khoảng sign-in frequency thì không bị hỏi. Quá khoảng đó thì bị hỏi lại. Ứng dụng nào không nằm trong Target resources (ví dụ Exchange Online) thì chính sách không áp dụng (Q67).
 
 <!-- quiz -->
 ? Bắt người dùng xác thực lại mỗi 8 giờ khi dùng AVD. Cấu hình gì trong Conditional Access?
@@ -82,9 +90,11 @@
 
 ## 4. Phương thức xác thực
 
-- **Number matching** là tính năng của **Microsoft Authenticator**, cấu hình ở Entra admin center → Authentication methods (Q100). User không thuộc policy MFA thì không bị hỏi (Q97).
-- **Certificate-based authentication**: chỉ nhóm được target mới dùng được (Q118).
-- Tenant mới có **Security defaults**. Phải tắt trước khi dùng Conditional Access.
+Conditional Access quyết định **khi nào** phải xác thực mạnh. Còn **bằng cách nào** thì cấu hình ở Authentication methods:
+
+- **Number matching** là tính năng của **Microsoft Authenticator**, bật trong Entra admin center → Authentication methods (Q100). Người dùng không nằm trong chính sách MFA nào thì không bị hỏi (Q97).
+- **Certificate-based authentication**: chỉ nhóm được chọn (target) mới dùng được (Q118).
+- Tenant mới tạo có sẵn **Security defaults**. Muốn dùng Conditional Access thì phải tắt Security defaults trước, vì hai thứ không dùng chung được.
 
 <!-- quiz -->
 ? Tenant mới tạo, muốn dùng Conditional Access. Phải làm gì trước?
@@ -94,9 +104,9 @@
 = Security defaults và Conditional Access không dùng cùng lúc.
 <!-- /quiz -->
 
-## 5. Hiệu năng xác thực (case Litware)
+## 5. Hiệu năng xác thực khi có nhiều region (case Litware)
 
-Host join AD on-prem ở nhiều region Azure → đặt **DC ghi được** trên Azure VM ở mỗi region và tạo **AD site** tương ứng. RODC không hợp vì cần ghi khi join domain (Q321, Q333).
+Khi session host join AD on-prem và đặt ở nhiều region Azure, mỗi lần đăng nhập máy phải hỏi DC. Nếu DC ở xa thì đăng nhập chậm. Cách xử lý là đặt **DC ghi được** trên Azure VM ở **mỗi region** và tạo **AD site** tương ứng để máy tìm DC gần nhất. **RODC** (DC chỉ đọc) không hợp, vì join máy vào domain cần ghi vào AD (Q321, Q333).
 
 <!-- quiz -->
 ? Host join AD on-prem ở nhiều region Azure. Cải thiện hiệu năng xác thực thế nào?

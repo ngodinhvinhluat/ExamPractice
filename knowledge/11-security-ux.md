@@ -1,17 +1,26 @@
 # Bảo mật và trải nghiệm phiên
 <!-- refs: rdp security screencap watermark defender wdac applocker intune intunecfg policy locks remotefx -->
 
-## 1. RDP Properties (cấu hình trên host pool)
+Khi cần giới hạn hay bảo vệ một thứ gì trong AVD, câu hỏi đầu tiên luôn là: **cấu hình ở đâu?** Có hai nơi chính, và đề rất hay đưa đáp án ở sai nơi để bẫy:
+
+- **RDP Properties** trên host pool chỉ điều khiển **kết nối giữa client và session host**: chuyển hướng clipboard, ổ đĩa, âm thanh, màn hình hiển thị, cách xác thực.
+- Mọi thứ **diễn ra bên trong Windows** của session host (thời gian phiên, ứng dụng nào được chạy, chống chụp màn hình, antivirus…) được cấu hình **trên session host**, bằng GPO, Intune hoặc chính sách AVD.
 
 ![RDP Properties chỉ điều khiển kết nối. Thứ gì chạy trong Windows thì cấu hình trên session host.](diagrams/where-settings.svg)
 
+Bài đi từ RDP Properties, sang GPO giới hạn thời gian phiên, chống rò rỉ dữ liệu, kiểm soát ứng dụng và cấu hình máy, bảo vệ máy bằng Defender, và cuối cùng là đo hiệu năng hiển thị.
+
+## 1. RDP Properties: điều khiển kết nối
+
+RDP Properties là danh sách thiết lập dạng `tên:kiểu:giá trị`, đặt trên host pool và áp cho mọi kết nối vào pool đó:
+
 | Nhóm | Ví dụ | Câu |
 |---|---|---|
-| Device redirection | Clipboard `redirectclipboard:i:0`, ổ đĩa `drivestoredirect:s:`, audio `audiomode:i:2` (tắt âm thanh) | Q122, Q217, Q338 |
-| Display | Scale factor `desktopscalefactor:i:125`, độ phân giải `desktopwidth/desktopheight`, đa màn hình | Q57, Q185 |
-| Advanced/Custom | `targetisaadjoined:i:1`, `enablerdsaadauth:i:1` | Q261 |
+| Chuyển hướng thiết bị | Clipboard `redirectclipboard:i:0`, ổ đĩa `drivestoredirect:s:`, âm thanh `audiomode:i:2` (tắt âm thanh) | Q122, Q217, Q338 |
+| Hiển thị | Tỉ lệ `desktopscalefactor:i:125`, độ phân giải `desktopwidth/desktopheight`, nhiều màn hình | Q57, Q185 |
+| Xác thực (Advanced/Custom) | `targetisaadjoined:i:1`, `enablerdsaadauth:i:1` | Q261 |
 
-**RDP Properties không làm được:** idle timeout, giới hạn thời lượng phiên, lọc Internet, chặn chạy ứng dụng (Q70, Q75).
+Vì chỉ điều khiển kết nối, **RDP Properties không làm được**: idle timeout, giới hạn thời lượng phiên, lọc Internet, chặn chạy ứng dụng (Q70, Q75). Những việc này thuộc các mục dưới.
 
 <!-- quiz -->
 ? Muốn tắt clipboard giữa client và phiên AVD. Cấu hình gì?
@@ -28,11 +37,14 @@
 
 ## 2. Giới hạn thời gian phiên bằng GPO
 
-Đường dẫn: *Administrative Templates → Windows Components → Remote Desktop Services → Remote Desktop Session Host → **Session Time Limits***.
+Thời gian phiên do Windows trên session host quản lý, nên cấu hình bằng GPO tại: *Administrative Templates → Windows Components → Remote Desktop Services → Remote Desktop Session Host → **Session Time Limits***.
 
-- *Set time limit for disconnected sessions* = **Immediately**: đăng xuất ngay khi ngắt kết nối (Q93). Nhánh Security, Remote Session Environment và Connections không làm được việc này (Q91, Q92, Q94).
-- Idle timeout, active session limit: cài đặt có ở **cả Computer và User Configuration**. Khi trùng thì **Computer thắng** (Q106).
-- Host join Entra DS: sửa GPO **AADDC Computers / AADDC Users** (Q68, Q69). Host join AD on-prem: GPO trong domain. Với user settings thì cần **loopback processing** khi GPO link vào OU chứa máy (Q127).
+- Muốn **đăng xuất ngay khi người dùng ngắt kết nối**: *Set time limit for disconnected sessions* = **Immediately** (Q93). Các nhánh khác như Security, Remote Session Environment, Connections không làm được việc này (Q91, Q92, Q94).
+- Idle timeout và giới hạn phiên đang hoạt động có ở **cả Computer Configuration và User Configuration**. Khi hai bên khác nhau thì **Computer thắng** (Q106).
+
+GPO nào áp được cho session host phụ thuộc kiểu join:
+- Host join **Entra Domain Services**: sửa GPO có sẵn **AADDC Computers** hoặc **AADDC Users** (Q68, Q69).
+- Host join **AD on-prem**: dùng GPO trong domain. Nếu GPO link vào OU chứa **máy** mà lại cần áp **user settings**, phải bật **loopback processing** (Q127).
 
 <!-- quiz -->
 ? Đăng xuất người dùng ngay khi họ ngắt kết nối. Dùng cài đặt nào?
@@ -49,11 +61,13 @@
 
 ## 3. Chống rò rỉ dữ liệu
 
+Có hai lớp: chặn dữ liệu đi ra qua đường kết nối, và chặn việc chụp lại màn hình.
+
 | Tính năng | Cách bật |
 |---|---|
-| **Screen capture protection** | Chính sách AVD (ADMX/Intune) trên session host (Q86, Q104) |
-| **Watermarking** (mã QR) | Chính sách AVD trên host. Client không hỗ trợ (mstsc) không được watermark (Q99, Q112) |
-| Chặn clipboard/drive | RDP Properties hoặc Intune configuration profile (Q102, Q217) |
+| Chặn clipboard, ổ đĩa | RDP Properties hoặc Intune configuration profile (Q102, Q217) |
+| **Screen capture protection** | Chính sách AVD (ADMX hoặc Intune) trên session host. Chặn phần mềm chụp màn hình trên client (Q86, Q104) |
+| **Watermarking** (mã QR) | Chính sách AVD trên session host. Không chặn chụp nhưng in mã QR để truy vết ảnh bị lộ. Client không hỗ trợ (như mstsc) thì không có watermark (Q99, Q112) |
 
 <!-- quiz -->
 ? Chặn chụp màn hình nội dung phiên trên máy người dùng. Dùng gì?
@@ -65,12 +79,15 @@
 
 ## 4. Kiểm soát ứng dụng và cấu hình máy
 
-- Chặn chạy file .exe ngoài app được publish: **AppLocker** hoặc **WDAC** (Q71).
-- WDAC: chuyển XML sang **binary** (`ConvertFrom-CIPolicy`), copy vào `C:\Windows\System32\CodeIntegrity\CiPolicies\Active` (Q87).
-- Cấu hình Edge trên máy hybrid join đã enroll Intune: **Intune configuration profile**, hoặc **GPO on-prem** (Q138, Q139). Compliance policy chỉ đánh giá, không cấu hình (Q140). GPO trong Entra DS không áp dụng cho máy join AD on-prem (Q147).
-- Intune quản lý cập nhật: máy AD-joined phải **hybrid Entra joined** để auto-enroll (Q151, Q208).
-- Chỉ cho phép VM extension đã duyệt: **Azure Policy** (Q225).
-- Thêm user vào nhóm Administrators cục bộ (personal pool): **GPO Preferences – Local Users and Groups** (Q76).
+**Chặn chạy ứng dụng ngoài danh sách cho phép**: dùng **AppLocker** hoặc **WDAC** (Q71). Với WDAC, chính sách soạn ở dạng XML phải chuyển sang **binary** bằng `ConvertFrom-CIPolicy`, rồi copy vào `C:\Windows\System32\CodeIntegrity\CiPolicies\Active` (Q87).
+
+**Cấu hình máy bằng Intune hay GPO:**
+- Cấu hình (ví dụ Edge) cho máy hybrid join đã enroll Intune: dùng **Intune configuration profile**, hoặc **GPO on-prem** (Q138, Q139). **Compliance policy** chỉ đánh giá máy có đạt chuẩn không, không cấu hình được gì (Q140).
+- GPO trong Entra DS không áp cho máy join AD on-prem (Q147).
+- Muốn Intune quản lý cập nhật cho máy join AD: máy phải là **hybrid Entra joined** để tự enroll (Q151, Q208).
+- Thêm người dùng vào nhóm Administrators cục bộ (personal pool): **GPO Preferences – Local Users and Groups** (Q76).
+
+**Ở tầng Azure:** chỉ cho phép cài các VM extension đã duyệt bằng **Azure Policy** (Q225).
 
 <!-- quiz -->
 ? Chặn người dùng chạy file .exe ngoài các app được phép. Dùng gì?
@@ -80,17 +97,17 @@
 = AppLocker/WDAC kiểm soát file nào được chạy. RDP Properties và compliance policy không làm được việc này (Q71).
 <!-- /quiz -->
 
-## 5. Defender và bảo vệ VM
+## 5. Bảo vệ máy bằng Defender và Trusted launch
 
 | Nhu cầu | Giải pháp |
 |---|---|
 | Antimalware cho VM | **Microsoft Antimalware extension** (Q65) |
-| Defender for Endpoint cho VDI | Script onboarding VDI **chạy lần khởi động đầu** (startup script/GPO), **không** chạy trước Sysprep (Q98, Q116) |
-| License | M365 E5 bao gồm MDE cho **client OS**. Windows Server cần **Defender for Servers** (Q307) |
+| Defender for Endpoint cho VDI | Script onboarding cho VDI **chạy ở lần khởi động đầu** (startup script/GPO), **không** chạy trước Sysprep (Q98, Q116) |
+| License Defender | Microsoft 365 E5 có Defender for Endpoint cho **Windows client**. Windows Server cần **Defender for Servers** (Q307) |
 | JIT VM access | **Defender for Servers Plan 2**, cần NSG. Yêu cầu từ trang Connect, Defender for Cloud, hoặc Configuration của VM (Q85, Q89) |
-| Trạng thái Defender AV | `Get-MpComputerStatus` (Q270) |
-| Secure Boot + vTPM | **Trusted launch** (Gen2) (Q220) |
-| Windows Security | Controlled folder access nằm ở **Virus & threat protection**. Reputation-based protection nằm ở **App & browser control** (Q119) |
+| Kiểm tra trạng thái Defender Antivirus | `Get-MpComputerStatus` (Q270) |
+| Secure Boot + vTPM | **Trusted launch** (VM Gen2) (Q220) |
+| Vị trí trong Windows Security | Controlled folder access nằm ở **Virus & threat protection**. Reputation-based protection nằm ở **App & browser control** (Q119) |
 
 <!-- quiz -->
 ? Cần Secure Boot và vTPM cho session host. Chọn gì?
@@ -100,9 +117,9 @@
 = Trusted launch bật Secure Boot và vTPM, và chỉ có trên VM Gen2 (Q220).
 <!-- /quiz -->
 
-## 6. Hiệu năng hiển thị
+## 6. Đo hiệu năng hiển thị
 
-Performance Monitor → **RemoteFX Graphics(*)\Frames Skipped/Second** (Insufficient Server/Network/Client Resources) cho biết thiếu tài nguyên ở đâu (Q38, Q233). Lấy session ID bằng `qwinsta` (Q193).
+Khi người dùng kêu phiên bị giật, cần biết thiếu tài nguyên ở **server, mạng hay client**. Performance Monitor có counter **RemoteFX Graphics(*)\Frames Skipped/Second**, với ba biến thể Insufficient Server Resources, Insufficient Network Resources và Insufficient Client Resources, chỉ ra đúng chỗ thiếu (Q38, Q233). Lấy session ID của người dùng trên host bằng `qwinsta` (Q193).
 
 <!-- quiz -->
 ? Phiên bị giật. Counter nào cho biết thiếu tài nguyên ở server, mạng hay client?
