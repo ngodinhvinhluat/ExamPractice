@@ -16,7 +16,8 @@
   };
   const KN = DATA.knowledge || [];
   const KN_BY = new Map(KN.map((t) => [t.id, t]));
-  const GL = DATA.glossary || [];
+  const GL0 = DATA.glossary || [];
+  let GL = GL0; // GL0 plus the user's own words (P.mine), see rebuildGL()
   const AUTO = new Set(["MCQ", "MULTI", "YESNO"]);
   const PASS = 70;
 
@@ -28,7 +29,7 @@
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage unavailable */ } };
   const drop = (k) => { try { localStorage.removeItem(k); } catch { /* ignore */ } };
 
-  let P = Object.assign({ stats: {}, bookmarks: [], exams: [], cards: {}, quiz: {}, vocab: [] }, load(KEY, {}));
+  let P = Object.assign({ stats: {}, bookmarks: [], exams: [], cards: {}, quiz: {}, vocab: [], mine: [] }, load(KEY, {}));
   let S = load(SKEY, null); // active session
   let prefs = Object.assign({ theme: "", study: null, exam: null }, load(PKEY, {}));
   const saveP = () => save(KEY, P);
@@ -174,7 +175,7 @@
     const h = location.hash.replace(/^#\/?/, "");
     const [view, arg] = h.split("/");
     $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.nav === (view || "home") || (view === "quiz" && S && a.dataset.nav === S.mode) || (view === "vocab" && a.dataset.nav === "study")));
-    hideVpop();
+    hideVpop(); hideSelBtn(); rebuildGL();
     window.scrollTo(0, 0);
     if (view !== "quiz") hideKn();
     if (view === "cards") return viewCards(arg);
@@ -256,10 +257,10 @@
     };
     $("#imp").onchange = async (e) => {
       const f = e.target.files[0]; if (!f) return;
-      try { const d = JSON.parse(await f.text()); if (!d || typeof d.stats !== "object") throw 0; P = Object.assign({ stats: {}, bookmarks: [], exams: [], cards: {}, quiz: {}, vocab: [] }, d); saveP(); toast("Đã nhập tiến độ"); route(); }
+      try { const d = JSON.parse(await f.text()); if (!d || typeof d.stats !== "object") throw 0; P = Object.assign({ stats: {}, bookmarks: [], exams: [], cards: {}, quiz: {}, vocab: [], mine: [] }, d); saveP(); toast("Đã nhập tiến độ"); route(); }
       catch { toast("File không hợp lệ"); }
     };
-    $("#reset").onclick = async () => { if (await confirmBox("Xóa toàn bộ tiến độ, câu đánh dấu và lịch sử thi? Không hoàn tác được.")) { P = { stats: {}, bookmarks: [], exams: [], cards: {}, quiz: {}, vocab: [] }; saveP(); route(); } };
+    $("#reset").onclick = async () => { if (await confirmBox("Xóa toàn bộ tiến độ, câu đánh dấu và lịch sử thi? Không hoàn tác được.")) { P = { stats: {}, bookmarks: [], exams: [], cards: {}, quiz: {}, vocab: [], mine: [] }; saveP(); route(); } };
   }
 
   function quick(kind) {
@@ -331,7 +332,7 @@
         ? "Bài thi có giờ. Đáp án và giải thích chỉ hiện sau khi nộp bài. Mọi loại câu (kể cả Hotspot và Kéo thả) đều được chấm tự động."
         : "Trả lời là biết đúng sai ngay, kèm giải thích và link tài liệu. Hotspot dùng ô chọn và nút Yes/No, Kéo thả kéo được thật."}</p>
       ${!exam && GL.length ? `<div class="card row vocab-cta"><div><b>📖 Từ vựng đề thi:</b> ${GL.length} từ và cụm từ tiếng Anh hay gặp trong đề, có nghĩa tiếng Việt và câu ví dụ${P.vocab.length ? ` · đã thuộc ${P.vocab.length}` : ""}.
-        <div class="small muted">Khi làm câu hỏi, từ khó được gạch chân chấm. Bấm vào từ để xem nghĩa ngay tại chỗ.</div></div>
+        <div class="small muted">Khi làm câu hỏi, từ khó được gạch chân chấm. Bấm vào từ để xem nghĩa ngay tại chỗ. Gặp từ chưa có thì bôi đen rồi bấm "Thêm vào từ điển".</div></div>
         <span class="spacer"></span><a class="btn primary" href="#/vocab">Mở từ điển</a></div>` : ""}
       <form class="card" id="cfg">
         <fieldset><legend>Domain</legend><div class="chips">
@@ -1537,7 +1538,36 @@
   function toggleKnown(t) { P.vocab = isKnown(t) ? P.vocab.filter((x) => x !== t) : [...P.vocab, t]; saveP(); }
   const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const GL_FORM = new Map();
-  GL.forEach((g, i) => g.forms.forEach((f) => GL_FORM.set(f, i)));
+  const MINE = "Từ của tôi";
+  const mineStat = new Map(); // term -> {n, ex, q}, computed once per term
+  function rebuildGL() {
+    const mine = (P.mine || []).filter((m) => m && m.t).map((m) => {
+      const f = m.t.trim().toLowerCase().replace(/\s+/g, " ");
+      const g = { t: m.t.trim(), vi: m.vi || "", note: m.note || "", cat: MINE, forms: /^[a-z]{3,}$/.test(f) && !f.endsWith("s") ? [f, f + "s"] : [f], mine: true };
+      if (!mineStat.has(f)) mineStat.set(f, glStat(g));
+      return Object.assign(g, mineStat.get(f));
+    });
+    GL = GL0.concat(mine);
+    GL_FORM.clear();
+    GL.forEach((g, i) => g.forms.forEach((f) => GL_FORM.set(f, i))); // the user's own words come last, so they win
+    GL_RX = null;
+  }
+  function glStat(g) {
+    const rx = glRx(g.forms); let n = 0, best = null;
+    for (const q of QS) {
+      rx.lastIndex = 0; if (!rx.test(qText(q))) continue;
+      n++;
+      for (const b of q.stem) {
+        if (typeof b !== "string") continue;
+        for (const sen of b.split(/\n|(?<=[.?!])\s+/)) {
+          rx.lastIndex = 0;
+          const w = sen.split(/\s+/).length;
+          if (w >= 5 && w <= 40 && !/https?:|\|/.test(sen) && rx.test(sen)) { const sc = Math.abs(w - 16); if (!best || sc < best[0]) best = [sc, sen.replace(/^[•*✑\- ]+/, "").trim(), q.id]; }
+        }
+      }
+    }
+    return best ? { n, ex: best[1], q: best[2] } : { n };
+  }
   const glRx = (forms) => new RegExp("(?<![\\w-])(" + forms.slice().sort((a, b) => b.length - a.length).map(reEsc).join("|") + ")(?![\\w-])", "gi");
   let GL_RX = null; // built lazily: underline regex over non-basic, not-yet-known terms
   const glRxReset = () => { GL_RX = null; };
@@ -1557,7 +1587,7 @@
           if (i == null || seen.has(i)) continue; // underline the first occurrence only, to keep the text readable
           seen.add(i); frag = frag || document.createDocumentFragment();
           frag.append(text.slice(last, m.index));
-          const sp = document.createElement("span"); sp.className = "vw"; sp.dataset.g = i; sp.tabIndex = 0; sp.textContent = m[0];
+          const sp = document.createElement("span"); sp.className = GL[i].mine ? "vw mine" : "vw"; sp.dataset.g = i; sp.tabIndex = 0; sp.textContent = m[0];
           frag.append(sp); last = m.index + m[0].length;
         }
         if (frag) { frag.append(text.slice(last)); node.replaceWith(frag); }
@@ -1574,13 +1604,20 @@
     vpopFor = el;
     p.innerHTML = `<div class="vp-term">${esc(g.t)}${g.t.toLowerCase() !== el.textContent.toLowerCase() ? ` <span class="muted small">(${esc(el.textContent)})</span>` : ""}</div>
       <div class="vp-vi">${esc(g.vi)}</div>${g.note ? `<div class="vp-note">${inl(g.note)}</div>` : ""}
-      <div class="vp-act"><a href="#/vocab/${encodeURIComponent(g.t)}">📖 Từ điển</a><span class="spacer"></span><button class="btn sm" data-vknown>✓ Đã thuộc, bỏ gạch chân</button></div>`;
+      <div class="vp-act"><a href="#/vocab/${encodeURIComponent(g.t)}">📖 Từ điển</a><span class="spacer"></span>${g.mine
+        ? `<button class="btn sm" data-vedit>✎ Sửa</button><button class="btn sm" data-vdel>Xóa</button>`
+        : `<button class="btn sm" data-vknown>✓ Đã thuộc, bỏ gạch chân</button>`}</div>${g.mine ? `<div class="vp-mine small">Từ của tôi</div>` : ""}`;
     p.hidden = false;
     const r = el.getBoundingClientRect(), w = Math.min(340, innerWidth - 16);
     p.style.width = w + "px";
     p.style.left = Math.max(scrollX + 8, Math.min(r.left + scrollX, scrollX + innerWidth - w - 8)) + "px";
     const below = r.bottom + 8 + p.offsetHeight < innerHeight || r.top < p.offsetHeight + 8;
     p.style.top = (below ? r.bottom + scrollY + 6 : r.top + scrollY - p.offsetHeight - 6) + "px";
+    if (g.mine) {
+      $("[data-vedit]", p).onclick = () => { hideVpop(); openAdd(g.t); };
+      $("[data-vdel]", p).onclick = () => { hideVpop(); delMine(g.t); };
+      return;
+    }
     $("[data-vknown]", p).onclick = () => {
       toggleKnown(g.t); glRxReset(); hideVpop();
       $$(`.vw[data-g="${GL.indexOf(g)}"]`).forEach((s) => s.replaceWith(document.createTextNode(s.textContent)));
@@ -1589,6 +1626,9 @@
   }
   // capture phase: a tap on an underlined word inside an answer button shows the meaning instead of choosing the answer
   document.addEventListener("click", (e) => {
+    // finishing a text selection inside an answer button must not choose that answer
+    const sel = getSelection();
+    if (sel && !sel.isCollapsed && e.target.closest(".opt") && e.target.closest(".opt").contains(sel.anchorNode)) { e.stopPropagation(); return; }
     const w = e.target.closest(".vw");
     if (w) { e.preventDefault(); e.stopPropagation(); showVpop(w); return; }
     if (!e.target.closest("#vpop")) hideVpop();
@@ -1599,17 +1639,107 @@
   }, true);
   window.addEventListener("resize", hideVpop);
 
+  /* the user's own words: select text in a question -> "Thêm vào từ điển" */
+  let selH = null;
+  function selBtn() {
+    let b = $("#selAdd");
+    if (!b) {
+      b = document.createElement("button"); b.id = "selAdd"; b.className = "btn primary sm sel-add"; b.hidden = true; b.textContent = "＋ Thêm vào từ điển";
+      b.addEventListener("mousedown", (e) => e.preventDefault()); // keep the selection
+      b.onclick = () => { const t = b.dataset.t; hideSelBtn(); getSelection().removeAllRanges(); openAdd(t); };
+      document.body.append(b);
+    }
+    return b;
+  }
+  function hideSelBtn() { const b = $("#selAdd"); if (b) b.hidden = true; }
+  function selCheck() {
+    const sel = getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount) return hideSelBtn();
+    const r = sel.getRangeAt(0), a = r.commonAncestorContainer, el = a.nodeType === 1 ? a : a.parentElement;
+    const txt = sel.toString().replace(/\s+/g, " ").trim().replace(/^[^\w]+|[^\w)]+$/g, "");
+    if (!el || !el.closest("#qcard") || el.closest("textarea, input, .dd-pool, .dd-area .dd-slot") || txt.length < 2 || txt.length > 80 || !/[a-z]/i.test(txt) || txt.split(" ").length > 8) return hideSelBtn();
+    const rc = r.getBoundingClientRect(), b = selBtn();
+    b.dataset.t = txt; b.hidden = false;
+    b.style.left = Math.max(scrollX + 8, Math.min(rc.left + scrollX, scrollX + innerWidth - b.offsetWidth - 8)) + "px";
+    b.style.top = rc.bottom + scrollY + 8 + "px";
+  }
+  document.addEventListener("selectionchange", () => { clearTimeout(selH); selH = setTimeout(selCheck, 300); });
+
+  function addDlg() {
+    let d = $("#vaddDlg");
+    if (d) return d;
+    d = document.createElement("dialog"); d.id = "vaddDlg"; d.className = "dlg small";
+    d.innerHTML = `<form id="vaddForm">
+      <div class="dlg-head"><h3 id="vaddTitle">Thêm vào từ điển</h3><button class="icon-btn" type="button" data-close aria-label="Đóng">✕</button></div>
+      <div class="dlg-body vadd">
+        <label>Từ hoặc cụm từ tiếng Anh<input name="t" required maxlength="80" autocomplete="off"></label>
+        <label>Nghĩa tiếng Việt<input name="vi" required maxlength="200" autocomplete="off" placeholder="vd: đảm bảo"></label>
+        <div id="vaddHint" class="small"></div>
+        <label><span>Ghi chú <span class="muted">(không bắt buộc)</span></span><input name="note" maxlength="300" autocomplete="off" placeholder="vd: hay đi với ..."></label>
+      </div>
+      <div class="dlg-foot"><button type="button" class="btn ghost" data-close>Hủy</button><button class="btn primary" type="submit">Lưu</button></div></form>`;
+    document.body.append(d);
+    const f = $("#vaddForm", d);
+    f.t.oninput = () => addHint(f);
+    f.onsubmit = (e) => { e.preventDefault(); saveMine(f.t.value, f.vi.value, f.note.value, d.dataset.edit); d.close(); };
+    return d;
+  }
+  function addHint(f) {
+    const t = f.t.value.replace(/\s+/g, " ").trim(), lo = t.toLowerCase(), h = $("#vaddHint");
+    const same = GL_FORM.has(lo) ? GL[GL_FORM.get(lo)] : null;
+    const parts = []; const seen = new Set();
+    if (lo) { const rx = glRx(GL0.flatMap((g) => g.forms)); for (const m of lo.matchAll(rx)) { const i = GL_FORM.get(m[0]); const g = GL[i]; if (g && !seen.has(g.t) && g !== same) { seen.add(g.t); parts.push(`<b>${esc(g.t)}</b> = ${esc(g.vi)}`); } } }
+    h.innerHTML = (same && !same.mine && f.closest("dialog").dataset.edit === "" ? `<div class="vadd-same">Từ này đã có trong từ điển: <b>${esc(same.t)}</b> = ${esc(same.vi)}. Lưu lại thì nó được gạch chân như từ của bạn, với nghĩa bạn ghi.</div>` : "")
+      + (parts.length ? `<div class="muted">Gợi ý từ trong từ điển: ${parts.join(" · ")}</div>` : "")
+      + (t ? `<div><a href="https://translate.google.com/?sl=en&tl=vi&op=translate&text=${encodeURIComponent(t)}" target="_blank" rel="noopener">Tra Google Dịch ↗</a></div>` : "");
+  }
+  function openAdd(term) {
+    const d = addDlg(), f = $("#vaddForm", d);
+    const lo = String(term || "").toLowerCase();
+    const mine = (P.mine || []).find((m) => m.t.toLowerCase() === lo);
+    const base = !mine && GL_FORM.has(lo) ? GL[GL_FORM.get(lo)] : null;
+    d.dataset.edit = mine ? mine.t : "";
+    $("#vaddTitle", d).textContent = mine ? "Sửa từ của tôi" : "Thêm vào từ điển";
+    f.t.value = mine ? mine.t : term || "";
+    f.vi.value = mine ? mine.vi : base ? base.vi : "";
+    f.note.value = mine ? mine.note || "" : base?.note || "";
+    addHint(f);
+    d.showModal();
+    (f.t.value ? f.vi : f.t).focus();
+  }
+  function saveMine(t, vi, note, edit) {
+    t = t.replace(/\s+/g, " ").trim(); vi = vi.trim(); note = note.trim();
+    if (!t || !vi) return;
+    P.mine = (P.mine || []).filter((m) => m.t.toLowerCase() !== t.toLowerCase() && (!edit || m.t !== edit));
+    P.mine.push({ t, vi, note, at: Date.now() });
+    if (isKnown(t)) P.vocab = P.vocab.filter((x) => x !== t);
+    mineStat.delete(t.toLowerCase());
+    saveP(); rebuildGL(); refreshVocabViews();
+    toast(edit ? `Đã sửa: ${t}` : `Đã thêm vào từ điển: ${t}`);
+  }
+  async function delMine(t) {
+    if (!(await confirmBox(`Xóa "${t}" khỏi từ của tôi?`))) return;
+    P.mine = (P.mine || []).filter((m) => m.t !== t);
+    saveP(); rebuildGL(); refreshVocabViews(); toast(`Đã xóa: ${t}`);
+  }
+  function refreshVocabViews() {
+    const h = location.hash;
+    if (h.startsWith("#/quiz") && S) { const y = scrollY; viewQuiz(); scrollTo(0, y); }
+    else if (h.startsWith("#/vocab")) viewVocab("");
+  }
+
   const qText = (q) => [...q.stem.filter((x) => typeof x === "string"), ...q.options.map((o) => o.text),
     ...(q.ix ? (q.ix.items || []).flatMap((it) => [it.label || "", ...(it.options || [])]) : []), ...(q.ix ? [...(q.ix.options || []), ...(q.ix.pool || [])] : [])].join("\n");
   const glQids = (g) => { const rx = glRx(g.forms); return QS.filter((q) => { rx.lastIndex = 0; return rx.test(qText(q)); }).map((q) => q.id); };
   function viewVocab(focus) {
     const st = viewVocab.st = viewVocab.st || { kw: "", cat: "", show: "", sort: "n", hide: false };
     if (focus) { st.kw = focus; st.cat = ""; st.show = ""; }
-    const cats = [...new Set(GL.map((g) => g.cat))];
+    const cats = [...new Set(GL.map((g) => g.cat))].sort((a, b) => (b === MINE) - (a === MINE));
+    const nMine = GL.length - GL0.length;
     app.innerHTML = `
       <p class="crumb small"><a href="#/study">Học</a> › Từ vựng đề thi</p>
-      <h1>Từ vựng đề thi AZ-140</h1>
-      <p class="muted">${GL.length} từ và cụm từ tiếng Anh lấy từ ${QS.length} câu hỏi, kèm nghĩa tiếng Việt và một câu ví dụ trong đề. Khi làm bài, các từ này được gạch chân chấm trong câu hỏi, bấm vào để xem nghĩa. Từ đã đánh dấu thuộc sẽ không gạch chân nữa.</p>
+      <div class="row"><h1 style="margin:0">Từ vựng đề thi AZ-140</h1><span class="spacer"></span><button class="btn primary" id="vadd">＋ Thêm từ của tôi</button></div>
+      <p class="muted">${GL0.length} từ và cụm từ tiếng Anh lấy từ ${QS.length} câu hỏi${nMine ? `, cộng ${nMine} từ bạn tự thêm` : ""}, kèm nghĩa tiếng Việt và một câu ví dụ trong đề. Khi làm bài, các từ này được gạch chân chấm trong câu hỏi, bấm vào để xem nghĩa. Từ đã đánh dấu thuộc sẽ không gạch chân nữa. Gặp từ chưa có: bôi đen từ đó trong câu hỏi rồi bấm "Thêm vào từ điển", hoặc bấm "Thêm từ của tôi" ở đây.</p>
       <div class="card vocab-ctl">
         <div class="row"><input type="search" id="vkw" placeholder="Tìm từ tiếng Anh hoặc nghĩa tiếng Việt" value="${esc(st.kw)}">
           <select id="vshow">${[["", "Tất cả"], ["new", "Chưa thuộc"], ["known", "Đã thuộc"]].map(([k, v]) => `<option value="${k}" ${st.show === k ? "selected" : ""}>${v}</option>`).join("")}</select>
@@ -1631,7 +1761,7 @@
       $("#vinfo").textContent = `${L.length} mục`;
       $("#vlist").innerHTML = L.map(({ g, i }) => `<div class="vrow${isKnown(g.t) ? " known" : ""}${st.hide ? " hide" : ""}">
           <div class="vr-main">
-            <div class="vr-term"><b>${esc(g.t)}</b>${g.alt ? ` <span class="muted small">· ${g.alt.map(esc).join(" · ")}</span>` : ""}</div>
+            <div class="vr-term"><b>${esc(g.t)}</b>${g.mine ? ' <span class="badge mine">Từ của tôi</span>' : ""}${g.alt ? ` <span class="muted small">· ${g.alt.map(esc).join(" · ")}</span>` : ""}</div>
             <div class="vr-vi" ${st.hide ? 'title="Bấm để hiện nghĩa"' : ""}>${esc(g.vi)}</div>
             ${g.note ? `<div class="vr-note small">${inl(g.note)}</div>` : ""}
             ${g.ex ? `<div class="vr-ex small">“${exHtml(g)}” <a href="#" data-q="${g.q}">Q${g.q}</a></div>` : ""}
@@ -1639,6 +1769,7 @@
           <div class="vr-side">
             <button class="btn sm ghost" data-qs="${i}" title="Học các câu có từ này">${g.n} câu</button>
             <label class="chip sm"><input type="checkbox" data-known="${i}" ${isKnown(g.t) ? "checked" : ""}>Đã thuộc</label>
+            ${g.mine ? `<div class="row"><button class="btn sm ghost" data-edit="${i}">✎ Sửa</button><button class="btn sm ghost" data-del="${i}">Xóa</button></div>` : ""}
           </div></div>`).join("") || `<div class="card empty">Không tìm thấy từ nào. Thử từ khác, hoặc chọn "Mọi nhóm".</div>`;
     };
     list();
@@ -1647,9 +1778,12 @@
     $("#vsort").onchange = (e) => { st.sort = e.target.value; list(); };
     $("#vhide").onchange = (e) => { st.hide = e.target.checked; list(); };
     $$("input[name=vcat]").forEach((r) => (r.onchange = () => { st.cat = r.value; list(); }));
+    $("#vadd").onclick = () => openAdd("");
     $("#vlist").onclick = (e) => {
       const t = e.target;
       if (t.matches("[data-known]")) { toggleKnown(GL[+t.dataset.known].t); glRxReset(); t.closest(".vrow").classList.toggle("known", t.checked); $("#vknownN").textContent = P.vocab.length; return; }
+      if (t.closest("[data-edit]")) return openAdd(GL[+t.closest("[data-edit]").dataset.edit].t);
+      if (t.closest("[data-del]")) return delMine(GL[+t.closest("[data-del]").dataset.del].t);
       if (t.closest(".vrow.hide .vr-vi")) { t.closest(".vr-vi").classList.toggle("show"); return; }
       const q = t.closest("[data-q]");
       if (q) { e.preventDefault(); return studyFrom([+q.dataset.q], 0, "Từ vựng"); }
