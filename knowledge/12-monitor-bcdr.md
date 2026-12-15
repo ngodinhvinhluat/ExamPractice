@@ -117,3 +117,72 @@ Khi công ty đang dùng Remote Desktop Services (RDS) và muốn chuyển sang 
 ## 5. Chuyển User Profile Disk sang FSLogix
 
 Hệ thống RDS cũ thường lưu profile bằng User Profile Disk (UPD). Để chuyển sang FSLogix, dùng script migration của FSLogix. Script cần các module PowerShell **Hyper-V, ActiveDirectory và Pester** (Q339).
+
+## Luyện tập từ đề
+
+Các câu dưới đây được rút gọn từ câu thật trong đề, giữ nguyên tình huống và các lựa chọn chính. Mỗi câu ghi số câu gốc: làm xong, bấm vào số đó để mở câu đầy đủ khi cần xem lại bảng hay hình.
+
+<!-- quiz: de -->
+? Có WVDVM-0 (Azure VM), share1 (Azure Files), Image1 (Compute Gallery), Image2 (VHD trong Blob). Dùng Azure Backup (Recovery Services vault) cho được những gì?
+@ 194
++ WVDVM-0 và share1
+- Cả bốn
+- WVDVM-0, share1 và Image2
+= Recovery Services vault backup **Azure VM** và **Azure Files**. Image trong gallery không phải đối tượng backup.
+? Host pool ở US East cần failover sang US West bằng Azure Site Recovery. Làm gì trước?
+@ 198
++ Tạo Recovery Services vault
+- Tạo snapshot các session host
+- Đổi storage sang GRS
+- Tạo host pool mới ở US West
+= ASR cần **Recovery Services vault** (ở region đích) trước khi bật replication.
+? DR: người dùng chọn một icon, admin failover thủ công, thời gian failover ngắn nhất. Làm gì?
+@ 203
++ Tạo thêm host pool ở West US (active-passive)
+- Dùng Azure Site Recovery cho session host
+- Thêm host ở West US vào chính host pool East US
+= Pool dự phòng ở region khác cho failover nhanh nhất. Một host pool không được trải nhiều region.
+? Azure Advisor báo "No validation environment enabled". Bật lên để kiểm tra được gì?
+@ 205
++ Cập nhật dịch vụ AVD trước khi tới các pool production
+- Cấu hình bảo mật của session host
+- Dung lượng storage của profile
+- Khả năng failover sang region khác
+= Validation pool nhận bản cập nhật dịch vụ sớm để phát hiện lỗi trước.
+? HostPool1 phải vẫn kết nối được nếu một datacenter ở East US hỏng, chi phí thấp nhất. Storage profile nên dùng redundancy nào?
+@ 211
+- LRS
++ ZRS
+- GRS
+- GZRS
+= Chịu lỗi một zone trong cùng region → **ZRS**; session host trải trên availability zones. GRS/GZRS đắt hơn mức cần.
+? Backup FSLogix profile (Azure Files, West US) và data disk (West US). Recovery1, Backup1 ở West US; Recovery2, Backup2 ở East US. Chọn gì?
+@ 222
++ Profile → Recovery1, data disk → Backup1
+- Profile → Backup1, data disk → Recovery1
+- Profile → Recovery2, data disk → Backup2
+= Azure Files dùng **Recovery Services vault**, disk dùng **Backup vault**, và vault phải **cùng region**.
+? Vault4 là Backup vault. Có backup được VM P3-0 vào Vault4 không?
+@ 229
+- Có
++ Không
+= Azure VM chỉ backup vào **Recovery Services vault**. Backup vault dành cho disk, blob, PostgreSQL…
+? Bật AVD Insights cho deployment. Cần gì?
+@ 242
++ Log Analytics workspace và Azure Monitor Agent trên session host
+- Application Insights và Log Analytics agent (MMA)
+- Recovery Services vault và Network Watcher
+= Insights dùng Log Analytics + **Azure Monitor Agent** (kèm data collection rule). MMA đã ngừng hỗ trợ.
+? Đếm số lần user1 kết nối mỗi ngày trong bảng WVDConnections. Dùng hàm nào?
+@ 244
+- count()
++ dcount(CorrelationId)
+- sum(SessionHostName)
+= Mỗi kết nối có nhiều dòng trạng thái cùng `CorrelationId`; `dcount` đếm số kết nối khác nhau.
+? Backup share1 (Azure Files chứa FSLogix) bằng Azure Backup. Tạo gì trước?
+@ 258
+- Backup vault
+- Storage account mới
++ Recovery Services vault
+= Azure Files backup dùng **Recovery Services vault**.
+<!-- /quiz -->

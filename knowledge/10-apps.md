@@ -118,3 +118,64 @@ Người dùng cần một client để kết nối. Mỗi loại client có gi�
 - SRV `_rdp`
 = Bản ghi TXT chứa URL feed discovery (Q1).
 <!-- /quiz -->
+
+## Luyện tập từ đề
+
+Các câu dưới đây được rút gọn từ câu thật trong đề, giữ nguyên tình huống và các lựa chọn chính. Mỗi câu ghi số câu gốc: làm xong, bấm vào số đó để mở câu đầy đủ khi cần xem lại bảng hay hình.
+
+<!-- quiz: de -->
+? Device1 Windows 10 Home, Device2 Windows 8.1 Pro, Device3 Windows 10 IoT Enterprise. Thiết bị nào dùng được Remote Desktop client?
+@ 3
+- Chỉ Device3
++ Device1 và Device3
+- Cả ba
+= Client hỗ trợ Windows 10/11 (mọi edition, kể cả Home) và Windows 10 IoT Enterprise. Windows 8.1 đã hết hỗ trợ.
+? Người dùng ngoài dùng Windows 10 Pro/Enterprise, không được cài ứng dụng. Kết nối AVD bằng gì?
+@ 128
++ Microsoft Edge (web client)
+- Remote Desktop Connection (mstsc)
+- RemoteApp and Desktop Connection
+- Remote Desktop Manager
+= Không cài được app → **web client** trong trình duyệt. mstsc và RADC không hỗ trợ AVD (ARM).
+? User1 macOS + Firefox, User2 Internet Explorer, User3 iOS + Safari. Ai dùng được web client?
+@ 148
++ Chỉ User1
+- User1 và User3
+- Cả ba
+= Web client hỗ trợ trình duyệt hiện đại trên máy tính; không hỗ trợ IE và trình duyệt trên điện thoại.
+? Triển khai rule set FSLogix Application Masking cho 20 host, ít công nhất. Copy rule vào đâu?
+@ 125
++ C:\Program Files\FSLogix\Apps\Rules trên mỗi session host
+- Máy Windows 10 của người dùng
+- Thư mục trong profile container
+= Masking áp dụng trên máy chạy ứng dụng, tức **session host**. FSLogix áp dụng ngay.
+? Hỗ trợ gọi/họp Teams (classic) trên AVD. Ba việc trên session host là gì?
+@ 143
++ Registry IsWVDEnvironment = 1, cài WebRTC Redirector Service, cài Teams desktop app
+- Cài Teams trên máy người dùng, bật RDP Shortpath, bật QoS
+- Cài WebRTC trên máy người dùng, cài Teams per-user, tắt UDP
+= Cả ba thành phần nằm trên **session host**; máy người dùng chỉ cần Remote Desktop client mới.
+? Host Microsoft Entra joined. User1 cloud-only, User2 hybrid, User3 guest. Ai dùng được FSLogix application rule sets?
+@ 174
+- User1 và User2
++ Chỉ User2
+- Cả ba
+= Rule set gán theo SID của AD, chỉ người dùng **hybrid** có SID AD.
+? Image app attach App1.vhdx có thể copy vào đâu? (share1 Azure Files, share2 trên VM Windows Server, container1 Blob)
+@ 179
++ share1 hoặc share2
+- Chỉ container1
+- Cả ba
+= Image app attach phải nằm trên **SMB file share**. Blob container không mount được.
+? Device1 (Windows 11) mở Host1 bằng Remote Desktop Connection (mstsc). Watermark có hiển thị không?
+@ 112
+- Có
++ Không
+= Watermark cần client AVD có hỗ trợ (Windows App, web client, macOS, iOS, Android). mstsc không hỗ trợ.
+? OneDrive phải chạy khi người dùng mở RemoteApp. Cài OneDrive ở đâu?
+@ 186
++ Chỉ trên session host
+- Chỉ trên máy người dùng
+- Cả session host và máy người dùng
+= RemoteApp chạy trong phiên trên session host, nên OneDrive (per-machine) và registry khởi động chỉ cần ở đó.
+<!-- /quiz -->

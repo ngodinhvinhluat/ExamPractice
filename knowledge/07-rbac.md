@@ -80,3 +80,52 @@ Ví dụ: "admin quản lý app group và tự gán người dùng vào app grou
 - Có, nếu storage account join domain
 = Quyền dữ liệu SMB là role riêng (Q49).
 <!-- /quiz -->
+
+## Luyện tập từ đề
+
+Các câu dưới đây được rút gọn từ câu thật trong đề, giữ nguyên tình huống và các lựa chọn chính. Mỗi câu ghi số câu gốc: làm xong, bấm vào số đó để mở câu đầy đủ khi cần xem lại bảng hay hình.
+
+<!-- quiz: de -->
+? User2 có role Owner trên storage2 và muốn mount share4 bằng tài khoản Windows (Kerberos AD). Được không?
+@ 49
+- Được, Owner có mọi quyền
++ Không, cần role Storage File Data SMB Share Contributor (hoặc Reader)
+- Được nếu share bật identity-based access
+= Owner là role **control plane**. Dữ liệu SMB cần role data-plane *Storage File Data SMB Share …*.
+? Group1 có User Session Operator trên Pool1 và Virtual Machine User Login trên VM, nhưng không được gán app group. User1 (thuộc Group1) kết nối được không?
+@ 51
++ Không
+- Có, nhờ Virtual Machine User Login
+- Có, nhờ User Session Operator
+= Kết nối cần **Desktop Virtualization User** trên **app group**. Hai role kia chỉ quản trị phiên và đăng nhập VM Entra joined.
+? User1 cần tạo RemoteApp app group (least privilege). Role nào?
+@ 58
+- Desktop Virtualization Contributor
++ Desktop Virtualization Application Group Contributor
+- Desktop Virtualization User
+- Owner
+= Application Group Contributor chỉ quản lý app group. Contributor bao toàn bộ AVD, quá rộng.
+? Admin1 đã có Virtual Machine Contributor. Cần thêm session host vào Pool1 (least privilege). Hai việc nào?
+@ 74
++ Gán Desktop Virtualization Session Host Operator trên Pool1 và tạo registration token
+- Gán Host Pool Contributor và Owner
+- Thêm Admin1 vào AAD DC Administrators
+= VM mới cần **registration token** khi cài agent; Session Host Operator đủ để quản lý session host.
+? Chỉ thành viên nhóm AVDusers được mở phiên vào host pool. Làm gì?
+@ 129
+- Gán role cho AVDusers trên host pool
+- Thêm AVDusers vào Remote Desktop Users trên mỗi host
++ Gán AVDusers vào application group
+= Quyền mở phiên đến từ việc gán vào **app group**.
+? Admin1 (Desktop Virtualization Contributor trên Sub1) cần gán Scaling1 cho Pool1. Giải pháp "gán User Access Administrator cho Admin1" có đạt không?
+@ 295
+- Có
++ Không
+= User Access Administrator chỉ quản lý role assignment, không ghi lên host pool/scaling plan. Gán Owner cho Admin1 thì đạt (Q294); gán Owner cho service principal thì không (Q293).
+? User1 chỉ thấy thông tin giới hạn trong Security Center, cần quản lý bảo mật cả tenant (least privilege). Gán gì?
+@ 77
++ Role Entra Security Administrator ở cấp tenant
+- Role Azure Owner trên từng subscription
+- Role Global Administrator
+= Tầm nhìn cả tenant cần role **Entra** Security Administrator. Global Admin quá rộng.
+<!-- /quiz -->

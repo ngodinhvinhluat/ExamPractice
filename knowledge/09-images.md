@@ -132,3 +132,78 @@ Nguyên tắc: cài sẵn những thứ **giống nhau trên mọi máy và khô
 - Không cần chạy
 = Chạy trước Sysprep sẽ làm mọi VM trùng định danh trong Defender (Q98, Q116).
 <!-- /quiz -->
+
+## Luyện tập từ đề
+
+Các câu dưới đây được rút gọn từ câu thật trong đề, giữ nguyên tình huống và các lựa chọn chính. Mỗi câu ghi số câu gốc: làm xong, bấm vào số đó để mở câu đầy đủ khi cần xem lại bảng hay hình.
+
+<!-- quiz: de -->
+? VM1 đã generalize và tắt. Muốn tạo thêm VM từ image của VM1 trên portal. Việc đầu tiên?
+@ 18
++ Tạo Azure Compute Gallery
+- Tạo image version
+- Tạo image definition
+- Tạo snapshot đĩa OS
+= Thứ tự phân cấp: gallery → image definition → image version.
+? SharedGallery1 ở West Europe, image definition Image1 ở East US. VM nguồn ở West Europe (VM1), East US (VM2), West US (VM3). Tạo image version của Image1 từ VM nào được?
+@ 33
+- VM1, vì cùng region với gallery
++ VM2
+- Cả ba VM
+= Nguồn phải **cùng region với image definition/version**. Gallery chỉ là chỗ chứa; replicate sang region khác làm sau.
+? Personal host pool ở West US. Image1: West US, Generalized; Image2: West US, Specialized; Image3: West Europe, Generalized. Dùng được image nào?
+@ 59
++ Chỉ Image1
+- Image1 và Image2
+- Image1 và Image3
+= Session host cần image **generalized** có replica **cùng region** với host pool.
+? GPO Policy1 chỉ có User settings, được link vào OU chứa session host (user ở OU khác). Settings không áp dụng. Cấu hình gì?
+@ 127
++ Group Policy loopback processing
+- Link Policy1 vào OU CorpUsers bằng WMI filter
+- Block inheritance trên WVDHostsOU
+= Loopback (Merge/Replace) cho phép user settings của GPO gắn vào OU máy áp dụng cho người đăng nhập máy đó.
+? Pool2 mới ở South India phải dùng Image1 (SIG1, East US), và thay đổi của Image1 phải có ở cả hai region. Làm gì?
+@ 224
++ Thêm South India vào target region replication của image version
+- Tạo gallery mới ở South India
+- Copy VHD sang storage ở South India
+= Một gallery replicate image version sang nhiều region; version mới cũng replicate theo.
+? Hybrid-joined host cần roaming user profiles và Folder Redirection, ít công nhất. Folder Redirection nằm ở đâu?
+@ 249
+- Computer Configuration
++ User Configuration
+- RDP Properties của host pool
+= Folder Redirection chỉ có trong **User Configuration**. Roaming profile path đặt được bằng Computer Configuration cho mọi user trên máy.
+? Tạo golden image bằng Azure VM Image Builder trên portal. Dịch vụ và identity nào?
+@ 257
++ Image templates với user-assigned managed identity
+- Azure Automation với service principal
+- Image templates với một user account
+= Image Builder (`imageTemplates`) cần **user-assigned managed identity** có quyền trên gallery/resource group.
+? Chuẩn bị VM1 để capture vào gallery, ít công nhất. Lệnh sysprep nào?
+@ 280
++ sysprep /generalize /oobe /shutdown /mode:vm
+- sysprep /audit /reboot
+- sysprep /oobe /quit
+= `/generalize` xóa thông tin riêng, `/mode:vm` dành cho VM, `/shutdown` để sẵn sàng capture. `/audit` không generalize.
+? VM1 là Trusted launch (Gen2). Image definition nào nhận được image version của VM1?
+@ 280
+- Definition Gen1
+- Definition Gen2 security type Standard
++ Definition Gen2 security type TrustedLaunch
+= Image version từ VM Trusted launch phải thuộc definition có security type **TrustedLaunch**.
+? Dùng custom image template để tạo session host cho Pool1. Tạo gì trước?
+@ 301
++ User-assigned managed identity
+- Automation account
+- FSLogix profile
+- Azure Monitor workbook
+= Custom image template chạy trên Image Builder, cần managed identity (có custom role) tạo trước.
+? Image Hyper-V Gen2 `ImageC.vhdx` (dynamic) đã generalize. Chuẩn bị đĩa thế nào và lưu ở đâu?
+@ 317
++ Convert sang VHD fixed-size, lưu trong Azure Blob Storage
+- Giữ VHDX dynamic, lưu trong Azure Files
+- Convert sang VHDX fixed, lưu trong Azure Files
+= Azure chỉ nhận **VHD fixed-size** (page blob hoặc managed disk). Gen2 vẫn được.
+<!-- /quiz -->

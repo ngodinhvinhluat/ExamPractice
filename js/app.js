@@ -1476,13 +1476,13 @@
     if (!t) {
       app.innerHTML = `
         <h1>Kiến thức theo chủ đề</h1>
-        <p class="muted">Ghi chú ngắn bằng tiếng Việt: bảng so sánh, ví dụ tính toán và mẹo thi. Mỗi chủ đề đi theo vòng <b>Đọc → Thử tay ở lab → Kiểm tra nhanh → Làm câu đề</b>, kèm thẻ nhớ để ôn lại theo lịch.</p>
+        <p class="muted">Ghi chú ngắn bằng tiếng Việt: bảng so sánh, ví dụ tính toán và mẹo thi. Mỗi chủ đề đi theo vòng <b>Đọc → Thử tay ở lab → Kiểm tra nhanh → Luyện tập từ đề → Làm câu đề</b>, kèm thẻ nhớ để ôn lại theo lịch.</p>
         ${CARDS.length ? `<div class="card row"><div><b>Thẻ nhớ:</b> ${cardStats(CARDS).due} thẻ đến hạn, ${cardStats(CARDS).fresh} thẻ chưa học</div><span class="spacer"></span><a class="btn primary" href="#/cards">Ôn thẻ nhớ</a></div>` : ""}
         <div class="kn-grid">${KN.map((t, i) => { const s = topicStat(t); return `<a class="card kn-card" href="#/learn/${t.id}">
           <span class="kn-no">${String(i + 1).padStart(2, "0")}</span><strong>${esc(t.title)}</strong>
           <span class="small muted">${t.toc.length} mục · ${t.qids.length} câu liên quan</span>
           <span class="kn-bar"><i style="width:${pct(s.ok, t.qids.length)}%"></i></span>
-          <span class="small muted">Đã làm ${s.seen}/${t.qids.length}${s.wrong ? ` · ${s.wrong} sai` : ""}${t.nquiz ? ` · kiểm tra nhanh ${quizStat(t).ok}/${t.nquiz}` : ""}</span></a>`; }).join("")}</div>`;
+          <span class="small muted">Đã làm ${s.seen}/${t.qids.length}${s.wrong ? ` · ${s.wrong} sai` : ""}${t.nquiz ? ` · luyện tập ${quizStat(t).ok}/${t.nquiz}` : ""}</span></a>`; }).join("")}</div>`;
       return;
     }
     const i = KN.indexOf(t), s = topicStat(t);
@@ -1507,7 +1507,7 @@
           </div>
           ${t.nquiz || cardsOf(t.id).length ? `<div class="card">
             <div class="label">Tự kiểm tra</div>
-            ${t.nquiz ? `<p class="small muted">Kiểm tra nhanh trong bài: ${quizStat(t).done}/${t.nquiz} câu đã làm, đúng ${quizStat(t).ok}</p>` : ""}
+            ${t.nquiz ? `<p class="small muted">Câu luyện tập trong bài (kiểm tra nhanh + từ đề): ${quizStat(t).done}/${t.nquiz} câu đã làm, đúng ${quizStat(t).ok}</p>` : ""}
             ${cardsOf(t.id).length ? `<a class="btn block" href="#/cards/${t.id}">Thẻ nhớ: ${cardsOf(t.id).length} thẻ${cardStats(cardsOf(t.id)).due ? ` · ${cardStats(cardsOf(t.id)).due} đến hạn` : ""}</a>` : ""}
           </div>` : ""}
         </aside>

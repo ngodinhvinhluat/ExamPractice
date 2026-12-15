@@ -185,3 +185,74 @@ Session host không có public IP và không mở cổng RDP, vậy admin vào m
 - Public IP cho session host
 = Native client (mstsc, `az network bastion rdp`) cần Standard SKU (Q82, Q169).
 <!-- /quiz -->
+
+## Luyện tập từ đề
+
+Các câu dưới đây được rút gọn từ câu thật trong đề, giữ nguyên tình huống và các lựa chọn chính. Mỗi câu ghi số câu gốc: làm xong, bấm vào số đó để mở câu đầy đủ khi cần xem lại bảng hay hình.
+
+<!-- quiz: de -->
+? Văn phòng 40 người: 20 Light (1,5 Mbps), 10 Medium (3 Mbps), 10 Heavy (5 Mbps). Một nửa làm ở nhà, không dùng VPN. Băng thông văn phòng → Azure cần khoảng bao nhiêu?
+@ 13
++ 55 Mbps
+- 110 Mbps
+- 30 Mbps
+- 220 Mbps
+= Người ở nhà đi thẳng Internet, không tốn băng thông văn phòng. Chỉ tính một nửa: 15 + 15 + 25 = 55 Mbps.
+? Chặn người dùng ra Internet từ phiên AVD nhưng host vẫn tới được dịch vụ Microsoft. Giải pháp "rule trong NSG của subnet session host" có đạt không?
+@ 35
++ Có
+- Không
+= Cho phép các service tag cần cho AVD (WindowsVirtualDesktop, AzureCloud…) rồi **Deny** tag Internet với priority thấp hơn.
+? VNet1 10.10.0.0/16, Subnet1 cũng 10.10.0.0/16 chứa 10 host. Muốn thêm VPN gateway. Làm gì trước?
+@ 52
+- Tạo GatewaySubnet ngay trong VNet1
++ Thêm một dải mới vào address space của VNet1
+- Thu nhỏ Subnet1
+- Tạo local network gateway
+= Subnet1 chiếm hết address space nên không còn chỗ cho **GatewaySubnet**. Phải mở rộng address space trước.
+? Dùng mstsc.exe trên Device1 để vào Host1 (không có public IP) qua Bastion1. Bước đầu tiên?
+@ 82
++ Nâng Bastion1 lên Standard SKU
+- Gán public IP cho Host1
+- Mở cổng 3389 trong NSG
+= Native client cần Standard SKU, rồi bật **Native Client Support**, rồi chạy `az network bastion rdp`.
+? Chỉ cho người dùng từ mạng on-premises (có site-to-site VPN và Azure Firewall) kết nối AVD, ít công nhất. Cấu hình gì?
+@ 142
++ Conditional Access với named location
+- Rule trên Azure Firewall
+- NSG trên subnet session host
+- User-defined route
+= Client tới AVD qua gateway của Microsoft, không qua VNet. Chỉ **Conditional Access** lọc được theo vị trí.
+? Private endpoint sub-resource *feed* gắn vào tài nguyên nào?
+@ 181
+- Host pool
++ Workspace
+- Application group
+- Session host
+= connection → host pool; feed → workspace; global → một workspace (nên dùng workspace placeholder riêng).
+? HostPool1 (East US) cần tới Server1 (West US) hoàn toàn qua backbone Microsoft. Dùng gì?
+@ 214
++ Virtual network peering
+- Service endpoint
+- Route table
+- Traffic Manager
+= Global VNet peering đi trên backbone bằng IP private. Service endpoint chỉ cho dịch vụ PaaS.
+? Pool2 (VNet2, West US) cần tới storage1 (East US) qua backbone Microsoft. Cấu hình gì trên VNet2?
+@ 247
+- Service endpoint Microsoft.Storage
++ Private endpoint cho storage1
+- VNet peering
+= Private endpoint hoạt động khác region qua IP private. Service endpoint của Storage chỉ hiệu quả trong cùng region.
+? VNet1 ↔ VNet2 peering, VNet2 ↔ VNet3 peering, không có NVA hay UDR. Host1 (VNet1) có tới Host3 (VNet3) được không?
+@ 262
+- Có, nhờ Allow forwarded traffic
++ Không, peering không bắc cầu
+= Peering **không transitive**. Allow forwarded traffic chỉ có tác dụng khi có NVA/gateway và UDR.
+? Session host mới trong VNet01 phải join contoso.com (AD DS on-prem qua VPN). Cấu hình gì trước?
+@ 277
++ DNS servers của VNet01 trỏ tới DNS của AD
+- RDP Properties của host pool
+- Thêm subnet mới
+- Cấu hình lại VPN
+= Join domain cần tìm được DC qua DNS. Đặt DNS ở cấp VNet là ít công nhất (giống Q2 với Azure AD DS).
+<!-- /quiz -->

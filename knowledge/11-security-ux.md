@@ -128,3 +128,81 @@ Khi người dùng kêu phiên bị giật, cần biết thiếu tài nguyên �
 - `Memory\Available MBytes`
 = Counter này có ba biến thể: Insufficient Server, Network và Client Resources (Q38, Q233).
 <!-- /quiz -->
+
+## Luyện tập từ đề
+
+Các câu dưới đây được rút gọn từ câu thật trong đề, giữ nguyên tình huống và các lựa chọn chính. Mỗi câu ghi số câu gốc: làm xong, bấm vào số đó để mở câu đầy đủ khi cần xem lại bảng hay hình.
+
+<!-- quiz: de -->
+? Personal pool 15 VM join AD on-prem. Mỗi người đăng nhập phải tự vào nhóm Administrators cục bộ của VM mình. Cấu hình gì?
+@ 76
++ Group Policy Preferences (Local Users and Groups)
+- Role assignment Azure trên VM
+- Device settings trong Azure AD
+- Restricted Groups với nhóm Department1 cố định
+= GPP thêm `%LogonDomain%\%LogonUser%` vào Administrators của chính máy đó. Device settings Azure AD chỉ cho máy Entra joined.
+? Cần JIT VM access cho session host, chi phí thấp nhất. License nào?
+@ 89
+- Microsoft Defender for Servers Plan 1
++ Microsoft Defender for Servers Plan 2
+- Microsoft 365 E5
+- EMS E5
+= JIT là tính năng của **Defender for Servers Plan 2**. Plan 1 không có.
+? Đăng xuất người dùng khi họ ngắt kết nối. Giải pháp "Local Group Policy → Connections" có đạt không?
+@ 94
+- Có
++ Không
+= Nhánh **Connections** chỉ điều khiển việc cho phép/số kết nối. Phải dùng **Session Time Limits**.
+? Onboard Defender for Endpoint cho VDI non-persistent. Cách nào sai?
+@ 116
+- Chạy script onboarding VDI ở lần khởi động đầu tiên
+- Dùng GPO chạy script onboarding từ thư mục chia sẻ khi khởi động
++ Chạy onboarding trên VM gốc trước khi generalize image
+= Onboard trước khi generalize khiến mọi VM trùng ID thiết bị.
+? Session host chỉ có IP private. Admin cần RDP từ Azure portal. Dùng gì?
+@ 130
++ Azure Bastion
+- RD Connection Broker
+- Application Gateway
+- RD Session Host
+= Bastion kết nối qua HTTPS 443 từ portal tới VM IP private.
+? Admin phải vào host IP private bằng Azure CLI và Remote Desktop client cho Windows. Cần gì?
+@ 169
++ Azure Bastion Standard SKU (native client)
+- Azure Bastion Basic SKU
+- Azure Front Door
+- Application Gateway
+= Native client (`az network bastion rdp`) cần Standard trở lên.
+? Desktop personal hybrid joined, đã enroll Intune. Cấu hình bảo mật Edge bằng "compliance policy" có đạt không?
+@ 140
+- Có
++ Không, phải dùng configuration profile
+= Compliance policy chỉ **đánh giá** thiết bị; configuration profile mới **đặt** cài đặt.
+? Session host join AD on-prem, muốn dùng Microsoft Endpoint Manager quản lý update bảo mật. Làm gì?
+@ 208
++ Hybrid Microsoft Entra join rồi enroll Intune
+- Đổi host pool sang Pooled
+- Đổi load balancing sang Depth-first
+- Tạo lại VM từ image Windows 10 multi-session
+= Intune chỉ quản lý máy đã **enroll**; máy AD on-prem cần hybrid join trước.
+? Troubleshoot chất lượng khung hình kém trong một phiên đang chạy. Dùng nhóm counter nào?
+@ 233
++ RemoteFX Graphics
+- Terminal Services
+- GPU Engine
+- Network Interface
+= Frame Quality, Frames Skipped/Second… nằm trong **RemoteFX Graphics**.
+? Kiểm tra trạng thái Microsoft Defender Antivirus trên Host1. Chạy cmdlet nào?
+@ 270
+- Get-DscConfigurationStatus
++ Get-MpComputerStatus
+- Get-KdsConfiguration
+- Get-BCStatus
+= Module Defender: `Get-MpComputerStatus` cho biết real-time protection, phiên bản signature…
+? Bật screen capture protection trên 10 session host, ít công nhất. Đáp án của đề là gì?
+@ 104
+- Sửa RDP Properties của host pool
++ Thêm extension (ví dụ Custom Script Extension) cho từng session host
+- Đăng nhập từng máy sửa Local Group Policy
+= RDP Properties không có cài đặt này; đặt khóa `fEnableScreenCaptureProtect` hàng loạt qua extension (hoặc GPO/Intune).
+<!-- /quiz -->

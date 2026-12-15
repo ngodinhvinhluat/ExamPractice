@@ -205,3 +205,87 @@ Nếu phải tự dựng file server cụm trên VM:
 - 4
 = Không có witness thì cần ít nhất 3 node (Q56).
 <!-- /quiz -->
+
+## Luyện tập từ đề
+
+Các câu dưới đây được rút gọn từ câu thật trong đề, giữ nguyên tình huống và các lựa chọn chính. Mỗi câu ghi số câu gốc: làm xong, bấm vào số đó để mở câu đầy đủ khi cần xem lại bảng hay hình.
+
+<!-- quiz: de -->
+? Share1 cần SSD, ít nhất 100 GB; Share2 cần chuyển giữa tier Transaction optimized và Cool trên HDD. "Minimize costs". Chọn loại storage account?
+@ 21
++ Share1: FileStorage (premium), Share2: Standard general-purpose v2
+- Share1: BlockBlobStorage, Share2: General-purpose v1
+- Cả hai: Standard general-purpose v2
+= SSD cho Azure Files = **premium FileStorage** (tối thiểu 100 GiB). Tier Transaction optimized/Hot/Cool chỉ có ở file share **GPv2 standard**.
+? Tạo volume Azure NetApp Files cho profile. Bước đầu tiên?
+@ 39
++ Đăng ký resource provider Microsoft.NetApp
+- Tạo capacity pool
+- Tạo volume SMB
+- Tạo NetApp account
+= Thứ tự: đăng ký provider → NetApp account → capacity pool → volume.
+? Session host truy cập FSLogix trên Profiles1 (storage join fabrikam.com). Nhóm AVDusers cần hai lớp quyền nào?
+@ 78
++ Azure RBAC SMB Share Contributor (share-level) và NTFS permissions (thư mục)
+- Chỉ Owner trên storage account
+- Storage Account Contributor và Remote Desktop Users
+= Azure Files cần **hai lớp**: role share-level và quyền NTFS. Owner là control plane.
+? User1 thuộc Group1 (Include list) và Group3 nằm trong Group2 (Exclude list). Desktop không được lưu. Sửa sao cho ít ảnh hưởng người khác nhất?
+@ 109
+- Thêm User1 trực tiếp vào Include list
+- Xóa Group2 khỏi Exclude list
++ Gỡ User1 khỏi Group3
+- Gỡ Group3 khỏi Group2
+= Với FSLogix, **Exclude thắng Include**. Gỡ Group3 khỏi Group2 sẽ ảnh hưởng cả User2.
+? Chuyển session host sang FSLogix Cloud Cache. Làm gì với registry?
+@ 144
++ Xóa VHDLocations và thêm CCDLocations
+- Thêm CCDLocations, giữ VHDLocations
+- Đặt VHDLocations trỏ tới hai share
+= `CCDLocations` và `VHDLocations` không được cùng tồn tại; có cả hai thì FSLogix dùng VHDLocations.
+? Host dùng custom image và ephemeral OS disk, cần triển khai OneDrive for Business. Hai việc nào?
+@ 154
++ Cài FSLogix và cài OneDrive per-machine (/allusers)
+- Cài OneDrive per-user và bật Application Masking
+- Đóng gói OneDrive bằng MSIX app attach
+= Ephemeral disk mất dữ liệu khi reimage, nên profile (cache OneDrive) phải nằm trong FSLogix; OneDrive cài per-machine trong image.
+? Cần file cấu hình để loại trừ một số thư mục khỏi profile container khi sign out. Đặt tên file là gì?
+@ 176
+- exclusions.xml
++ redirections.xml
+- profile.json
+- fslogix.ini
+= Thư mục loại trừ khai báo trong **redirections.xml**, đặt ở `RedirXMLSourceFolder`.
+? Profile nằm trên Azure NetApp Files Volume1. Muốn người dùng tự khôi phục file. Làm gì?
+@ 212
+- Tạo Recovery Services vault
+- Tạo Backup vault
++ Tạo snapshot policy cho Volume1
+- Tạo volume mới
+= Snapshot hiện trong Previous Versions của share SMB. Azure Backup là khôi phục do admin làm.
+? Host Microsoft Entra joined (tenant hybrid), share1 trên Azure Files sẽ chứa FSLogix. Bật gì cho share1?
+@ 273
+- Microsoft Entra Domain Services authentication
++ Microsoft Entra Kerberos
+- Security profile Maximum security
+= Host Entra joined lấy Kerberos ticket từ **Entra Kerberos**. Entra DS dành cho host join managed domain.
+? Host join Microsoft Entra Domain Services, profile trên share1. Bước đầu tiên?
+@ 288
++ Bật identity source Microsoft Entra Domain Services cho storage1
+- Đặt VHDLocations trên session host
+- Gán Storage File Data SMB Share Reader
+= Thứ tự: identity source → role SMB Share Contributor + NTFS → registry FSLogix. Reader không đủ cho profile.
+? storage1: StorageV2 Standard; storage2: StorageV2 Premium; storage3: BlobStorage; storage4: StorageV1 Premium. Tài khoản nào chứa được FSLogix?
+@ 322
++ storage1
+- storage2
+- storage3
+- storage4
+= Premium StorageV2/V1 chỉ có page blob; BlobStorage không có file share. Chỉ storage1 có Azure Files.
+? Cloud Cache với hai storage account. Giá trị `Enabled` và tên khóa chứa hai đường dẫn là gì?
+@ 161
++ Enabled = 1, CCDLocations
+- Enabled = 0, VHDLocations
+- Enabled = 1, VHDLocations
+= Bật Profile Container bằng `Enabled = 1`; Cloud Cache liệt kê các vị trí trong `CCDLocations`, cách nhau bằng `;`.
+<!-- /quiz -->

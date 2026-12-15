@@ -174,3 +174,84 @@ Microsoft cập nhật dịch vụ AVD và agent định kỳ. Có hai cách đ�
 - Mọi pool cùng lúc
 = Validation pool nhận bản cập nhật dịch vụ AVD trước các pool khác (Q163, Q205).
 <!-- /quiz -->
+
+## Luyện tập từ đề
+
+Các câu dưới đây được rút gọn từ câu thật trong đề, giữ nguyên tình huống và các lựa chọn chính. Mỗi câu ghi số câu gốc: làm xong, bấm vào số đó để mở câu đầy đủ khi cần xem lại bảng hay hình.
+
+<!-- quiz: de -->
+? Đã tạo host pool, muốn thêm các VM có sẵn vào pool. Làm gì trước tiên?
+@ 8
+- Đăng ký resource provider Microsoft.DesktopVirtualization
++ Tạo registration key (token) của host pool
+- Tạo workspace mới
+- Cài FSLogix lên VM
+= Cài AVD Agent trên VM cần **registration token** của host pool (hạn tối đa 27 ngày).
+? ARM template có `hostPoolType: Personal`, `personalDesktopAssignmentType: Automatic`. Lần đầu kết nối, người dùng vào host nào?
+@ 42
++ Một host còn trống bất kỳ, rồi gắn cố định với host đó
+- Host do admin gán trước
+- Host ít phiên nhất, mỗi lần một host khác
+= **Automatic**: broker chọn host trống rồi gắn cố định. **Direct**: admin gán trước.
+? Cho nhóm pilot truy cập desktop của pool 10 VM. Làm gì?
+@ 73
+- Tạo role definition mới
+- Thêm họ vào nhóm Remote Desktop Users trên từng VM
++ Gán role Desktop Virtualization User trên application group
+- Thêm họ vào Administrators cục bộ
+= Quyền vào AVD = gán **Desktop Virtualization User** trên **app group**.
+? User2 thuộc Group2 (được gán Desktop AppGrp1); Group2 là thành viên Group1 (được gán gói app attach). User2 có dùng được app qua desktop không?
+@ 107
++ Có, nhờ desktop qua Group2 và app attach qua nhóm lồng Group1
+- Không, nhóm lồng không được tính
+- Không, phải gán app attach trực tiếp cho user
+= Cần **cả hai** điều kiện: được gán desktop và được gán gói app attach; nhóm lồng vẫn được tính.
+? RemoteApp App1 (MSI) mỗi tháng có tên .exe mới. Muốn tự động cập nhật mà người dùng vẫn thấy như cũ. Dùng hai cmdlet nào?
+@ 131
++ Remove-AzWvdApplication và New-AzWvdApplication
+- Update-AzWvdApplication và New-AzWvdApplicationGroup
+- New-AzWvdMsixPackage và Update-AzWvdMsixPackage
+= `FilePath` không sửa được sau khi tạo, nên xóa app cũ rồi tạo lại **cùng tên** với đường dẫn mới.
+? Ứng dụng của RemoteApp group chỉ được có mặt trong phiên người dùng. Chọn application source nào?
+@ 167
+- Start menu
+- File path
++ App attach
+- FSLogix Profile Container
+= App attach mount gói app khi người dùng đăng nhập và gỡ khi đăng xuất. Start menu/file path dành cho app cài sẵn.
+? AppGrp1, AppGrp2, Host1 (pooled), Host2 (personal). Có thể gán User1 cho những gì?
+@ 189
+- Chỉ AppGrp1 và AppGrp2
++ AppGrp1, AppGrp2 và Host2
+- Host1, Host2, AppGrp1, AppGrp2
+= Gán user cho **app group**, và cho **session host của personal pool** (direct). Host pooled không gán được.
+? Bảo trì Host1: chặn phiên mới nhưng không ngắt phiên đang chạy. Giải pháp "configure Auto-shutdown của VM" có đạt không?
+@ 210
+- Có
++ Không, phải dùng drain mode
+= Auto-shutdown tắt VM và ngắt mọi phiên. **Drain mode** (Allow new sessions = No) mới đúng yêu cầu (Q199).
+? Có thể cấu hình load-balancing algorithm cho loại pool nào?
+@ 290
++ Chỉ pool Pooled
+- Chỉ pool Personal
+- Cả Pooled và Personal chạy multi-session
+= Breadth/depth-first chỉ có ở **Pooled**. Personal dùng assignment Automatic/Direct, kể cả khi OS multi-session.
+? Pool1: 5 host × max 6; Pool2: 3 host × max 5; Pool3: personal 15 host. Tối đa bao nhiêu người đồng thời?
+@ 309
+- 45
++ 60
+- 120
+= 30 + 15 + 15 = 60. Personal tính 1 người mỗi host.
+? Pool4: pooled, max session limit 7, 5 VM, depth-first. Cần bao nhiêu host đang chạy cho 5 phiên đồng thời?
+@ 325
++ 1
+- 5
+- 2
+= Depth-first dồn phiên vào một host tới khi đủ 7, nên 5 phiên chỉ cần 1 host. Tối đa pool = 5 × 7 = 35.
+? Cần SH2 dùng image version 0.0.1 (cũ hơn bản mới nhất) trong Pool1, ít công nhất. Làm gì?
+@ 253
++ Tạo VM SH2 từ version 0.0.1 rồi thêm vào Pool1 bằng registration token
+- Đặt Exclude from latest cho 0.0.2 rồi thêm session host
+- Tạo image definition mới chỉ chứa 0.0.1
+= Khi tạo VM có thể chọn **đúng version** trong gallery; sau đó cài agent với token để vào pool.
+<!-- /quiz -->

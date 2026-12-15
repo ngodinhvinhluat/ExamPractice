@@ -99,3 +99,72 @@ Gặp câu hỏi license, đi theo ba câu hỏi: người dùng là **nội b�
 **Thử tay:** đi theo cây quyết định, hoặc chọn một tình huống đề rồi tự tìm đáp án.
 
 <!-- widget: license -->
+
+## Luyện tập từ đề
+
+Các câu dưới đây được rút gọn từ câu thật trong đề, giữ nguyên tình huống và các lựa chọn chính. Mỗi câu ghi số câu gốc: làm xong, bấm vào số đó để mở câu đầy đủ khi cần xem lại bảng hay hình.
+
+<!-- quiz: de -->
+? Research chạy app chỉ có trên Windows Server; Finance dùng Windows 10 Enterprise multi-session. "Minimize costs". License cho từng phòng?
+@ 11
++ Research: RDS CAL, Finance: Windows 10 Enterprise E3
+- Research: Windows 10 Enterprise E3, Finance: RDS CAL
+- Cả hai: Microsoft 365 E5
+- Cả hai: RDS CAL
+= Session host **Windows Server** cần RDS CAL. Windows client multi-session cần license Windows Enterprise per-user; Windows E3 là rẻ nhất.
+? 500 người có Office 365 E1, stream RemoteApp từ Windows 10 multi-session. License nào rẻ nhất?
+@ 17
+- Microsoft 365 E5
+- RDS CAL
++ Windows 10 Enterprise E3
+- Không cần thêm gì
+= Office 365 E1/E3 **không có** quyền Windows. Mua thêm Windows Enterprise E3 là rẻ nhất.
+? 10 session host tạo bằng ARM template nhưng chưa áp license Windows. Dùng cmdlet nào trong script?
+@ 61
++ Update-AzVM
+- Update-AzWvdSessionHost
+- Update-AzWvdHostPool
+- Set-AzWvdApplicationGroup
+= License là thuộc tính `LicenseType = Windows_Client` của **VM**, nên dùng `Update-AzVM`. Lệnh `*-AzWvd*` chỉ sửa đối tượng AVD.
+? Pool1, Pool2 chạy Windows 11/10 Enterprise; Pool3, Pool4 chạy Windows Server. Per-user access pricing áp dụng cho pool nào?
+@ 166
+- Cả bốn pool
++ Pool1 và Pool2
+- Pool3 và Pool4
+- Chỉ Pool1
+= Per-user access pricing chỉ thay license **Windows client**. Windows Server vẫn cần RDS CAL.
+? Người dùng Fabrikam (không có license) cần dùng App1 qua per-user access pricing; subscription đã bật pricing. Làm gì trước tiên?
+@ 171
++ Thêm người dùng Fabrikam vào application group chứa App1
+- Tạo subscription mới cho Fabrikam
+- Mua Microsoft 365 F3 cho Fabrikam
+- Tạo host pool riêng cho Fabrikam
+= Pricing đã bật ở cấp subscription, người ngoài bị tính phí khi kết nối. Chỉ cần **gán quyền** vào app group.
+? Cần biết session host Host1 đã được áp license Windows chưa. Xem ở đâu?
+@ 250
+- License của người dùng trong Entra admin center
++ Properties/Licensing của VM Host1 trên Azure portal
+- Chạy Get-WindowsDeveloperLicense trên Host1
+= Quyền license Windows là thuộc tính của **VM** (LicenseType). License trong Entra là license của người dùng.
+? Muốn bật per-user access pricing cho User1 (người ngoài). Bật ở cấp nào?
+@ 264
+- Người dùng
+- Host pool
+- Application group
++ Azure subscription
+= Per-user access pricing đăng ký cho **subscription** chứa host pool.
+? Triển khai 20 session host Windows 11 đã áp license client, ít công quản trị nhất. Dùng gì?
+@ 275
++ Azure portal (tạo host pool, tích ô license multi-tenant hosting)
+- Microsoft Intune
+- Windows Autopilot
+- Azure Automation runbook
+= Tab Virtual Machines trên portal có ô **"eligible Windows license"**, đặt LicenseType cho mọi VM.
+? User2 (nội bộ) kết nối Host2 chạy Windows Server. Cần license gì?
+@ 287
+- Microsoft 365 E5
+- Per-user access pricing
++ RDS CAL
+- Windows 365
+= Windows Server session host luôn cần **RDS CAL**. Per-user access chỉ dành cho người ngoài và chỉ cho Windows client.
+<!-- /quiz -->

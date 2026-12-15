@@ -107,3 +107,64 @@ Trước khi có scaling plan, người ta tự viết công cụ bật tắt m�
 - "Người dùng kết nối vào lúc máy đang tắt" → **Start VM on Connect**.
 - "Phân bổ tài nguyên theo số phiên" → **scaling plan**, không phải VMSS hay load balancer (Q223).
 - Scaling plan ở region khác hoặc khác loại pool → không gán được.
+
+## Luyện tập từ đề
+
+Các câu dưới đây được rút gọn từ câu thật trong đề, giữ nguyên tình huống và các lựa chọn chính. Mỗi câu ghi số câu gốc: làm xong, bấm vào số đó để mở câu đầy đủ khi cần xem lại bảng hay hình.
+
+<!-- quiz: de -->
+? HostPool1 có 20 host. Scaling plan ramp-up lúc 08:00: Minimum percentage of hosts 20%, load balancing Breadth-first. Lúc 08:00 bật bao nhiêu host?
+@ 54
+- 2
++ 4
+- 12
+- 20
+= 20% × 20 = 4 host. Breadth-first chia phiên đều trên các host đang chạy; capacity threshold chỉ quyết định khi nào bật thêm.
+? Cần đặt scale factor 125% cho phiên remote. Sửa ở mục nào của host pool?
+@ 57
++ RDP Properties
+- Properties
+- Overview (Registration key)
+- Scaling plan
+= `desktopscalefactor:i:125` nằm trong **RDP Properties**. Start VM on connect ở **Properties**; registration key ở **Overview**.
+? Bật Start VM on connect cho Pool1, đã tạo Role1 có quyền start VM. Gán Role1 cho service principal nào?
+@ 79
+- Managed identity của Host1
++ Azure Virtual Desktop (trước đây Windows Virtual Desktop)
+- Microsoft Graph
+- Azure Automation
+= Dịch vụ AVD mới là bên bật VM. VM đang tắt không thể tự bật bằng identity của nó.
+? Runbook Azure Automation cần quyền để scale Pool1, ít công quản trị nhất. Cấu hình gì?
+@ 192
++ Managed identity của Automation account
+- Run As account
+- gMSA trong Azure AD DS
+- Connection asset với secret
+= Managed identity không phải quản lý secret. Run As account đã bị ngừng.
+? Start/Stop VMs during off-hours: cấu hình VM nào không bao giờ bị tắt ở đâu?
+@ 197
+- Diagnostic settings
+- Action group
++ Automation variable (External_ExcludeVMNames)
+- Scheduled task trên VM
+= Bản v1 dùng các **Automation variable**; `External_ExcludeVMNames` liệt kê VM loại trừ.
+? Pooled HostPool1 cần cấp phát tài nguyên động theo số phiên mỗi host. Tạo gì?
+@ 223
+- Azure Load Balancer
+- Virtual machine scale set
++ Scaling plan
+- Availability set
+= Scaling plan (autoscale) bật/tắt host theo lịch và theo capacity threshold. Các lựa chọn khác không tích hợp broker AVD.
+? Yêu cầu: chia phiên mới trên mọi host đang chạy; bật thêm host khi vượt 30 phiên/host. Thuật toán nào?
+@ 190
++ Breadth-first
+- Depth-first
+- Azure Load Balancer
+= "Distribute across all running hosts" = **breadth-first**. Broker tự cân bằng, không dùng Azure Load Balancer.
+? Update Management (bản cũ) cho session host. Cần hai điều kiện tiên quyết nào?
+@ 216
++ Log Analytics workspace và Azure Automation account
+- Application Insights và Network Watcher
+- Service Health và Recovery Services vault
+= Update Management cũ lưu dữ liệu ở Log Analytics và chạy deployment qua Automation. Nay thay bằng Azure Update Manager.
+<!-- /quiz -->
