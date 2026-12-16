@@ -46,6 +46,10 @@ Các thứ **không** lọc được lưu lượng, hay bị đưa ra làm bẫy
 
 Endpoint đáng nhớ: **`azkms.core.windows.net:1688`** dùng để kích hoạt Windows (Q207).
 
+**Hai đề hay gặp về outbound:**
+- Cho phép tường minh lưu lượng tới Microsoft 365 và AVD ở **nhiều region** với ít công quản trị: hoặc đặt **một Azure Firewall mỗi region** và quản lý chung bằng **Firewall Manager** với FQDN tag, hoặc dùng **NSG + application security group** với service tag. Mỗi cách là một giải pháp hoàn chỉnh (Q328).
+- Hub-spoke, firewall ở hub, AVD ở spoke: cách thường làm là UDR 0.0.0.0/0 về IP private của firewall trên subnet AVD. Đáp án gốc của đề lại chọn **Azure Route Server** đặt trong VNet spoke, để quảng bá default route qua BGP thay vì sửa UDR từng subnet (Q308).
+
 <!-- quiz -->
 ? Azure Firewall có network rule dùng FQDN thì cần bật gì?
 + DNS Proxy
@@ -66,7 +70,7 @@ Nếu DC hay ứng dụng nằm ở văn phòng, VNet cần đường nối về
 - **Local network gateway** mô tả phía văn phòng (IP public và các dải mạng của văn phòng).
 - Một **connection** kiểu Site-to-site (IPsec) nối hai bên (Q259).
 
-Khi văn phòng thêm dải mạng mới, sửa **address space của local network gateway** (Q60). Nếu các subnet hiện có đã chiếm hết address space của VNet thì phải **thêm address space cho VNet** trước rồi mới tạo được GatewaySubnet (Q52).
+Khi văn phòng thêm dải mạng mới, sửa **address space của local network gateway** (Q60). Đề nói "session host phải truy cập tài nguyên on-premises" thì chọn **VPN site-to-site** (hoặc ExpressRoute). VPN **point-to-site** dành cho từng máy client, on-premises data gateway dành cho Power BI/Logic Apps, còn networking settings của host pool chỉ bật tắt truy cập public/private tới AVD (Q313). Nếu các subnet hiện có đã chiếm hết address space của VNet thì phải **thêm address space cho VNet** trước rồi mới tạo được GatewaySubnet (Q52).
 
 <!-- quiz -->
 ? Session host không join được domain vì không phân giải được tên domain. Sửa ở đâu?
@@ -91,6 +95,8 @@ Có ba công cụ, mỗi cái giải một bài toán khác nhau:
 | Truy cập Storage cùng region, đường tối ưu | **Service endpoint** |
 | VNet1 → VNet2 → VNet3 | Peering không bắc cầu: cần NVA/gateway + UDR |
 
+**Đề dạng "giải pháp này có đạt không" cho Azure Files qua đường riêng.** Storage account không nằm trong VNet nào, nên chỉ hai thứ làm lưu lượng tới storage đi đường riêng: **private endpoint** (Q304) hoặc **service endpoint**. **Route table (UDR)** chỉ đổi next hop, lưu lượng vẫn tới endpoint public (Q305). **Peering** chỉ nối hai VNet với nhau, không liên quan tới storage (Q306). Khi storage nằm **khác region** với host pool thì chọn private endpoint, vì service endpoint chỉ hiệu quả trong cùng region. Còn máy ở VNet khác region thì nối bằng global peering (Q247).
+
 <!-- quiz -->
 ? VNet1 peering VNet2, VNet2 peering VNet3. VM trong VNet1 có tới VNet3 được không?
 - Được, peering tự bắc cầu
@@ -109,7 +115,7 @@ Mục trước nói về đưa *storage* vào mạng riêng. **Private Link cho 
 | **feed** | **Workspace** | Tải danh sách desktop và app |
 | **global** | Một workspace (nên tạo workspace riêng làm placeholder) | Khám phá feed lần đầu, mỗi deployment một cái |
 
-Trước khi dùng phải **re-register resource provider Microsoft.DesktopVirtualization** (Q263, Q267). Số endpoint tối thiểu cho lưu lượng RDP là **mỗi host pool một endpoint connection** (Q316).
+Trước khi dùng phải **re-register resource provider Microsoft.DesktopVirtualization** (Q263, Q267). Session host và application group **không** có private endpoint riêng (Q181). Số endpoint tối thiểu cho lưu lượng RDP là **mỗi host pool một endpoint connection** (Q316).
 
 <!-- quiz -->
 ? Private Link cho AVD: sub-resource *connection* gắn vào đâu?
@@ -161,7 +167,7 @@ Khi đã có đường UDP riêng, có thể bật **QoS** để mạng công ty
 
 Chỉ tính những người **thật sự đi qua đường truyền đang xét**. Người làm ở nhà không đi qua VPN văn phòng thì không cộng vào. Ví dụ Q13: 10 người Light, 5 Medium và 5 Heavy đi qua văn phòng → 10 × 1,5 + 5 × 3 + 5 × 5 = **55 Mbps**.
 
-Để chọn region có độ trễ thấp cho người dùng, đề dùng **Azure Virtual Desktop Experience Estimator** (công cụ cũ) (Q9). Sau khi triển khai thì theo dõi *Connection quality* trong AVD Insights.
+Để chọn region có độ trễ thấp cho người dùng, đề dùng **Azure Virtual Desktop Experience Estimator** (công cụ cũ) (Q9). Nếu văn phòng ở xa đang **forward DNS** về một văn phòng khác thì việc phân giải tên tới endpoint AVD cũng chậm theo. Cách sửa là cho DNS resolver tại chỗ dùng DNS của ISP làm forwarder (Q323). Sau khi triển khai thì theo dõi *Connection quality* trong AVD Insights.
 
 <!-- quiz -->
 ? Văn phòng có 20 người Light và 10 người Medium đi qua VPN, 5 người Heavy làm ở nhà. Đường VPN cần bao nhiêu băng thông?

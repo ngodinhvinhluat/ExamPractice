@@ -61,7 +61,7 @@ Với host Entra-joined, mặc định client phải chạy trên thiết bị c
 | Muốn | Cấu hình |
 |---|---|
 | Bắt **MFA** khi vào AVD | Target resources: **Azure Virtual Desktop** → **Grant: Require MFA** (Q20, Q66) |
-| **Xác thực lại sau N giờ** | **Session: Sign-in frequency** (Q24, Q96, Q168) |
+| **Xác thực lại sau N giờ** | **Session: Sign-in frequency** (Q24, Q95, Q96, Q168, Q336). Target resources (tên cũ Cloud apps) chọn **Azure Virtual Desktop** |
 | Thiết bị phải **compliant** | Grant: Require device to be marked as compliant, cùng mục Grant với MFA (Q110) |
 | Chỉ cho phép từ văn phòng hoặc quốc gia nhất định | **Named locations** + Conditions: Locations (Q108, Q142) |
 | Chỉ áp dụng khi dùng **trình duyệt** | Conditions: **Client apps → Browser** (Q101, Q117) |

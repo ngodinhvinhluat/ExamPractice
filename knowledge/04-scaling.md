@@ -64,6 +64,7 @@ Scaling plan làm việc theo lịch, nhưng có lúc người dùng kết nối
 
 - Bật trong **Properties của host pool** (Q57, Q299).
 - Cần cấp role **Desktop Virtualization Power On Contributor** cho service principal **Azure Virtual Desktop** (Q79, Q231). Role này chỉ cần quyền bật, không cần quyền tắt. Managed identity của VM không dùng được, vì lúc đó VM đang tắt.
+- Phân biệt với scaling plan: đề nói "**tự bật thêm host khi nhu cầu tăng**" là việc của **scaling plan**, còn Start VM on Connect chỉ bật máy khi có người kết nối mà hết chỗ. Trong Q230, lựa chọn quyền đúng là *Desktop Virtualization Power On Contributor* ở **phạm vi subscription**. Nếu scaling plan cần cả tắt máy thì dùng *Power On Off Contributor* (Q230).
 
 ![Start VM on Connect chỉ bật VM đang tắt khi mọi host đang chạy đã hết chỗ.](diagrams/startvm.svg)
 
@@ -91,6 +92,7 @@ Trước khi có scaling plan, người ta tự viết công cụ bật tắt m�
 | Scaling tool (Automation runbook + Logic App) | Có trong đề cũ (Q190). Hiện nay đã thay bằng scaling plan. |
 | Xác thực cho runbook | Dùng **managed identity** của Automation account. Run As account đã bị ngừng (Q192). |
 | Start/Stop VMs during off-hours (v1) | Biến `External_ExcludeVMNames` để loại trừ máy không được tắt (Q197). |
+| Start/Stop VMs: kịch bản tắt VM theo **CPU** | Cần dữ liệu CPU của VM gửi về Azure Monitor, nên phải bật **Diagnostic settings** (guest diagnostics) trên VM (Q202). |
 | "VM chỉ chạy trong giờ làm việc" (case Contoso) | Đáp án theo đề: Azure Automation. Thực tế hiện nay: scaling plan (Q226, Q342). |
 
 <!-- quiz -->

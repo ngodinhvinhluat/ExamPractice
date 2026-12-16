@@ -50,6 +50,8 @@ Các license Microsoft 365 hay Windows ở mục 1 chỉ dùng cho **người d�
 - Chỉ trả cho quyền truy cập, **không bao gồm hạ tầng**: compute, storage, networking vẫn trả riêng (Q252).
 - Một subscription phục vụ được cả nhân viên (dùng license sẵn có) lẫn người dùng bên ngoài (per-user access), nên **không cần tách subscription** (Q171, Q255).
 
+Ví dụ tổng hợp (Q182): người dùng nội bộ có Microsoft 365 E5, người dùng bên ngoài đi theo per-user access pricing đã đăng ký cho subscription, nên **không cần mua thêm license**. Câu này còn hỏi thêm hai ý thuộc bài khác: session host dòng **NV** có GPU nên app dùng được GPU (bài VM sizing), và profile FSLogix giúp thay đổi của người dùng đi theo họ giữa các host (bài Lưu trữ profile).
+
 <!-- quiz -->
 ? Bật per-user access pricing ở đâu?
 - Trên host pool

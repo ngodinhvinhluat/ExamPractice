@@ -104,7 +104,9 @@ Người dùng cần một client để kết nối. Mỗi loại client có gi�
 | **Web client** (HTML5) | Chạy trên Edge, Chrome, Firefox, Safari trên Windows/macOS/Linux/ChromeOS. **Không có trên IE và không có trên điện thoại** (Q4, Q148). Dùng khi người dùng **không được cài ứng dụng** (Q128). |
 | iOS/iPadOS, Android, macOS | Ứng dụng trên store. Tìm feed bằng email (email discovery) dựa vào bản ghi DNS **TXT `_msradc`** (Q1). |
 | **Remote Desktop Connection (mstsc)**, RADC | **Không** kết nối được AVD qua broker. Không hỗ trợ watermark (Q112). |
-| Windows 8.1 | Không còn được hỗ trợ (Q3). |
+| Hệ điều hành Windows của máy người dùng | Client cho Windows chạy trên **Windows 10/11** mọi edition, kể cả **Home**, và **Windows 10 IoT Enterprise**. **Windows 8.1** không còn được hỗ trợ (Q3, Q219). |
+
+**Đáp án gốc khác thực tế ở Q303.** Đề hỏi client nào cho nhiều màn hình và client nào cho camera redirection. Đáp án gốc chọn Remote Desktop app cho nhiều màn hình và **Remote Desktop Connection (mstsc)** cho camera, vì đề nhấn mạnh deployment chỉ dùng IP private (mstsc RDP thẳng tới IP host). Thực tế Windows App và MSRDC làm được cả hai khi kết nối AVD. Đi thi thì chọn theo đáp án gốc.
 
 <!-- quiz -->
 ? Người dùng Windows không được phép cài app. Dùng client nào?

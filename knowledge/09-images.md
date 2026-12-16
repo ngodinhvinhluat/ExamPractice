@@ -32,6 +32,10 @@ Các quy tắc hay ra đề:
 | VM **Trusted launch** phải dùng definition có security type **Trusted launch** | Q280 |
 | Gallery chỉ lưu image. Image trong gallery không sao lưu bằng Azure Backup | Q194 |
 
+**Chọn version khi tạo máy.** Khi tạo VM hay session host từ gallery, bạn có hai cách chọn image. Cách thứ nhất là chọn **đích danh một version**, ví dụ 0.0.1, và máy sẽ dùng đúng version đó dù đã có bản mới hơn. Cách thứ hai là để **latest**, và Azure lấy version số cao nhất không bật *Exclude from latest*. Vì vậy cờ *Exclude from latest* chỉ có tác dụng với cách thứ hai. Nếu đề chỉ cần **một máy** dùng version cũ thì cách ít công nhất là chọn thẳng version đó khi tạo máy, rồi đăng ký máy vào host pool. Không cần bật cờ hay tạo definition mới (Q253).
+
+**Trusted launch cần Gen2.** Trusted launch (Secure Boot, vTPM) chỉ chạy trên VM **Generation 2**. Vì vậy khi tạo session host có security type Trusted launch thì phải chọn image bản **x64 Gen 2**. Máy security type Standard thì chạy được cả Gen 1 (Q246).
+
 <!-- quiz -->
 ? Thứ tự tạo trong Azure Compute Gallery?
 + Gallery → Image definition → Image version
@@ -59,6 +63,7 @@ Máy mẫu có những thứ chỉ thuộc về riêng nó: **SID** (mã định
 - *Audit mode* là trạng thái **chưa** generalize.
 - Trên portal: VM → **Capture** → chọn Generalized → lưu vào gallery (Q251, Q281).
 - Cập nhật ứng dụng trong image: tạo máy từ version cũ → cập nhật → Sysprep → capture thành **version mới** (Q157).
+- Một image dùng để tạo **nhiều** session host thì bắt buộc phải Sysprep. FSLogix và các registry cấu hình FSLogix thì giữ lại trong image được, còn subnet hay resource group của máy mẫu không ảnh hưởng gì (Q260).
 
 <!-- quiz -->
 ? Image cho session host AVD phải ở trạng thái nào?
@@ -123,7 +128,10 @@ Cài thêm ngôn ngữ vào Windows multi-session có một cái bẫy: Windows 
 Nguyên tắc: cài sẵn những thứ **giống nhau trên mọi máy và không phụ thuộc vào máy cụ thể**. Những thứ cần thông tin riêng của từng máy thì để làm sau khi máy được tạo.
 
 - **Nên cài sẵn:** FSLogix, OneDrive (bản per-machine), Teams (bản cho VDI), Microsoft 365 Apps, language pack, bản cập nhật Windows, các tối ưu cho VDI.
+- **Image Marketplace có sẵn những gì:** image *Windows 10/11 Enterprise multi-session + Microsoft 365 Apps* trên Marketplace **đã cài sẵn FSLogix**. Dùng image này thì không cần cài FSLogix nữa, chỉ cần cấu hình Profiles (Q44).
 - **Không nên:** AVD Agent (cần registration token riêng lúc cài), và script onboarding Defender for Endpoint chạy **trước** Sysprep (sẽ làm mọi máy trùng định danh trong Defender) (Q98, Q116).
+
+Ngoài những thứ cài trong image, môi trường người dùng trên host join domain còn chỉnh được bằng **Group Policy**. Hai cài đặt hay bị hỏi chung: đường dẫn **roaming user profile** đặt được ở **Computer Configuration** (*Set roaming profile path for all users logging onto this computer*) nên một GPO áp cho mọi người trên máy, còn **Folder Redirection** chỉ có ở **User Configuration** (Q249).
 
 <!-- quiz -->
 ? Script onboarding Defender for Endpoint cho VDI chạy khi nào?

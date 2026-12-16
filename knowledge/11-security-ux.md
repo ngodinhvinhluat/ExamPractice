@@ -41,6 +41,7 @@ Thời gian phiên do Windows trên session host quản lý, nên cấu hình b�
 
 - Muốn **đăng xuất ngay khi người dùng ngắt kết nối**: *Set time limit for disconnected sessions* = **Immediately** (Q93). Các nhánh khác như Security, Remote Session Environment, Connections không làm được việc này (Q91, Q92, Q94).
 - Idle timeout và giới hạn phiên đang hoạt động có ở **cả Computer Configuration và User Configuration**. Khi hai bên khác nhau thì **Computer thắng** (Q106).
+- Đây là GPO trong **domain mà session host join**, link vào OU chứa session host. Ví dụ giới hạn phiên đang hoạt động 3 giờ: *Set time limit for active Remote Desktop Services sessions* trong GPO của contoso.com. RDP Properties của host pool, workspace hay JIT đều không có cài đặt này (Q135).
 
 GPO nào áp được cho session host phụ thuộc kiểu join:
 - Host join **Entra Domain Services**: sửa GPO có sẵn **AADDC Computers** hoặc **AADDC Users** (Q68, Q69).
@@ -67,6 +68,7 @@ Có hai lớp: chặn dữ liệu đi ra qua đường kết nối, và chặn v
 |---|---|
 | Chặn clipboard, ổ đĩa | RDP Properties hoặc Intune configuration profile (Q102, Q217) |
 | **Screen capture protection** | Chính sách AVD (ADMX hoặc Intune) trên session host. Chặn phần mềm chụp màn hình trên client (Q86, Q104) |
+| Client nào dùng được khi bật screen capture protection | Áp cho cả full desktop lẫn RemoteApp. Các bản client mới (Windows, macOS, web, iOS/Android) đều hỗ trợ nên vẫn kết nối được (Q159) |
 | **Watermarking** (mã QR) | Chính sách AVD trên session host. Không chặn chụp nhưng in mã QR để truy vết ảnh bị lộ. Client không hỗ trợ (như mstsc) thì không có watermark (Q99, Q112) |
 
 <!-- quiz -->

@@ -56,6 +56,11 @@ Khi đề mô tả một người cần làm một việc, đi qua bốn câu h�
 
 Ví dụ: "admin quản lý app group và tự gán người dùng vào app group" → đối tượng là app group, mức quản lý, có gán quyền → **Application Group Contributor + User Access Administrator**.
 
+Hai bẫy ngược chiều về role chung của Azure:
+- **Owner** có mọi quyền, kể cả sửa host pool và gán scaling plan cho pool, nên Owner trên subscription **làm được** (Q294). Theo least privilege thì *Desktop Virtualization Contributor* cũng đủ.
+- **User Access Administrator** chỉ quản lý việc gán quyền, **không** có quyền ghi lên host pool hay scaling plan, nên một mình nó **không làm được** (Q295).
+- Đề hỏi ai tạo được host pool mới: người có **Desktop Virtualization Contributor** hoặc **Host Pool Contributor**. Muốn tạo cả VM thì thêm Virtual Machine Contributor, còn join domain thì cần tài khoản có quyền trong AD như Domain Admins (Q332).
+
 **Thử tay:** chọn role ít quyền nhất cho từng tình huống.
 
 <!-- widget: rbac -->
