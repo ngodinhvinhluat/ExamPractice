@@ -152,6 +152,8 @@ Một máy ảo chỉ trở thành session host khi nó đăng ký được vào
 
 Vì agent cần token lúc cài, **không cài sẵn AVD Agent trong image tùy chỉnh**. Trong image chỉ nên cài sẵn những thứ không phụ thuộc pool, như FSLogix, ứng dụng, language pack (Q329).
 
+Trên portal, nút **Add** ở mục *Session hosts* của host pool gói cả ba bước trên vào một trình hướng dẫn: tạo VM, tự lấy token và cài agent. Ở cuối trình hướng dẫn có thể khai báo **custom configuration** để chạy thêm cấu hình trên VM sau khi tạo xong, ví dụ cài phần mềm hay chỉnh registry. Custom configuration là một **ARM template** (kèm file tham số nếu cần), và portal nhận nó qua **URL**. Vì vậy file phải nằm ở nơi Azure Resource Manager tải được bằng URL, thường là **Azure Blob Storage**. SQL Database hay thư mục chia sẻ Netlogon/Sysvol của domain không cung cấp URL kiểu này, còn file MSI/EXE thì không phải định dạng cấu hình (Q62).
+
 <!-- quiz -->
 ? Có nên cài sẵn AVD Agent trong image tùy chỉnh không?
 - Có, để tiết kiệm thời gian
