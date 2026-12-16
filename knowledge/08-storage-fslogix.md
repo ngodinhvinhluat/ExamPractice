@@ -224,6 +224,12 @@ Các câu dưới đây được rút gọn từ câu thật trong đề, giữ 
 - Tạo volume SMB
 - Tạo NetApp account
 = Thứ tự: đăng ký provider → NetApp account → capacity pool → volume.
+? User2 có role Owner trên storage2 và muốn mount share4 bằng tài khoản Windows (Kerberos AD). Được không?
+@ 49
+- Được, Owner có mọi quyền
++ Không, cần role Storage File Data SMB Share Contributor (hoặc Reader)
+- Được nếu share bật identity-based access
+= Owner là role **control plane**. Dữ liệu SMB cần role data-plane *Storage File Data SMB Share …*.
 ? Session host truy cập FSLogix trên Profiles1 (storage join fabrikam.com). Nhóm AVDusers cần hai lớp quyền nào?
 @ 78
 + Azure RBAC SMB Share Contributor (share-level) và NTFS permissions (thư mục)
@@ -243,12 +249,6 @@ Các câu dưới đây được rút gọn từ câu thật trong đề, giữ 
 - Thêm CCDLocations, giữ VHDLocations
 - Đặt VHDLocations trỏ tới hai share
 = `CCDLocations` và `VHDLocations` không được cùng tồn tại; có cả hai thì FSLogix dùng VHDLocations.
-? Host dùng custom image và ephemeral OS disk, cần triển khai OneDrive for Business. Hai việc nào?
-@ 154
-+ Cài FSLogix và cài OneDrive per-machine (/allusers)
-- Cài OneDrive per-user và bật Application Masking
-- Đóng gói OneDrive bằng MSIX app attach
-= Ephemeral disk mất dữ liệu khi reimage, nên profile (cache OneDrive) phải nằm trong FSLogix; OneDrive cài per-machine trong image.
 ? Cần file cấu hình để loại trừ một số thư mục khỏi profile container khi sign out. Đặt tên file là gì?
 @ 176
 - exclusions.xml

@@ -180,4 +180,11 @@ Các câu dưới đây được rút gọn từ câu thật trong đề, giữ 
 - Chỉ User2
 - Chỉ User1
 = Host Entra joined chấp nhận mọi user Entra member. Host join AD DS (Pool1) thì chỉ user hybrid.
+? Chỉ cho người dùng từ mạng on-premises (có site-to-site VPN và Azure Firewall) kết nối AVD, ít công nhất. Cấu hình gì?
+@ 142
++ Conditional Access với named location
+- Rule trên Azure Firewall
+- NSG trên subnet session host
+- User-defined route
+= Client tới AVD qua gateway của Microsoft, không qua VNet. Chỉ **Conditional Access** lọc được theo vị trí.
 <!-- /quiz -->

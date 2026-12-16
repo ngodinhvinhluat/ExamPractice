@@ -187,38 +187,32 @@ Các câu dưới đây được rút gọn từ câu thật trong đề, giữ 
 - Tạo workspace mới
 - Cài FSLogix lên VM
 = Cài AVD Agent trên VM cần **registration token** của host pool (hạn tối đa 27 ngày).
+? Cần thêm data disk mới cho session host Host1 trong Pool1. Sửa đối tượng nào?
+@ 41
++ Máy ảo Host1
+- Host pool Pool1
+- Workspace1
+- Application group Default Desktop
+= Đĩa gắn vào **VM**. Host pool, workspace, app group chỉ là đối tượng logic của AVD.
 ? ARM template có `hostPoolType: Personal`, `personalDesktopAssignmentType: Automatic`. Lần đầu kết nối, người dùng vào host nào?
 @ 42
 + Một host còn trống bất kỳ, rồi gắn cố định với host đó
 - Host do admin gán trước
 - Host ít phiên nhất, mỗi lần một host khác
 = **Automatic**: broker chọn host trống rồi gắn cố định. **Direct**: admin gán trước.
-? Cho nhóm pilot truy cập desktop của pool 10 VM. Làm gì?
-@ 73
-- Tạo role definition mới
-- Thêm họ vào nhóm Remote Desktop Users trên từng VM
-+ Gán role Desktop Virtualization User trên application group
-- Thêm họ vào Administrators cục bộ
-= Quyền vào AVD = gán **Desktop Virtualization User** trên **app group**.
-? User2 thuộc Group2 (được gán Desktop AppGrp1); Group2 là thành viên Group1 (được gán gói app attach). User2 có dùng được app qua desktop không?
-@ 107
-+ Có, nhờ desktop qua Group2 và app attach qua nhóm lồng Group1
-- Không, nhóm lồng không được tính
-- Không, phải gán app attach trực tiếp cho user
-= Cần **cả hai** điều kiện: được gán desktop và được gán gói app attach; nhóm lồng vẫn được tính.
 ? RemoteApp App1 (MSI) mỗi tháng có tên .exe mới. Muốn tự động cập nhật mà người dùng vẫn thấy như cũ. Dùng hai cmdlet nào?
 @ 131
 + Remove-AzWvdApplication và New-AzWvdApplication
 - Update-AzWvdApplication và New-AzWvdApplicationGroup
 - New-AzWvdMsixPackage và Update-AzWvdMsixPackage
 = `FilePath` không sửa được sau khi tạo, nên xóa app cũ rồi tạo lại **cùng tên** với đường dẫn mới.
-? Ứng dụng của RemoteApp group chỉ được có mặt trong phiên người dùng. Chọn application source nào?
-@ 167
-- Start menu
-- File path
-+ App attach
-- FSLogix Profile Container
-= App attach mount gói app khi người dùng đăng nhập và gỡ khi đăng xuất. Start menu/file path dành cho app cài sẵn.
+? Người dùng Fabrikam (không có license) cần dùng App1 qua per-user access pricing; subscription đã bật pricing. Làm gì trước tiên?
+@ 171
++ Thêm người dùng Fabrikam vào application group chứa App1
+- Tạo subscription mới cho Fabrikam
+- Mua Microsoft 365 F3 cho Fabrikam
+- Tạo host pool riêng cho Fabrikam
+= Pricing đã bật ở cấp subscription, người ngoài bị tính phí khi kết nối. Chỉ cần **gán quyền** vào app group.
 ? AppGrp1, AppGrp2, Host1 (pooled), Host2 (personal). Có thể gán User1 cho những gì?
 @ 189
 - Chỉ AppGrp1 và AppGrp2
@@ -248,10 +242,4 @@ Các câu dưới đây được rút gọn từ câu thật trong đề, giữ 
 - 5
 - 2
 = Depth-first dồn phiên vào một host tới khi đủ 7, nên 5 phiên chỉ cần 1 host. Tối đa pool = 5 × 7 = 35.
-? Cần SH2 dùng image version 0.0.1 (cũ hơn bản mới nhất) trong Pool1, ít công nhất. Làm gì?
-@ 253
-+ Tạo VM SH2 từ version 0.0.1 rồi thêm vào Pool1 bằng registration token
-- Đặt Exclude from latest cho 0.0.2 rồi thêm session host
-- Tạo image definition mới chỉ chứa 0.0.1
-= Khi tạo VM có thể chọn **đúng version** trong gallery; sau đó cài agent với token để vào pool.
 <!-- /quiz -->

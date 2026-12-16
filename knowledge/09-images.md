@@ -163,6 +163,12 @@ Các câu dưới đây được rút gọn từ câu thật trong đề, giữ 
 - Link Policy1 vào OU CorpUsers bằng WMI filter
 - Block inheritance trên WVDHostsOU
 = Loopback (Merge/Replace) cho phép user settings của GPO gắn vào OU máy áp dụng cho người đăng nhập máy đó.
+? Host dùng custom image và ephemeral OS disk, cần triển khai OneDrive for Business. Hai việc nào?
+@ 154
++ Cài FSLogix và cài OneDrive per-machine (/allusers)
+- Cài OneDrive per-user và bật Application Masking
+- Đóng gói OneDrive bằng MSIX app attach
+= Ephemeral disk mất dữ liệu khi reimage, nên profile (cache OneDrive) phải nằm trong FSLogix; OneDrive cài per-machine trong image.
 ? Pool2 mới ở South India phải dùng Image1 (SIG1, East US), và thay đổi của Image1 phải có ở cả hai region. Làm gì?
 @ 224
 + Thêm South India vào target region replication của image version
@@ -175,6 +181,12 @@ Các câu dưới đây được rút gọn từ câu thật trong đề, giữ 
 + User Configuration
 - RDP Properties của host pool
 = Folder Redirection chỉ có trong **User Configuration**. Roaming profile path đặt được bằng Computer Configuration cho mọi user trên máy.
+? Cần SH2 dùng image version 0.0.1 (cũ hơn bản mới nhất) trong Pool1, ít công nhất. Làm gì?
+@ 253
++ Tạo VM SH2 từ version 0.0.1 rồi thêm vào Pool1 bằng registration token
+- Đặt Exclude from latest cho 0.0.2 rồi thêm session host
+- Tạo image definition mới chỉ chứa 0.0.1
+= Khi tạo VM có thể chọn **đúng version** trong gallery; sau đó cài agent với token để vào pool.
 ? Tạo golden image bằng Azure VM Image Builder trên portal. Dịch vụ và identity nào?
 @ 257
 + Image templates với user-assigned managed identity

@@ -130,6 +130,12 @@ Các câu dưới đây được rút gọn từ câu thật trong đề, giữ 
 + Device1 và Device3
 - Cả ba
 = Client hỗ trợ Windows 10/11 (mọi edition, kể cả Home) và Windows 10 IoT Enterprise. Windows 8.1 đã hết hỗ trợ.
+? User2 thuộc Group2 (được gán Desktop AppGrp1); Group2 là thành viên Group1 (được gán gói app attach). User2 có dùng được app qua desktop không?
+@ 107
++ Có, nhờ desktop qua Group2 và app attach qua nhóm lồng Group1
+- Không, nhóm lồng không được tính
+- Không, phải gán app attach trực tiếp cho user
+= Cần **cả hai** điều kiện: được gán desktop và được gán gói app attach; nhóm lồng vẫn được tính.
 ? Người dùng ngoài dùng Windows 10 Pro/Enterprise, không được cài ứng dụng. Kết nối AVD bằng gì?
 @ 128
 + Microsoft Edge (web client)
@@ -155,6 +161,13 @@ Các câu dưới đây được rút gọn từ câu thật trong đề, giữ 
 - Cài Teams trên máy người dùng, bật RDP Shortpath, bật QoS
 - Cài WebRTC trên máy người dùng, cài Teams per-user, tắt UDP
 = Cả ba thành phần nằm trên **session host**; máy người dùng chỉ cần Remote Desktop client mới.
+? Ứng dụng của RemoteApp group chỉ được có mặt trong phiên người dùng. Chọn application source nào?
+@ 167
+- Start menu
+- File path
++ App attach
+- FSLogix Profile Container
+= App attach mount gói app khi người dùng đăng nhập và gỡ khi đăng xuất. Start menu/file path dành cho app cài sẵn.
 ? Host Microsoft Entra joined. User1 cloud-only, User2 hybrid, User3 guest. Ai dùng được FSLogix application rule sets?
 @ 174
 - User1 và User2
@@ -167,11 +180,6 @@ Các câu dưới đây được rút gọn từ câu thật trong đề, giữ 
 - Chỉ container1
 - Cả ba
 = Image app attach phải nằm trên **SMB file share**. Blob container không mount được.
-? Device1 (Windows 11) mở Host1 bằng Remote Desktop Connection (mstsc). Watermark có hiển thị không?
-@ 112
-- Có
-+ Không
-= Watermark cần client AVD có hỗ trợ (Windows App, web client, macOS, iOS, Android). mstsc không hỗ trợ.
 ? OneDrive phải chạy khi người dùng mở RemoteApp. Cài OneDrive ở đâu?
 @ 186
 + Chỉ trên session host

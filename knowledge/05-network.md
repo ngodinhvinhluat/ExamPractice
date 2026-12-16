@@ -210,19 +210,6 @@ Các câu dưới đây được rút gọn từ câu thật trong đề, giữ 
 - Thu nhỏ Subnet1
 - Tạo local network gateway
 = Subnet1 chiếm hết address space nên không còn chỗ cho **GatewaySubnet**. Phải mở rộng address space trước.
-? Dùng mstsc.exe trên Device1 để vào Host1 (không có public IP) qua Bastion1. Bước đầu tiên?
-@ 82
-+ Nâng Bastion1 lên Standard SKU
-- Gán public IP cho Host1
-- Mở cổng 3389 trong NSG
-= Native client cần Standard SKU, rồi bật **Native Client Support**, rồi chạy `az network bastion rdp`.
-? Chỉ cho người dùng từ mạng on-premises (có site-to-site VPN và Azure Firewall) kết nối AVD, ít công nhất. Cấu hình gì?
-@ 142
-+ Conditional Access với named location
-- Rule trên Azure Firewall
-- NSG trên subnet session host
-- User-defined route
-= Client tới AVD qua gateway của Microsoft, không qua VNet. Chỉ **Conditional Access** lọc được theo vị trí.
 ? Private endpoint sub-resource *feed* gắn vào tài nguyên nào?
 @ 181
 - Host pool

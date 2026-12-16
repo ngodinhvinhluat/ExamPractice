@@ -86,12 +86,6 @@ Ví dụ: "admin quản lý app group và tự gán người dùng vào app grou
 Các câu dưới đây được rút gọn từ câu thật trong đề, giữ nguyên tình huống và các lựa chọn chính. Mỗi câu ghi số câu gốc: làm xong, bấm vào số đó để mở câu đầy đủ khi cần xem lại bảng hay hình.
 
 <!-- quiz: de -->
-? User2 có role Owner trên storage2 và muốn mount share4 bằng tài khoản Windows (Kerberos AD). Được không?
-@ 49
-- Được, Owner có mọi quyền
-+ Không, cần role Storage File Data SMB Share Contributor (hoặc Reader)
-- Được nếu share bật identity-based access
-= Owner là role **control plane**. Dữ liệu SMB cần role data-plane *Storage File Data SMB Share …*.
 ? Group1 có User Session Operator trên Pool1 và Virtual Machine User Login trên VM, nhưng không được gán app group. User1 (thuộc Group1) kết nối được không?
 @ 51
 + Không
@@ -105,6 +99,13 @@ Các câu dưới đây được rút gọn từ câu thật trong đề, giữ 
 - Desktop Virtualization User
 - Owner
 = Application Group Contributor chỉ quản lý app group. Contributor bao toàn bộ AVD, quá rộng.
+? Cho nhóm pilot truy cập desktop của pool 10 VM. Làm gì?
+@ 73
+- Tạo role definition mới
+- Thêm họ vào nhóm Remote Desktop Users trên từng VM
++ Gán role Desktop Virtualization User trên application group
+- Thêm họ vào Administrators cục bộ
+= Quyền vào AVD = gán **Desktop Virtualization User** trên **app group**.
 ? Admin1 đã có Virtual Machine Contributor. Cần thêm session host vào Pool1 (least privilege). Hai việc nào?
 @ 74
 + Gán Desktop Virtualization Session Host Operator trên Pool1 và tạo registration token

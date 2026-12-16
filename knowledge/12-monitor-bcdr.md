@@ -156,6 +156,12 @@ Các câu dưới đây được rút gọn từ câu thật trong đề, giữ 
 - GRS
 - GZRS
 = Chịu lỗi một zone trong cùng region → **ZRS**; session host trải trên availability zones. GRS/GZRS đắt hơn mức cần.
+? Update Management (bản cũ) cho session host. Cần hai điều kiện tiên quyết nào?
+@ 216
++ Log Analytics workspace và Azure Automation account
+- Application Insights và Network Watcher
+- Service Health và Recovery Services vault
+= Update Management cũ lưu dữ liệu ở Log Analytics và chạy deployment qua Automation. Nay thay bằng Azure Update Manager.
 ? Backup FSLogix profile (Azure Files, West US) và data disk (West US). Recovery1, Backup1 ở West US; Recovery2, Backup2 ở East US. Chọn gì?
 @ 222
 + Profile → Recovery1, data disk → Backup1

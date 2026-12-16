@@ -134,6 +134,13 @@ Khi người dùng kêu phiên bị giật, cần biết thiếu tài nguyên �
 Các câu dưới đây được rút gọn từ câu thật trong đề, giữ nguyên tình huống và các lựa chọn chính. Mỗi câu ghi số câu gốc: làm xong, bấm vào số đó để mở câu đầy đủ khi cần xem lại bảng hay hình.
 
 <!-- quiz: de -->
+? Cần đặt scale factor 125% cho phiên remote. Sửa ở mục nào của host pool?
+@ 57
++ RDP Properties
+- Properties
+- Overview (Registration key)
+- Scaling plan
+= `desktopscalefactor:i:125` nằm trong **RDP Properties**. Start VM on connect ở **Properties**; registration key ở **Overview**.
 ? Personal pool 15 VM join AD on-prem. Mỗi người đăng nhập phải tự vào nhóm Administrators cục bộ của VM mình. Cấu hình gì?
 @ 76
 + Group Policy Preferences (Local Users and Groups)
@@ -141,6 +148,12 @@ Các câu dưới đây được rút gọn từ câu thật trong đề, giữ 
 - Device settings trong Azure AD
 - Restricted Groups với nhóm Department1 cố định
 = GPP thêm `%LogonDomain%\%LogonUser%` vào Administrators của chính máy đó. Device settings Azure AD chỉ cho máy Entra joined.
+? Dùng mstsc.exe trên Device1 để vào Host1 (không có public IP) qua Bastion1. Bước đầu tiên?
+@ 82
++ Nâng Bastion1 lên Standard SKU
+- Gán public IP cho Host1
+- Mở cổng 3389 trong NSG
+= Native client cần Standard SKU, rồi bật **Native Client Support**, rồi chạy `az network bastion rdp`.
 ? Cần JIT VM access cho session host, chi phí thấp nhất. License nào?
 @ 89
 - Microsoft Defender for Servers Plan 1
@@ -153,6 +166,11 @@ Các câu dưới đây được rút gọn từ câu thật trong đề, giữ 
 - Có
 + Không
 = Nhánh **Connections** chỉ điều khiển việc cho phép/số kết nối. Phải dùng **Session Time Limits**.
+? Device1 (Windows 11) mở Host1 bằng Remote Desktop Connection (mstsc). Watermark có hiển thị không?
+@ 112
+- Có
++ Không
+= Watermark cần client AVD có hỗ trợ (Windows App, web client, macOS, iOS, Android). mstsc không hỗ trợ.
 ? Onboard Defender for Endpoint cho VDI non-persistent. Cách nào sai?
 @ 116
 - Chạy script onboarding VDI ở lần khởi động đầu tiên

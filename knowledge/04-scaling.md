@@ -120,13 +120,6 @@ Các câu dưới đây được rút gọn từ câu thật trong đề, giữ 
 - 12
 - 20
 = 20% × 20 = 4 host. Breadth-first chia phiên đều trên các host đang chạy; capacity threshold chỉ quyết định khi nào bật thêm.
-? Cần đặt scale factor 125% cho phiên remote. Sửa ở mục nào của host pool?
-@ 57
-+ RDP Properties
-- Properties
-- Overview (Registration key)
-- Scaling plan
-= `desktopscalefactor:i:125` nằm trong **RDP Properties**. Start VM on connect ở **Properties**; registration key ở **Overview**.
 ? Bật Start VM on connect cho Pool1, đã tạo Role1 có quyền start VM. Gán Role1 cho service principal nào?
 @ 79
 - Managed identity của Host1
@@ -161,10 +154,4 @@ Các câu dưới đây được rút gọn từ câu thật trong đề, giữ 
 - Depth-first
 - Azure Load Balancer
 = "Distribute across all running hosts" = **breadth-first**. Broker tự cân bằng, không dùng Azure Load Balancer.
-? Update Management (bản cũ) cho session host. Cần hai điều kiện tiên quyết nào?
-@ 216
-+ Log Analytics workspace và Azure Automation account
-- Application Insights và Network Watcher
-- Service Health và Recovery Services vault
-= Update Management cũ lưu dữ liệu ở Log Analytics và chạy deployment qua Automation. Nay thay bằng Azure Update Manager.
 <!-- /quiz -->

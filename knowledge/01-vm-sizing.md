@@ -212,13 +212,6 @@ Các câu dưới đây được rút gọn từ câu thật trong đề, giữ 
 + Gửi support request tăng quota vCPU
 - Đổi region của host pool hiện có
 = Thiếu vCPU là giới hạn **quota**; chỉ tăng quota (Service and subscription limits) mới giải quyết bền vững.
-? Cần thêm data disk mới cho session host Host1 trong Pool1. Sửa đối tượng nào?
-@ 41
-+ Máy ảo Host1
-- Host pool Pool1
-- Workspace1
-- Application group Default Desktop
-= Đĩa gắn vào **VM**. Host pool, workspace, app group chỉ là đối tượng logic của AVD.
 ? 400 người mỗi ca (3 ca không chồng nhau), mỗi host tối đa 16 người, workload Medium. Cần bao nhiêu host?
 @ 55
 - 75

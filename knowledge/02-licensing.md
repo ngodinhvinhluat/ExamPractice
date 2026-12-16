@@ -133,13 +133,6 @@ Các câu dưới đây được rút gọn từ câu thật trong đề, giữ 
 - Pool3 và Pool4
 - Chỉ Pool1
 = Per-user access pricing chỉ thay license **Windows client**. Windows Server vẫn cần RDS CAL.
-? Người dùng Fabrikam (không có license) cần dùng App1 qua per-user access pricing; subscription đã bật pricing. Làm gì trước tiên?
-@ 171
-+ Thêm người dùng Fabrikam vào application group chứa App1
-- Tạo subscription mới cho Fabrikam
-- Mua Microsoft 365 F3 cho Fabrikam
-- Tạo host pool riêng cho Fabrikam
-= Pricing đã bật ở cấp subscription, người ngoài bị tính phí khi kết nối. Chỉ cần **gán quyền** vào app group.
 ? Cần biết session host Host1 đã được áp license Windows chưa. Xem ở đâu?
 @ 250
 - License của người dùng trong Entra admin center
