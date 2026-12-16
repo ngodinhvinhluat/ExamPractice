@@ -7,6 +7,8 @@ Trong pool Pooled, người dùng hôm nay vào máy này, mai vào máy khác. 
 
 ## 1. Chọn nơi đặt profile
 
+**Vì sao dùng FSLogix.** Trong pool Pooled, người dùng mỗi lần vào một máy khác, nên profile phải đi theo người. **FSLogix profile container** đáp ứng đủ các yêu cầu đề hay nêu: chạy được trên **Windows Server** lẫn Windows multi-session, lưu profile **trên cloud** (Azure Files, ANF), và giữ cả cache **OneDrive** trong container. Các lựa chọn khác đều thiếu: **User Profile Disks** gắn với RDS cũ và không roaming tốt giữa nhiều máy, **Enterprise State Roaming** chỉ đồng bộ một số thiết lập, còn OneDrive chỉ đồng bộ file chứ không mang cả profile (Q177).
+
 Profile cần **SMB share**. Blob storage không dùng được, trừ Cloud Cache với page blob (ít gặp trong đề). Có bốn lựa chọn, khác nhau chủ yếu ở hiệu năng và công quản trị:
 
 - **Azure Files Standard** (tài khoản StorageV2, ổ HDD): dịch vụ PaaS, rẻ nhất, hiệu năng vừa phải. Hợp với pool nhỏ hoặc khi đề nhấn "minimize cost".
@@ -19,6 +21,8 @@ Profile cần **SMB share**. Blob storage không dùng được, trừ Cloud Cac
 - **FileStorage** có Azure Files Premium.
 - **StorageV2 Premium, StorageV1 Premium, BlockBlobStorage, BlobStorage** **không có** file share để chứa FSLogix (Q228, Q296, Q322).
 - Premium file share có dung lượng tối thiểu 100 GiB. Standard có các tier **Transaction optimized / Hot / Cool** (Q21).
+- Trong đề có bảng nhiều storage account thì loại hết các tài khoản không có file share trước (Q326), rồi loại tiếp tài khoản **khác region** với host pool. Profile được đọc ghi mỗi lần đăng nhập, nên storage phải **cùng region** với session host để độ trễ thấp (Q276).
+- Ngược lại, thứ chỉ cần lưu dạng file VHD như **custom image** thì để trong **blob** của tài khoản **StorageV2 Standard** là rẻ nhất. Profile thì vẫn cần FileStorage hoặc StorageV2 có file share (Q45).
 
 **Dự phòng (redundancy).** Standard hỗ trợ LRS, ZRS, GRS, GZRS. **Premium chỉ có LRS và ZRS**, không có GRS (Q63). Thứ tự mức bảo vệ từ cao đến thấp là GZRS > GRS > ZRS > LRS (đề Q228 xếp GRS > ZRS > LRS). Muốn chịu được sự cố một datacenter trong cùng region thì dùng **ZRS** và đặt session host trải trên các **availability zone** (Q211).
 
@@ -76,6 +80,8 @@ Xác thực xong, người dùng còn cần **quyền** trên share. Azure Files
 
 Owner trên storage account **không** cấp quyền dữ liệu SMB, vì đó là quyền quản lý tài nguyên (Q49).
 
+Đề hay cho chọn cặp quyền: share-level là **SMB Share Contributor** (Elevated thì thừa, Reader thì thiếu), và NTFS là **Modify** (chỉ *List folder/read data* thì không đủ để tạo file VHDX). *Storage Blob Data Contributor* là quyền của Blob, không dùng cho Files. Role share-level chỉ gán được cho danh tính **hybrid** (đồng bộ từ AD lên Entra ID), ví dụ nhóm AVDusers của fabrikam.com. Còn quyền NTFS thì gán trên chính thư mục share (Q64, Q78).
+
 **Lớp 2: quyền NTFS trên thư mục và file.** Microsoft khuyến nghị cấu hình sau để mỗi người tự tạo được thư mục profile của mình nhưng không đọc được thư mục của người khác (Q315):
 
 | Ai | Quyền | Áp dụng cho |
@@ -101,7 +107,7 @@ Lần đầu sửa NTFS, mount share bằng **storage account key**: `net use F:
 
 ## 4. Cấu hình FSLogix trên session host
 
-Cuối cùng, FSLogix trên mỗi session host cần biết **có bật không** và **profile nằm ở đâu**. Cấu hình nằm trong registry `HKLM\SOFTWARE\FSLogix\Profiles` (thường đặt bằng GPO hoặc Intune):
+Cuối cùng, FSLogix trên mỗi session host cần biết **có bật không** và **profile nằm ở đâu**. Nếu session host dùng image Marketplace *multi-session + Microsoft 365 Apps* thì FSLogix đã cài sẵn, nên khi share và quyền đã xong, bước còn lại chỉ là đặt hai giá trị dưới đây (Q44). Cấu hình nằm trong registry `HKLM\SOFTWARE\FSLogix\Profiles` (thường đặt bằng GPO hoặc Intune):
 
 | Giá trị | Tác dụng |
 |---|---|
@@ -142,6 +148,7 @@ Mặc định FSLogix áp cho mọi người. Để chọn ai dùng, ai không, 
 
 - Một người nằm trong cả hai nhóm thì **Exclude thắng Include** (Q109, Q158).
 - Muốn một admin chỉ dùng profile cục bộ: thêm họ vào **Profile Exclude List** (Q340).
+- Muốn một nhóm người dùng không dùng profile container thì cũng thêm nhóm đó vào **Profile Exclude List** (đặt hàng loạt bằng GPO Restricted Groups hoặc Intune). Application Masking, AppLocker hay RDP Properties không điều khiển việc này (Q145).
 - Vì là nhóm local, mỗi máy xét theo nhóm **của chính máy đó**.
 
 <!-- quiz -->
@@ -180,6 +187,10 @@ Nếu chọn Azure NetApp Files ở mục 1, quy trình dựng đi từ ngoài v
 4. Tạo **Active Directory connection** để volume join domain. Bước 3 và 4 có thể đổi chỗ.
 5. Tạo **SMB volume**, trên một subnet đã delegate cho Microsoft.NetApp/volumes.
 
+Đề hay hỏi thứ tự này dưới nhiều dạng: bắt đầu từ resource provider (Q39), từ sau khi đã đăng ký provider (Q22, Q34), hoặc từ sau khi đã có NetApp account (Q162). Chỉ cần nhớ chuỗi trên rồi cắt đúng đoạn đề hỏi. Không cần tạo storage account hay Azure file share.
+
+**ANF bắt buộc có domain.** SMB volume của ANF phải join **AD DS** hoặc **Entra Domain Services**. Nếu người dùng là **cloud-only** và session host chỉ **Microsoft Entra joined** thì không dùng được ANF. Khi đó chọn **Azure Files** với **Microsoft Entra Kerberos**, và đường dẫn profile vẫn đặt ở `HKLM\Software\FSLogix\Profiles\VHDLocations` (Q170).
+
 Sao lưu bằng **snapshot policy**. Người dùng tự khôi phục file qua tab Previous Versions (Q195, Q212).
 
 <!-- quiz -->
@@ -204,4 +215,88 @@ Nếu phải tự dựng file server cụm trên VM:
 + 3
 - 4
 = Không có witness thì cần ít nhất 3 node (Q56).
+<!-- /quiz -->
+
+## Luyện tập từ đề
+
+Các câu dưới đây được rút gọn từ câu thật trong đề, giữ nguyên tình huống và các lựa chọn chính. Mỗi câu ghi số câu gốc: làm xong, bấm vào số đó để mở câu đầy đủ khi cần xem lại bảng hay hình.
+
+<!-- quiz: de -->
+? Share1 cần SSD, ít nhất 100 GB; Share2 cần chuyển giữa tier Transaction optimized và Cool trên HDD. "Minimize costs". Chọn loại storage account?
+@ 21
++ Share1: FileStorage (premium), Share2: Standard general-purpose v2
+- Share1: BlockBlobStorage, Share2: General-purpose v1
+- Cả hai: Standard general-purpose v2
+= SSD cho Azure Files = **premium FileStorage** (tối thiểu 100 GiB). Tier Transaction optimized/Hot/Cool chỉ có ở file share **GPv2 standard**.
+? Tạo volume Azure NetApp Files cho profile. Bước đầu tiên?
+@ 39
++ Đăng ký resource provider Microsoft.NetApp
+- Tạo capacity pool
+- Tạo volume SMB
+- Tạo NetApp account
+= Thứ tự: đăng ký provider → NetApp account → capacity pool → volume.
+? User2 có role Owner trên storage2 và muốn mount share4 bằng tài khoản Windows (Kerberos AD). Được không?
+@ 49
+- Được, Owner có mọi quyền
++ Không, cần role Storage File Data SMB Share Contributor (hoặc Reader)
+- Được nếu share bật identity-based access
+= Owner là role **control plane**. Dữ liệu SMB cần role data-plane *Storage File Data SMB Share …*.
+? Session host truy cập FSLogix trên Profiles1 (storage join fabrikam.com). Nhóm AVDusers cần hai lớp quyền nào?
+@ 78
++ Azure RBAC SMB Share Contributor (share-level) và NTFS permissions (thư mục)
+- Chỉ Owner trên storage account
+- Storage Account Contributor và Remote Desktop Users
+= Azure Files cần **hai lớp**: role share-level và quyền NTFS. Owner là control plane.
+? User1 thuộc Group1 (Include list) và Group3 nằm trong Group2 (Exclude list). Desktop không được lưu. Sửa sao cho ít ảnh hưởng người khác nhất?
+@ 109
+- Thêm User1 trực tiếp vào Include list
+- Xóa Group2 khỏi Exclude list
++ Gỡ User1 khỏi Group3
+- Gỡ Group3 khỏi Group2
+= Với FSLogix, **Exclude thắng Include**. Gỡ Group3 khỏi Group2 sẽ ảnh hưởng cả User2.
+? Chuyển session host sang FSLogix Cloud Cache. Làm gì với registry?
+@ 144
++ Xóa VHDLocations và thêm CCDLocations
+- Thêm CCDLocations, giữ VHDLocations
+- Đặt VHDLocations trỏ tới hai share
+= `CCDLocations` và `VHDLocations` không được cùng tồn tại; có cả hai thì FSLogix dùng VHDLocations.
+? Cần file cấu hình để loại trừ một số thư mục khỏi profile container khi sign out. Đặt tên file là gì?
+@ 176
+- exclusions.xml
++ redirections.xml
+- profile.json
+- fslogix.ini
+= Thư mục loại trừ khai báo trong **redirections.xml**, đặt ở `RedirXMLSourceFolder`.
+? Profile nằm trên Azure NetApp Files Volume1. Muốn người dùng tự khôi phục file. Làm gì?
+@ 212
+- Tạo Recovery Services vault
+- Tạo Backup vault
++ Tạo snapshot policy cho Volume1
+- Tạo volume mới
+= Snapshot hiện trong Previous Versions của share SMB. Azure Backup là khôi phục do admin làm.
+? Host Microsoft Entra joined (tenant hybrid), share1 trên Azure Files sẽ chứa FSLogix. Bật gì cho share1?
+@ 273
+- Microsoft Entra Domain Services authentication
++ Microsoft Entra Kerberos
+- Security profile Maximum security
+= Host Entra joined lấy Kerberos ticket từ **Entra Kerberos**. Entra DS dành cho host join managed domain.
+? Host join Microsoft Entra Domain Services, profile trên share1. Bước đầu tiên?
+@ 288
++ Bật identity source Microsoft Entra Domain Services cho storage1
+- Đặt VHDLocations trên session host
+- Gán Storage File Data SMB Share Reader
+= Thứ tự: identity source → role SMB Share Contributor + NTFS → registry FSLogix. Reader không đủ cho profile.
+? storage1: StorageV2 Standard; storage2: StorageV2 Premium; storage3: BlobStorage; storage4: StorageV1 Premium. Tài khoản nào chứa được FSLogix?
+@ 322
++ storage1
+- storage2
+- storage3
+- storage4
+= Premium StorageV2/V1 chỉ có page blob; BlobStorage không có file share. Chỉ storage1 có Azure Files.
+? Cloud Cache với hai storage account. Giá trị `Enabled` và tên khóa chứa hai đường dẫn là gì?
+@ 161
++ Enabled = 1, CCDLocations
+- Enabled = 0, VHDLocations
+- Enabled = 1, VHDLocations
+= Bật Profile Container bằng `Enabled = 1`; Cloud Cache liệt kê các vị trí trong `CCDLocations`, cách nhau bằng `;`.
 <!-- /quiz -->

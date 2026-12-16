@@ -23,6 +23,8 @@ Từ cách các khối nối với nhau, ta suy ra được các quy tắc hay r
 | Application group | Có hai loại: **Desktop** (cả màn hình) và **RemoteApp** (từng ứng dụng). Mỗi host pool có **tối đa 1 Desktop app group**, nhưng có thể có nhiều RemoteApp app group. |
 | Workspace | App group chỉ đăng ký được vào workspace **cùng location** với host pool (Q53). App group **chưa đăng ký vào workspace thì không ai thấy**, dù đã gán người dùng (Q123). |
 
+Cần nhớ thêm một điều: host pool, application group và workspace chỉ là **đối tượng logic** của dịch vụ AVD, còn session host vẫn là **một Azure VM bình thường**. Vì vậy mọi thứ thuộc về máy thì cấu hình trên **VM**, không phải trên host pool: gắn thêm data disk (Q41), bật **managed identity** để ứng dụng trên máy truy cập Key Vault hay Storage (Q81), mở **public inbound ports** nếu muốn vào thẳng máy từ Internet (Q285). Ngược lại, những gì thuộc về kết nối như chuyển hướng clipboard thì đặt ở **RDP Properties của host pool** (Q81). Application group và workspace không có các cài đặt này.
+
 <!-- quiz -->
 ? Đã tạo RemoteApp app group và gán người dùng, nhưng họ không thấy app trong client. Thiếu gì?
 - Role Desktop Virtualization Contributor
@@ -53,7 +55,7 @@ Vì hai loại khác nhau ở chỗ "chia máy" hay "giữ máy", cách AVD đư
 
 - Pool **Pooled** cần **load balancing** để chọn máy nào nhận phiên mới (mục 3), và có **max session limit** để giới hạn số phiên mỗi máy.
 - Pool **Personal** không chia tải mà dùng **assignment** (gán máy):
-  - **Automatic**: người dùng kết nối lần đầu thì AVD tự gán cho họ một máy còn trống.
+  - **Automatic**: người dùng kết nối lần đầu thì AVD tự gán cho họ một máy còn trống.  Từ đó họ gắn cố định với máy này. Trong ARM template, đây là `hostPoolType: Personal` với `personalDesktopAssignmentType: Automatic`, và `maxSessionLimit` bị bỏ qua (Q42).
   - **Direct**: admin gán sẵn từng người vào từng máy (Q189).
 
 | | **Pooled** | **Personal** |
@@ -67,6 +69,8 @@ Vì hai loại khác nhau ở chỗ "chia máy" hay "giữ máy", cách AVD đư
 | Hợp với | Nhân viên văn phòng, công việc giống nhau | Lập trình viên, người cần quyền admin hoặc app riêng |
 
 **Mẹo đọc đề:** thấy "mỗi người dùng cần máy riêng", "cài được phần mềm của mình", "giữ trạng thái máy" thì nghĩ tới **Personal**. Thấy "minimize cost", "nhiều người dùng chung", "multi-session" thì nghĩ tới **Pooled**.
+
+**Đếm số host pool tối thiểu.** Vì mọi máy trong một pool dùng chung image và cỡ VM, mỗi nhóm người dùng cần **OS khác** (single-session hay multi-session) hoặc **cỡ VM khác** (có GPU hay không) phải có pool riêng. Ngược lại, nhóm dùng desktop và nhóm dùng RemoteApp có thể **chung một pool** nếu cùng OS và cùng cỡ máy, vì một pool chứa được cả Desktop app group lẫn RemoteApp app group. Ví dụ: Research cần single-session, Engineering cần GPU, IT dùng desktop và Finance dùng RemoteApp trên cùng loại máy multi-session không GPU, nên tối thiểu là **3 host pool** (Q6).
 
 <!-- quiz -->
 ? Admin muốn gán sẵn từng người dùng vào một VM cố định. Chọn loại pool và assignment nào?
@@ -88,6 +92,11 @@ Hai ví dụ trong đề:
 - Bảng session host có một máy 59 phiên, các máy khác 0 phiên: pool đang dùng **depth-first** (Q221).
 
 Dù dùng kiểu nào, một máy chỉ **nhận phiên mới** khi đủ ba điều kiện: trạng thái **Available**, **drain mode Off**, và **chưa đạt max session limit** (Q28).
+
+Thêm vài điểm đề hay hỏi:
+- **Load balancing chỉ có ở pool Pooled.** Pool Personal không có, kể cả khi máy chạy OS multi-session (Q290, Q320).
+- **Max session limit** và **load balancing algorithm** đều nằm trong **Properties của host pool**, đặt một lần cho cả pool chứ không đặt theo từng máy. Đề tả "mỗi host 15 phiên, phiên mới vào một host cho tới khi đầy" thì đó là Pooled, max session limit 15, **depth-first** (Q310, Q314). Đề tả "chia đều" thì là **breadth-first** (Q25, Q191).
+- **Tính sức chứa:** pool Pooled = số host × max session limit, pool Personal = số host × 1. Ví dụ 5 × 6 + 3 × 5 + 15 host personal = 60 người cùng lúc (Q309). Pool 5 VM, max 7, depth-first: tối đa 35 người, và 5 phiên đầu chỉ cần 1 host đang chạy (Q325).
 
 **Thử mô phỏng:** bấm thêm người dùng để xem phiên mới vào máy nào theo từng thuật toán. Bấm vào một máy để bật hoặc tắt drain mode.
 
@@ -152,6 +161,14 @@ Một máy ảo chỉ trở thành session host khi nó đăng ký được vào
 
 Vì agent cần token lúc cài, **không cài sẵn AVD Agent trong image tùy chỉnh**. Trong image chỉ nên cài sẵn những thứ không phụ thuộc pool, như FSLogix, ứng dụng, language pack (Q329).
 
+Về tên gọi và những thứ không cần: trong đề cũ, AVD Agent còn có tên **Remote Desktop Services Infrastructure Agent** (Q271). AVD **không** dùng RD Connection Broker, vì broker do Microsoft vận hành. **Azure Connected Machine agent** là agent của Azure Arc dành cho máy ngoài Azure, nên không liên quan tới việc thêm session host (Q253). Nếu đề yêu cầu tạo token bằng PowerShell thì lệnh đầu tiên là `New-AzWvdRegistrationInfo` (Q330).
+
+**Triển khai cả hệ thống bằng template.** Thay vì bấm trên portal, có thể mô tả host pool, app group, workspace và VM trong một file template rồi triển khai một lần. Lệnh triển khai phụ thuộc loại file và công cụ:
+- **ARM template (JSON) bằng PowerShell:** `New-AzResourceGroupDeployment -ResourceGroupName RG -TemplateFile AVD.json` (Q265). Các lệnh như `New-AzWvdHostPool` chỉ tạo riêng host pool, còn `New-AzResource` tạo từng tài nguyên một.
+- **Bicep bằng Azure CLI:** `az bicep build` (dịch sang JSON, không bắt buộc), `az group create` để tạo resource group, rồi `az deployment group create --template-file AVD.bicep` (Q298).
+
+Trên portal, nút **Add** ở mục *Session hosts* của host pool gói cả ba bước trên vào một trình hướng dẫn: tạo VM, tự lấy token và cài agent. Ở cuối trình hướng dẫn có thể khai báo **custom configuration** để chạy thêm cấu hình trên VM sau khi tạo xong, ví dụ cài phần mềm hay chỉnh registry. Custom configuration là một **ARM template** (kèm file tham số nếu cần), và portal nhận nó qua **URL**. Vì vậy file phải nằm ở nơi Azure Resource Manager tải được bằng URL, thường là **Azure Blob Storage**. SQL Database hay thư mục chia sẻ Netlogon/Sysvol của domain không cung cấp URL kiểu này, còn file MSI/EXE thì không phải định dạng cấu hình (Q62).
+
 <!-- quiz -->
 ? Có nên cài sẵn AVD Agent trong image tùy chỉnh không?
 - Có, để tiết kiệm thời gian
@@ -173,4 +190,73 @@ Microsoft cập nhật dịch vụ AVD và agent định kỳ. Có hai cách đ�
 - Pool lớn nhất, để thử với nhiều người
 - Mọi pool cùng lúc
 = Validation pool nhận bản cập nhật dịch vụ AVD trước các pool khác (Q163, Q205).
+<!-- /quiz -->
+
+## Luyện tập từ đề
+
+Các câu dưới đây được rút gọn từ câu thật trong đề, giữ nguyên tình huống và các lựa chọn chính. Mỗi câu ghi số câu gốc: làm xong, bấm vào số đó để mở câu đầy đủ khi cần xem lại bảng hay hình.
+
+<!-- quiz: de -->
+? Đã tạo host pool, muốn thêm các VM có sẵn vào pool. Làm gì trước tiên?
+@ 8
+- Đăng ký resource provider Microsoft.DesktopVirtualization
++ Tạo registration key (token) của host pool
+- Tạo workspace mới
+- Cài FSLogix lên VM
+= Cài AVD Agent trên VM cần **registration token** của host pool (hạn tối đa 27 ngày).
+? Cần thêm data disk mới cho session host Host1 trong Pool1. Sửa đối tượng nào?
+@ 41
++ Máy ảo Host1
+- Host pool Pool1
+- Workspace1
+- Application group Default Desktop
+= Đĩa gắn vào **VM**. Host pool, workspace, app group chỉ là đối tượng logic của AVD.
+? ARM template có `hostPoolType: Personal`, `personalDesktopAssignmentType: Automatic`. Lần đầu kết nối, người dùng vào host nào?
+@ 42
++ Một host còn trống bất kỳ, rồi gắn cố định với host đó
+- Host do admin gán trước
+- Host ít phiên nhất, mỗi lần một host khác
+= **Automatic**: broker chọn host trống rồi gắn cố định. **Direct**: admin gán trước.
+? RemoteApp App1 (MSI) mỗi tháng có tên .exe mới. Muốn tự động cập nhật mà người dùng vẫn thấy như cũ. Dùng hai cmdlet nào?
+@ 131
++ Remove-AzWvdApplication và New-AzWvdApplication
+- Update-AzWvdApplication và New-AzWvdApplicationGroup
+- New-AzWvdMsixPackage và Update-AzWvdMsixPackage
+= `FilePath` không sửa được sau khi tạo, nên xóa app cũ rồi tạo lại **cùng tên** với đường dẫn mới.
+? Người dùng Fabrikam (không có license) cần dùng App1 qua per-user access pricing; subscription đã bật pricing. Làm gì trước tiên?
+@ 171
++ Thêm người dùng Fabrikam vào application group chứa App1
+- Tạo subscription mới cho Fabrikam
+- Mua Microsoft 365 F3 cho Fabrikam
+- Tạo host pool riêng cho Fabrikam
+= Pricing đã bật ở cấp subscription, người ngoài bị tính phí khi kết nối. Chỉ cần **gán quyền** vào app group.
+? AppGrp1, AppGrp2, Host1 (pooled), Host2 (personal). Có thể gán User1 cho những gì?
+@ 189
+- Chỉ AppGrp1 và AppGrp2
++ AppGrp1, AppGrp2 và Host2
+- Host1, Host2, AppGrp1, AppGrp2
+= Gán user cho **app group**, và cho **session host của personal pool** (direct). Host pooled không gán được.
+? Bảo trì Host1: chặn phiên mới nhưng không ngắt phiên đang chạy. Giải pháp "configure Auto-shutdown của VM" có đạt không?
+@ 210
+- Có
++ Không, phải dùng drain mode
+= Auto-shutdown tắt VM và ngắt mọi phiên. **Drain mode** (Allow new sessions = No) mới đúng yêu cầu (Q199).
+? Có thể cấu hình load-balancing algorithm cho loại pool nào?
+@ 290
++ Chỉ pool Pooled
+- Chỉ pool Personal
+- Cả Pooled và Personal chạy multi-session
+= Breadth/depth-first chỉ có ở **Pooled**. Personal dùng assignment Automatic/Direct, kể cả khi OS multi-session.
+? Pool1: 5 host × max 6; Pool2: 3 host × max 5; Pool3: personal 15 host. Tối đa bao nhiêu người đồng thời?
+@ 309
+- 45
++ 60
+- 120
+= 30 + 15 + 15 = 60. Personal tính 1 người mỗi host.
+? Pool4: pooled, max session limit 7, 5 VM, depth-first. Cần bao nhiêu host đang chạy cho 5 phiên đồng thời?
+@ 325
++ 1
+- 5
+- 2
+= Depth-first dồn phiên vào một host tới khi đủ 7, nên 5 phiên chỉ cần 1 host. Tối đa pool = 5 × 7 = 35.
 <!-- /quiz -->

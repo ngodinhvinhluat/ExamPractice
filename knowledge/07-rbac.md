@@ -56,6 +56,11 @@ Khi đề mô tả một người cần làm một việc, đi qua bốn câu h�
 
 Ví dụ: "admin quản lý app group và tự gán người dùng vào app group" → đối tượng là app group, mức quản lý, có gán quyền → **Application Group Contributor + User Access Administrator**.
 
+Hai bẫy ngược chiều về role chung của Azure:
+- **Owner** có mọi quyền, kể cả sửa host pool và gán scaling plan cho pool, nên Owner trên subscription **làm được** (Q294). Theo least privilege thì *Desktop Virtualization Contributor* cũng đủ.
+- **User Access Administrator** chỉ quản lý việc gán quyền, **không** có quyền ghi lên host pool hay scaling plan, nên một mình nó **không làm được** (Q295).
+- Đề hỏi ai tạo được host pool mới: người có **Desktop Virtualization Contributor** hoặc **Host Pool Contributor**. Muốn tạo cả VM thì thêm Virtual Machine Contributor, còn join domain thì cần tài khoản có quyền trong AD như Domain Admins (Q332).
+
 **Thử tay:** chọn role ít quyền nhất cho từng tình huống.
 
 <!-- widget: rbac -->
@@ -79,4 +84,54 @@ Ví dụ: "admin quản lý app group và tự gán người dùng vào app grou
 + Không, Owner là quyền control plane; cần role Storage File Data SMB Share…
 - Có, nếu storage account join domain
 = Quyền dữ liệu SMB là role riêng (Q49).
+<!-- /quiz -->
+
+## Luyện tập từ đề
+
+Các câu dưới đây được rút gọn từ câu thật trong đề, giữ nguyên tình huống và các lựa chọn chính. Mỗi câu ghi số câu gốc: làm xong, bấm vào số đó để mở câu đầy đủ khi cần xem lại bảng hay hình.
+
+<!-- quiz: de -->
+? Group1 có User Session Operator trên Pool1 và Virtual Machine User Login trên VM, nhưng không được gán app group. User1 (thuộc Group1) kết nối được không?
+@ 51
++ Không
+- Có, nhờ Virtual Machine User Login
+- Có, nhờ User Session Operator
+= Kết nối cần **Desktop Virtualization User** trên **app group**. Hai role kia chỉ quản trị phiên và đăng nhập VM Entra joined.
+? User1 cần tạo RemoteApp app group (least privilege). Role nào?
+@ 58
+- Desktop Virtualization Contributor
++ Desktop Virtualization Application Group Contributor
+- Desktop Virtualization User
+- Owner
+= Application Group Contributor chỉ quản lý app group. Contributor bao toàn bộ AVD, quá rộng.
+? Cho nhóm pilot truy cập desktop của pool 10 VM. Làm gì?
+@ 73
+- Tạo role definition mới
+- Thêm họ vào nhóm Remote Desktop Users trên từng VM
++ Gán role Desktop Virtualization User trên application group
+- Thêm họ vào Administrators cục bộ
+= Quyền vào AVD = gán **Desktop Virtualization User** trên **app group**.
+? Admin1 đã có Virtual Machine Contributor. Cần thêm session host vào Pool1 (least privilege). Hai việc nào?
+@ 74
++ Gán Desktop Virtualization Session Host Operator trên Pool1 và tạo registration token
+- Gán Host Pool Contributor và Owner
+- Thêm Admin1 vào AAD DC Administrators
+= VM mới cần **registration token** khi cài agent; Session Host Operator đủ để quản lý session host.
+? Chỉ thành viên nhóm AVDusers được mở phiên vào host pool. Làm gì?
+@ 129
+- Gán role cho AVDusers trên host pool
+- Thêm AVDusers vào Remote Desktop Users trên mỗi host
++ Gán AVDusers vào application group
+= Quyền mở phiên đến từ việc gán vào **app group**.
+? Admin1 (Desktop Virtualization Contributor trên Sub1) cần gán Scaling1 cho Pool1. Giải pháp "gán User Access Administrator cho Admin1" có đạt không?
+@ 295
+- Có
++ Không
+= User Access Administrator chỉ quản lý role assignment, không ghi lên host pool/scaling plan. Gán Owner cho Admin1 thì đạt (Q294); gán Owner cho service principal thì không (Q293).
+? User1 chỉ thấy thông tin giới hạn trong Security Center, cần quản lý bảo mật cả tenant (least privilege). Gán gì?
+@ 77
++ Role Entra Security Administrator ở cấp tenant
+- Role Azure Owner trên từng subscription
+- Role Global Administrator
+= Tầm nhìn cả tenant cần role **Entra** Security Administrator. Global Admin quá rộng.
 <!-- /quiz -->

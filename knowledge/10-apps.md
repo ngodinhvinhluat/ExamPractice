@@ -104,7 +104,9 @@ Người dùng cần một client để kết nối. Mỗi loại client có gi�
 | **Web client** (HTML5) | Chạy trên Edge, Chrome, Firefox, Safari trên Windows/macOS/Linux/ChromeOS. **Không có trên IE và không có trên điện thoại** (Q4, Q148). Dùng khi người dùng **không được cài ứng dụng** (Q128). |
 | iOS/iPadOS, Android, macOS | Ứng dụng trên store. Tìm feed bằng email (email discovery) dựa vào bản ghi DNS **TXT `_msradc`** (Q1). |
 | **Remote Desktop Connection (mstsc)**, RADC | **Không** kết nối được AVD qua broker. Không hỗ trợ watermark (Q112). |
-| Windows 8.1 | Không còn được hỗ trợ (Q3). |
+| Hệ điều hành Windows của máy người dùng | Client cho Windows chạy trên **Windows 10/11** mọi edition, kể cả **Home**, và **Windows 10 IoT Enterprise**. **Windows 8.1** không còn được hỗ trợ (Q3, Q219). |
+
+**Đáp án gốc khác thực tế ở Q303.** Đề hỏi client nào cho nhiều màn hình và client nào cho camera redirection. Đáp án gốc chọn Remote Desktop app cho nhiều màn hình và **Remote Desktop Connection (mstsc)** cho camera, vì đề nhấn mạnh deployment chỉ dùng IP private (mstsc RDP thẳng tới IP host). Thực tế Windows App và MSRDC làm được cả hai khi kết nối AVD. Đi thi thì chọn theo đáp án gốc.
 
 <!-- quiz -->
 ? Người dùng Windows không được phép cài app. Dùng client nào?
@@ -117,4 +119,73 @@ Người dùng cần một client để kết nối. Mỗi loại client có gi�
 - CNAME `_msradc`
 - SRV `_rdp`
 = Bản ghi TXT chứa URL feed discovery (Q1).
+<!-- /quiz -->
+
+## Luyện tập từ đề
+
+Các câu dưới đây được rút gọn từ câu thật trong đề, giữ nguyên tình huống và các lựa chọn chính. Mỗi câu ghi số câu gốc: làm xong, bấm vào số đó để mở câu đầy đủ khi cần xem lại bảng hay hình.
+
+<!-- quiz: de -->
+? Device1 Windows 10 Home, Device2 Windows 8.1 Pro, Device3 Windows 10 IoT Enterprise. Thiết bị nào dùng được Remote Desktop client?
+@ 3
+- Chỉ Device3
++ Device1 và Device3
+- Cả ba
+= Client hỗ trợ Windows 10/11 (mọi edition, kể cả Home) và Windows 10 IoT Enterprise. Windows 8.1 đã hết hỗ trợ.
+? User2 thuộc Group2 (được gán Desktop AppGrp1); Group2 là thành viên Group1 (được gán gói app attach). User2 có dùng được app qua desktop không?
+@ 107
++ Có, nhờ desktop qua Group2 và app attach qua nhóm lồng Group1
+- Không, nhóm lồng không được tính
+- Không, phải gán app attach trực tiếp cho user
+= Cần **cả hai** điều kiện: được gán desktop và được gán gói app attach; nhóm lồng vẫn được tính.
+? Người dùng ngoài dùng Windows 10 Pro/Enterprise, không được cài ứng dụng. Kết nối AVD bằng gì?
+@ 128
++ Microsoft Edge (web client)
+- Remote Desktop Connection (mstsc)
+- RemoteApp and Desktop Connection
+- Remote Desktop Manager
+= Không cài được app → **web client** trong trình duyệt. mstsc và RADC không hỗ trợ AVD (ARM).
+? User1 macOS + Firefox, User2 Internet Explorer, User3 iOS + Safari. Ai dùng được web client?
+@ 148
++ Chỉ User1
+- User1 và User3
+- Cả ba
+= Web client hỗ trợ trình duyệt hiện đại trên máy tính; không hỗ trợ IE và trình duyệt trên điện thoại.
+? Triển khai rule set FSLogix Application Masking cho 20 host, ít công nhất. Copy rule vào đâu?
+@ 125
++ C:\Program Files\FSLogix\Apps\Rules trên mỗi session host
+- Máy Windows 10 của người dùng
+- Thư mục trong profile container
+= Masking áp dụng trên máy chạy ứng dụng, tức **session host**. FSLogix áp dụng ngay.
+? Hỗ trợ gọi/họp Teams (classic) trên AVD. Ba việc trên session host là gì?
+@ 143
++ Registry IsWVDEnvironment = 1, cài WebRTC Redirector Service, cài Teams desktop app
+- Cài Teams trên máy người dùng, bật RDP Shortpath, bật QoS
+- Cài WebRTC trên máy người dùng, cài Teams per-user, tắt UDP
+= Cả ba thành phần nằm trên **session host**; máy người dùng chỉ cần Remote Desktop client mới.
+? Ứng dụng của RemoteApp group chỉ được có mặt trong phiên người dùng. Chọn application source nào?
+@ 167
+- Start menu
+- File path
++ App attach
+- FSLogix Profile Container
+= App attach mount gói app khi người dùng đăng nhập và gỡ khi đăng xuất. Start menu/file path dành cho app cài sẵn.
+? Host Microsoft Entra joined. User1 cloud-only, User2 hybrid, User3 guest. Ai dùng được FSLogix application rule sets?
+@ 174
+- User1 và User2
++ Chỉ User2
+- Cả ba
+= Rule set gán theo SID của AD, chỉ người dùng **hybrid** có SID AD.
+? Image app attach App1.vhdx có thể copy vào đâu? (share1 Azure Files, share2 trên VM Windows Server, container1 Blob)
+@ 179
++ share1 hoặc share2
+- Chỉ container1
+- Cả ba
+= Image app attach phải nằm trên **SMB file share**. Blob container không mount được.
+? OneDrive phải chạy khi người dùng mở RemoteApp. Cài OneDrive ở đâu?
+@ 186
++ Chỉ trên session host
+- Chỉ trên máy người dùng
+- Cả session host và máy người dùng
+= RemoteApp chạy trong phiên trên session host, nên OneDrive (per-machine) và registry khởi động chỉ cần ở đó.
 <!-- /quiz -->

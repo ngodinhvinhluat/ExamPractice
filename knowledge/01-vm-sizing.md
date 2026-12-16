@@ -179,3 +179,58 @@ Mỗi subscription có **giới hạn số vCPU (quota) theo từng region và t
 - **"Vẫn đủ chỗ khi một máy hỏng"** → chia tổng số phiên cho (số máy − 1).
 - **Băng thông VM không đủ** → tăng size VM.
 - **Không triển khai được vì vượt vCPU** → tăng quota.
+
+## Luyện tập từ đề
+
+Các câu dưới đây được rút gọn từ câu thật trong đề, giữ nguyên tình huống và các lựa chọn chính. Mỗi câu ghi số câu gốc: làm xong, bấm vào số đó để mở câu đầy đủ khi cần xem lại bảng hay hình.
+
+<!-- quiz: de -->
+? Pool1 render đồ họa nặng cho 10 người (pooled), cần premium storage, "must minimize costs". Chọn size nào?
+@ 5
+- NCv3
++ NVv3
+- Dv4
+- Ev4
+= NV là dòng GPU dành cho đồ họa/VDI và có premium storage. NC là GPU tính toán thuần, đắt hơn; Dv4 không có GPU và không có chữ **s**.
+? Pool2 chỉ chạy Office 365 và Teams, cần premium storage, chi phí thấp. Chọn size nào?
+@ 5
+- NVv3
++ Dsv4
+- Dv4
+- Fsv2
+= Office/Teams là workload đa dụng → D-series. Chữ **s** trong `Dsv4` nghĩa là hỗ trợ Premium SSD; `Dv4` thì không.
+? HostPool1 cần tỉ lệ CPU/RAM cao, HostPool2 cần RAM/CPU cao. Ghép dòng VM nào?
+@ 23
++ HostPool1: F-series, HostPool2: E-series
+- HostPool1: E-series, HostPool2: F-series
+- HostPool1: D-series, HostPool2: N-series
+= **F** = compute optimized (nhiều CPU), **E** = memory optimized (nhiều RAM). D cân bằng, N có GPU.
+? Subscription đã dùng 40/50 vCPU ở West US, host pool mới cần thêm nhiều VM D8s_v3. Làm gì để triển khai được?
+@ 16
+- Thêm resource lock cho subscription
+- Stop một VM đang chạy
++ Gửi support request tăng quota vCPU
+- Đổi region của host pool hiện có
+= Thiếu vCPU là giới hạn **quota**; chỉ tăng quota (Service and subscription limits) mới giải quyết bền vững.
+? 400 người mỗi ca (3 ca không chồng nhau), mỗi host tối đa 16 người, workload Medium. Cần bao nhiêu host?
+@ 55
+- 75
++ 25
+- 16
+- 100
+= Tính theo **một ca**: 400 / 16 = 25 host. Medium ≈ 4 người/vCPU nên mỗi host 16/4 = 4 vCPU.
+? Session host đang dùng 95% băng thông mạng giờ cao điểm. Muốn tăng throughput thì làm gì?
+@ 133
+- Thêm NIC thứ hai
+- Bật Write Accelerator
++ Tăng kích thước VM
+- Bật RDP Shortpath
+= Băng thông mạng tối đa của Azure VM do **size VM** quyết định. Thêm NIC không tăng tổng băng thông.
+? App phải cài ở ổ D (500 GB), nhưng D: đang là Temporary Storage chứa pagefile. Bước đầu tiên là gì?
+@ 30
++ Chuyển page file sang ổ C
+- Gắn đĩa mới và gán chữ D
+- Đổi chữ ổ Temporary Storage
+- Mark Temporary Storage là Active
+= Thứ tự: pagefile → C, đổi chữ ổ tạm, thêm đĩa mới làm D, rồi trả pagefile về ổ tạm để giữ hiệu năng.
+<!-- /quiz -->

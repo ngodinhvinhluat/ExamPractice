@@ -9,6 +9,8 @@ and <!-- widget: name --> placeholders rendered by js/app.js.
 
 Quick checks ("Kiểm tra nhanh") sit between <!-- quiz --> and <!-- /quiz -->:
 "? question", then "- wrong" / "+ correct" options, then "= explanation".
+"@ 33" after a question tags it as taken from exam question Q33. A block opened
+with <!-- quiz: de --> is titled "Luyện tập từ đề" instead of "Kiểm tra nhanh".
 Flashcards live in knowledge/cards.md: "## topic-id" headings, "- front :: back".
 """
 import hashlib
@@ -74,14 +76,14 @@ FIG = re.compile(r"^!\[(.*)\]\((diagrams/[\w-]+\.svg)\)\s*$")
 WIDGET = re.compile(r"^<!--\s*widget:\s*([\w-]+)\s*-->\s*$")
 WIDGETS = {"vmcalc", "lbsim", "scaleplan", "fslogix", "rbac", "license"}
 QUIZ_END = re.compile(r"^<!--\s*/quiz\s*-->\s*$")
-QUIZ = re.compile(r"^<!--\s*quiz\s*-->\s*$")
+QUIZ = re.compile(r"^<!--\s*quiz(?::\s*(\w+))?\s*-->\s*$")
 
 
 def hid(text: str) -> str:
     return hashlib.md5(text.strip().encode("utf-8")).hexdigest()[:8]
 
 
-def render_quiz(lines, tid):
+def render_quiz(lines, tid, kind=None):
     items, cur = [], None
     for ln in lines:
         ln = ln.strip()
@@ -93,6 +95,9 @@ def render_quiz(lines, tid):
             items.append(cur)
         elif tag in "+-":
             cur["o"].append((tag == "+", text))
+        elif tag == "@":
+            assert text.isdigit(), f"{tid}: bad source {ln!r}"
+            cur["src"] = int(text)
         elif tag == "=":
             cur["e"] = (cur["e"] + " " + text).strip()
         else:
@@ -101,8 +106,10 @@ def render_quiz(lines, tid):
     for it in items:
         assert len(it["o"]) >= 2 and sum(ok for ok, _ in it["o"]) == 1 and it["e"], f"{tid}: quiz needs 2+ options, one +, and = : {it['q']}"
         opts = "".join(f'<button class="qz-opt" data-ok="{int(ok)}">{inline(t)}</button>' for ok, t in it["o"])
-        out.append(f'<div class="qz-item" data-id="{tid}-{hid(it["q"])}"><p class="qz-q">{inline(it["q"])}</p><div class="qz-opts">{opts}</div><div class="qz-exp" hidden>{inline(it["e"])}</div></div>')
-    return f'<div class="kn-quiz"><div class="qz-head">✔ Kiểm tra nhanh <span class="small muted">{len(items)} câu</span></div>{"".join(out)}</div>', len(items)
+        src = f'<p class="qz-src">Từ đề <a href="#" class="qlink" data-q="{it["src"]}">Q{it["src"]}</a></p>' if "src" in it else ""
+        out.append(f'<div class="qz-item" data-id="{tid}-{hid(it["q"])}">{src}<p class="qz-q">{inline(it["q"])}</p><div class="qz-opts">{opts}</div><div class="qz-exp" hidden>{inline(it["e"])}</div></div>')
+    head = "📝 Luyện tập từ đề" if kind == "de" else "✔ Kiểm tra nhanh"
+    return f'<div class="kn-quiz{" kn-quiz-de" if kind == "de" else ""}"><div class="qz-head">{head} <span class="small muted">{len(items)} câu</span></div>{"".join(out)}</div>', len(items)
 
 
 def figure(folder: Path, caption: str, src: str) -> str:
@@ -120,11 +127,12 @@ def render(md: str, folder: Path = Path("."), tid: str = ""):
         if m := FIG.match(ln):
             out.append(figure(folder, m.group(1), m.group(2)))
             i += 1
-        elif QUIZ.match(ln):
+        elif m := QUIZ.match(ln):
+            assert m.group(1) in (None, "de"), m.group(1)
             j = i + 1
             while not QUIZ_END.match(lines[j]):
                 j += 1
-            h, k = render_quiz(lines[i + 1:j], tid)
+            h, k = render_quiz(lines[i + 1:j], tid, m.group(1))
             out.append(h)
             nq += k
             i = j + 1

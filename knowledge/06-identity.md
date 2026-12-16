@@ -61,7 +61,7 @@ Với host Entra-joined, mặc định client phải chạy trên thiết bị c
 | Muốn | Cấu hình |
 |---|---|
 | Bắt **MFA** khi vào AVD | Target resources: **Azure Virtual Desktop** → **Grant: Require MFA** (Q20, Q66) |
-| **Xác thực lại sau N giờ** | **Session: Sign-in frequency** (Q24, Q96, Q168) |
+| **Xác thực lại sau N giờ** | **Session: Sign-in frequency** (Q24, Q95, Q96, Q168, Q336). Target resources (tên cũ Cloud apps) chọn **Azure Virtual Desktop** |
 | Thiết bị phải **compliant** | Grant: Require device to be marked as compliant, cùng mục Grant với MFA (Q110) |
 | Chỉ cho phép từ văn phòng hoặc quốc gia nhất định | **Named locations** + Conditions: Locations (Q108, Q142) |
 | Chỉ áp dụng khi dùng **trình duyệt** | Conditions: **Client apps → Browser** (Q101, Q117) |
@@ -114,4 +114,77 @@ Khi session host join AD on-prem và đặt ở nhiều region Azure, mỗi lầ
 - Đặt RODC ở mỗi region
 - Tăng size VM của session host
 = RODC không hợp vì join domain cần ghi vào AD (Q321, Q333).
+<!-- /quiz -->
+
+## Luyện tập từ đề
+
+Các câu dưới đây được rút gọn từ câu thật trong đề, giữ nguyên tình huống và các lựa chọn chính. Mỗi câu ghi số câu gốc: làm xong, bấm vào số đó để mở câu đầy đủ khi cần xem lại bảng hay hình.
+
+<!-- quiz: de -->
+? Admin1 đã tạo Azure AD DS aaddscontoso.com và muốn dùng chính Admin1 để join session host. Làm gì trước?
+@ 40
++ Thêm Admin1 vào nhóm AAD DC Administrators
+- Gán Admin1 role Global Administrator
+- Tạo OU mới trong managed domain
+- Bật Password Hash Sync
+= Tài khoản join phải thuộc **AAD DC Administrators**. Tài khoản cloud-only có từ trước còn phải đổi mật khẩu.
+? Policy1 (Group1) phải bắt MFA; Policy2 (Group2) phải bắt xác thực lại mỗi 8 giờ. Cấu hình ở đâu?
+@ 20
++ Policy1: Grant controls, Policy2: Session controls (Sign-in frequency)
+- Policy1: Session controls, Policy2: Grant controls
+- Cả hai: Conditions
+= **Grant** = điều kiện cấp quyền (MFA). **Session** = điều khiển phiên (sign-in frequency).
+? Policy1 bắt MFA cho User1 với cloud app Azure Virtual Desktop, không có condition. Mở Exchange Online từ trong phiên AVD có bị hỏi MFA bởi Policy1 không?
+@ 67
+- Có
++ Không
+= Policy chỉ áp cho cloud app được chọn. Exchange Online không nằm trong Policy1.
+? Cấu hình idle session timeout cho host join Azure AD DS. Sửa GPO AADDC Computers từ một máy đã join domain có đạt không?
+@ 69
++ Có
+- Không
+= *Session Time Limits* có trong Computer Configuration, áp qua GPO **AADDC Computers**.
+? Bắt MFA khi người dùng xác thực vào session host có SSO. Chọn cloud app nào trong Conditional Access?
+@ 84
+- Azure Virtual Desktop
++ Microsoft Remote Desktop (nay là Windows Cloud Login)
+- Microsoft Graph
+= *Azure Virtual Desktop* dùng khi subscribe feed; *Microsoft Remote Desktop* dùng khi đăng nhập host bằng Entra SSO.
+? Muốn dùng number matching khi xác thực vào Pool1. Phương thức và nơi cấu hình?
+@ 100
++ Microsoft Authenticator, trong Microsoft Entra admin center
+- SMS, trong Intune
+- OATH token, trong host pool
+= Number matching là tính năng push của **Authenticator**, cấu hình ở Authentication methods của Entra.
+? Host join AD DS contoso.com. User1 sync từ AD, User2 cloud-only, User3 là guest Fabrikam; cả ba được gán app group. Ai đăng nhập được?
+@ 103
++ Chỉ User1
+- User1 và User2
+- Cả ba
+= Host join AD DS cần **danh tính hybrid** có tài khoản trong AD.
+? Người dùng phải xác thực lại mỗi 6 giờ khi dùng AVD. Làm gì trước tiên?
+@ 96
++ Tạo Conditional Access policy
+- Cấu hình Authentication methods policy
+- Bật per-user MFA
+= Sign-in frequency là session control của **Conditional Access**.
+? Policy phải ép phương thức xác thực mạnh cụ thể (ví dụ phishing-resistant) khi dùng trình duyệt. Grant control nào?
+@ 117
+- Require multifactor authentication
++ Require authentication strength
+- Require compliant device
+= *Authentication strength* ép loại phương thức cụ thể. Require MFA chấp nhận mọi phương thức MFA.
+? Pool2 có host Microsoft Entra joined. User1 cloud-only và User2 hybrid có đăng nhập được không?
+@ 111
++ Cả hai đều được
+- Chỉ User2
+- Chỉ User1
+= Host Entra joined chấp nhận mọi user Entra member. Host join AD DS (Pool1) thì chỉ user hybrid.
+? Chỉ cho người dùng từ mạng on-premises (có site-to-site VPN và Azure Firewall) kết nối AVD, ít công nhất. Cấu hình gì?
+@ 142
++ Conditional Access với named location
+- Rule trên Azure Firewall
+- NSG trên subnet session host
+- User-defined route
+= Client tới AVD qua gateway của Microsoft, không qua VNet. Chỉ **Conditional Access** lọc được theo vị trí.
 <!-- /quiz -->

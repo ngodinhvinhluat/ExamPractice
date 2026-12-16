@@ -385,6 +385,10 @@ a.btn { text-decoration: none; }
 .qz-score { margin-left: auto; color: var(--text); font-weight: 600; display: inline-flex; align-items: center; gap: 8px; }
 .qz-item { padding: 8px 0; border-top: 1px solid var(--border); }
 .qz-head + .qz-item { border-top: 0; }
+.kn-quiz-de { border-style: solid; border-color: var(--warn, #c77700); }
+.kn-quiz-de .qz-head { color: var(--warn, #c77700); }
+.qz-src { margin: 0 0 4px !important; font-size: .8rem; color: var(--muted); }
+.qz-src .qlink { font-weight: 600; }
 .qz-q { margin: 0 0 6px !important; font-weight: 550; }
 .qz-opts { display: flex; flex-direction: column; gap: 6px; }
 .qz-opt { font: inherit; text-align: left; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; cursor: pointer; }
