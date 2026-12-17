@@ -1,0 +1,114 @@
+Q9	Azure Traffic Manager
+Q9	Azure Advisor
+Q12	Azure Data Lake Storage
+Q12	Azure NetApp Files
+Q12	Azure Blob Storage Premium
+Q12	Azure Files Standard
+Q13	9.5 Mbps
+Q13	55 Mbps
+Q13	110 Mbps
+Q13	220 Mbps
+Q17	Microsoft 365 E5
+Q17	Office 365 E3
+Q17	Windows 10 Enterprise E3
+Q29	-TaskPath "\Microsoft\Windows\AppxDeploymentClient\" -TaskName
+Q41	Default Desktop
+Q48	Azure Files Premium
+Q59	West US
+Q72	Azure Virtual Desktop
+Q79	Azure Automation
+Q79	Azure Compute
+Q84	Azure Windows VM Sign-in
+Q84	Microsoft Remote Desktop
+Q84	Office 365
+Q84	Windows Virtual Desktop Client
+Q85	Microsoft Defender for Cloud
+Q88	[email protected]
+Q89	Enterprise Mobility + Security E5
+Q89	Microsoft Defender for Servers Plan 1
+Q89	Microsoft Defender for Servers Plan 2
+Q105	Azure Firewall
+Q105	Azure Bastion
+Q108	Conditional Access
+Q108	RDP Shortpath
+Q113	•File share: share1
+Q128	Microsoft Edge
+Q128	RemoteApp and Desktop Connection
+Q128	Remote Desktop Manager
+Q128	Remote Desktop Connection
+Q130	Remote Desktop Connection Broker (RD Connection Broker)
+Q130	Azure Application Gateway
+Q130	Remote Desktop Session Host (RD Session Host)
+Q135	just-in-time (JIT) VM access
+Q167	FSLogix Profile Container
+Q167	app attach
+Q169	Azure Application Gateway WAF_v2
+Q169	Azure Front Door Standard
+Q169	Azure Bastion Standard
+Q169	Azure Application Gateway Standard_v2
+Q173	Windows Cloud Login
+Q173	Microsoft Azure Windows Virtual Machine Sign-in
+Q173	Windows 365
+Q177	OneDrive cloud files
+Q177	Enterprise State Roaming
+Q177	FSLogix profile containers
+Q180	the Microsoft Visual C++ Redistributable
+Q180	.NET Framework 4.8
+Q180	the Remote Desktop WebRTC Redirector Service
+Q180	the Microsoft XNA Framework Redistributable
+Q180	Windows App
+Q204	Event hub
+Q204	Log Analytics workspace
+Q204	Storage account
+Q225	Azure Policy
+Q225	Windows Admin Center
+Q225	Group Policy
+Q227	Azure Site Recovery
+Q227	FSLogix Cloud Cache
+Q227	Azure Backup
+Q233	RemoteFX Graphics
+Q233	Terminal Services Session
+Q233	GPU Engine
+Q233	Terminal Services
+Q241	Azure Virtual Desktop Insights
+Q241	Application Insights
+Q241	VM insights
+Q241	Azure Monitor activity log insights
+Q244	| where UserName == "user1@contoso.com" | sort by TimeGenerated asc, CorrelationId | summarize [answer choice] (CorrelationId) by bin (TimeGenerated, Id)
+Q254	FSLogix application masking
+Q254	MSIX app attach
+Q268	Desktop Virtualization Virtual Machine Contributor
+Q268	Virtual Machine Contributor
+Q268	Virtual Machine Administrator Login
+Q268	Virtual Machine User Login
+Q273	Microsoft Entra Domain Services
+Q273	Microsoft Entra Kerberos
+Q275	the Azure portal
+Q275	Microsoft Intune
+Q275	Windows Autopilot
+Q284	•Azure file share: share1
+Q284	net use F: \\storage1.file.core.windows.net\share1 /user:Azure\[value 1]
+Q287	Windows 365 Enterprise
+Q298	az bicep install
+Q298	az bicep build
+Q298	az bicep publish
+Q298	az deployment group create
+Q298	az desktopvirtualization hostpool create
+Q300	authentication level:i:1
+Q312	Azure File Sync
+Q312	Azure Front Door
+Q327	Service endpoints
+Q327	Address space
+Q327	DNS servers
+Q329	the RSAT:
+Q329	the Azure Virtual Desktop Agent
+Q329	the Microsoft Monitoring Agent
+Q329	the FSLogix agent
+Q331	Desktop Virtualization Session Host Operator
+Q331	Desktop Virtualization Host Pool Contributor
+Q331	Desktop Virtualization User Session Operator
+Q331	Desktop Virtualization Contributor
+Q335	Desktop Virtualization Application Group Contributor
+Q335	Desktop Virtualization Workspace Contributor
+Q335	Desktop Virtualization Application Group Reader
+Q335	User Access Administrator

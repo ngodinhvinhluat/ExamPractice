@@ -20,6 +20,8 @@ python3 -m http.server 8000   # rồi mở http://localhost:8000
 - **Từ vựng đề thi** (`#/vocab`, mở từ tab Học): 403 từ và cụm từ tiếng Anh hay gặp trong đề (cụm từ yêu cầu như *minimize administrative effort*, động từ, từ nối, thuật ngữ AVD/Azure), mỗi mục có nghĩa tiếng Việt, mẹo đọc đề, câu ví dụ lấy từ đề và số câu chứa từ đó (bấm để học các câu đó). Tìm theo tiếng Anh hoặc tiếng Việt, lọc theo nhóm, chế độ ẩn nghĩa để tự kiểm tra, đánh dấu đã thuộc.
 - **Chạm để xem nghĩa**: khi làm câu hỏi, các từ trong từ điển được gạch chân chấm (lần xuất hiện đầu tiên trong câu). Bấm vào từ là hiện nghĩa tiếng Việt ngay tại chỗ, kể cả từ nằm trong đáp án (bấm từ không chọn đáp án). Từ đã thuộc không gạch chân nữa. Nút **Aa Từ vựng** hoặc phím `V` để bật/tắt.
 - **Từ của tôi**: gặp từ chưa có trong từ điển thì bôi đen từ đó trong câu hỏi (hoặc đáp án), bấm **＋ Thêm vào từ điển**, gõ nghĩa (trang gợi ý nghĩa của các từ đã có trong cụm, và có link Google Dịch). Từ được gạch chân màu cam ở mọi câu, nằm trong nhóm "Từ của tôi" của trang Từ vựng, sửa hoặc xóa được. Lưu trong trình duyệt cùng tiến độ (đi kèm khi xuất/nhập file).
+- **Dịch câu hỏi**: nút **🇻🇳 Dịch** (hoặc phím `T`) hiện bản dịch tiếng Việt in nghiêng ngay dưới từng câu của đề, từng đáp án và các nhãn Hotspot/Kéo thả. Mặc định tắt để bạn tự đọc tiếng Anh trước. Tên sản phẩm, số liệu và lệnh không dịch.
+- **Case study song ngữ**: ba case study Litware, Northwind, Contoso được dịch đầy đủ, chọn English / Song ngữ / Tiếng Việt ở đầu hộp thoại. Các bảng trong hình được chép lại thành bảng chữ có dịch (hình gốc vẫn xem được), và từ vựng vẫn gạch chân để bấm xem nghĩa.
 - **Panel Kiến thức liên quan**: khi làm câu hỏi, bấm chủ đề trong lời giải (hoặc nút 📘 Kiến thức, phím `K`) để mở ghi chú ngay bên cạnh, tô sáng đoạn nhắc tới câu đang làm. Panel ẩn trong lúc thi.
 - **Câu có đáp án đáng ngờ**: 37 câu có hộp "Lưu ý về đáp án". Với các câu mà đáp án của tài liệu gốc mâu thuẫn rõ với Microsoft Learn, web chấm theo đáp án đã sửa và vẫn ghi đáp án gốc.
 - **Chế độ Thi**: đếm giờ (mặc định 50 câu, 100 phút), gắn cờ câu cần xem lại, bảng câu hỏi, chỉ hiện đáp án sau khi nộp. Hết giờ tự nộp. Kết quả theo domain, ngưỡng đạt 70%.
@@ -39,6 +41,8 @@ python3 tools/build_data.py /đường/dẫn/az-140-md
 ```
 
 Muốn chuyển một câu sang domain khác thì sửa trường `domain` trong `questions.json` rồi chạy lại lệnh trên.
+
+Bản dịch câu hỏi nằm trong `tools/translations/vi.tsv` (mỗi dòng `câu tiếng Anh<TAB>bản dịch`, câu tách theo dấu câu như trang web). `python3 tools/translations/make_source.py` liệt kê các câu chưa dịch. Case study song ngữ nằm trong `tools/cases_bi.py`.
 
 ## Lưu ý
 
