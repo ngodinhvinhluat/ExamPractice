@@ -1686,7 +1686,7 @@
     q.kw.forEach(([phrase], n) => {
       const rx = new RegExp(phrase.trim().split(/\s+/).map(reEsc).join("\\s+"), "i");
       for (const el of targets) {
-        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (x) => (x.parentElement.closest("a, code, mark.kw, .ix-fix, select") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (x) => (x.parentElement.closest("a, code, mark.kw, .ix-fix, select, .tr") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
         for (let node; (node = walker.nextNode());) {
           const m = rx.exec(node.nodeValue);
           if (!m) continue;
@@ -1705,7 +1705,7 @@
     const q = S && BY_ID.get(S.ids[S.idx]), kw = q && q.kw && q.kw[+el.dataset.n - 1];
     if (!kw) return;
     let p = $("#kwpop");
-    if (!p) { p = document.createElement("div"); p.id = "kwpop"; p.className = "vpop kwpop"; p.setAttribute("role", "dialog"); document.body.append(p); }
+    if (!p) { p = document.createElement("div"); p.id = "kwpop"; p.className = "vpop kwpop"; p.style.position = "absolute"; p.setAttribute("role", "dialog"); document.body.append(p); }
     if (kwFor === el && !p.hidden) return hideKwPop();
     kwFor = el; hideVpop();
     p.innerHTML = el.classList.contains("hint")
