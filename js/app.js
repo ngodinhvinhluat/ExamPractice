@@ -1615,7 +1615,7 @@
     const seen = new Set();
     const targets = $$(".stem p, .opt > span:last-child, .ix-label, table.yn td, .dd-label", root);
     for (const el of targets) {
-      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement.closest("a, code, .vw, .ix-fix, select, .kw-n") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement.closest("a, code, .vw, .ix-fix, select, .cs-vi, .tr, .kw-n") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
       const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
       for (const node of nodes) {
         const text = node.nodeValue; let last = 0, frag = null;
