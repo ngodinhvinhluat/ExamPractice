@@ -11,7 +11,7 @@ Mỗi session host phải thuộc về một hệ thống quản lý danh tính 
 
 **Microsoft Entra Domain Services (managed domain).** Microsoft dựng sẵn một domain được quản lý, lấy người dùng từ Entra ID, kể cả tài khoản cloud-only. Domain này cần **password hash** của người dùng. Tài khoản cloud-only tạo từ trước khi bật dịch vụ chưa có hash, nên người dùng phải **đổi mật khẩu** một lần (Q40). Người được phép join máy vào domain là thành viên nhóm **AAD DC Administrators**. Domain có sẵn hai GPO là **AADDC Users** và **AADDC Computers**.
 
-**Microsoft Entra joined.** Session host join thẳng vào Entra ID, không cần domain nào. Cả tài khoản cloud-only lẫn hybrid đều đăng nhập được, với điều kiện người dùng có role **Virtual Machine User Login** (hoặc Administrator Login) trên máy (Q268). Lưu ý khi dùng FSLogix trên Azure Files: host Entra-joined dùng **Entra Kerberos**, và trước đây chỉ hỗ trợ tài khoản hybrid.
+**Microsoft Entra joined.** Session host join thẳng vào Entra ID, không cần domain nào. Cả tài khoản cloud-only lẫn hybrid đều đăng nhập được, và Microsoft nay hỗ trợ cả **tài khoản khách (guest, external identity)**, nên đề hỏi "ai đăng nhập được host Entra joined" thì chọn cả guest (Q111). Điều kiện chung là người dùng có role **Virtual Machine User Login** (hoặc Administrator Login) trên máy (Q268). Lưu ý khi dùng FSLogix trên Azure Files: host Entra-joined dùng **Entra Kerberos**, và trước đây chỉ hỗ trợ tài khoản hybrid.
 
 ![Kiểu join của host quyết định nguồn tài khoản nào đăng nhập được.](diagrams/join-types.svg)
 
@@ -179,7 +179,7 @@ Các câu dưới đây được rút gọn từ câu thật trong đề, giữ 
 + Cả hai đều được
 - Chỉ User2
 - Chỉ User1
-= Host Entra joined chấp nhận mọi user Entra member. Host join AD DS (Pool1) thì chỉ user hybrid.
+= Host Entra joined chấp nhận user Entra member, và nay cả guest (external identity). Host join AD DS (Pool1) thì chỉ user hybrid.
 ? Chỉ cho người dùng từ mạng on-premises (có site-to-site VPN và Azure Firewall) kết nối AVD, ít công nhất. Cấu hình gì?
 @ 142
 + Conditional Access với named location
