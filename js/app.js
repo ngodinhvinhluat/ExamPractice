@@ -1615,7 +1615,7 @@
     const seen = new Set();
     const targets = $$(".stem p, .opt > span:last-child, .ix-label, table.yn td, .dd-label", root);
     for (const el of targets) {
-      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement.closest("a, code, .vw, .ix-fix, select") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement.closest("a, code, .vw, .ix-fix, select, .kw-n") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
       const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
       for (const node of nodes) {
         const text = node.nodeValue; let last = 0, frag = null;
@@ -1693,6 +1693,8 @@
           const hit = node.splitText(m.index); hit.splitText(m[0].length);
           const mk = document.createElement("mark");
           mk.className = explained ? "kw" : "kw hint"; mk.dataset.n = n + 1; mk.tabIndex = 0; mk.textContent = hit.nodeValue;
+          // the number is its own element, so the keyword stays tappable even when every word in it is a vocabulary word
+          const sup = document.createElement("sup"); sup.className = "kw-n"; sup.textContent = n + 1; sup.title = "Bấm để xem vì sao đây là từ khóa"; mk.append(sup);
           hit.replaceWith(mk);
           return; // first occurrence only
         }
