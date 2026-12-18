@@ -1,5 +1,5 @@
 # Chọn dòng VM theo workload và chi phí
-<!-- refs: vmsizes sizes gpu quota spot reserved ephemeral disks avset -->
+<!-- refs: vmsizes sizes gpu quota spot reserved ephemeral disks avset tempdrive -->
 
 Session host trong AVD là máy ảo Azure, nên câu hỏi "chọn VM nào" xuất hiện ở gần như mọi phần của đề. Cách nghĩ gọn nhất là đi theo năm bước: **người dùng làm việc gì (workload) → dòng VM nào → bao nhiêu vCPU và bao nhiêu máy → loại đĩa nào → trả tiền theo cách nào**. Bài này đi đúng theo thứ tự đó.
 
