@@ -172,8 +172,10 @@ X(110, """Cả hai yêu cầu đều là **Grant controls** của Conditional Ac
 
 Session controls dùng cho sign-in frequency, app enforced restrictions…""", ["cagrant", "ca"])
 
-X(111, """- **Pool1** (session host join **AD DS**): chỉ danh tính **hybrid** (đồng bộ từ AD) đăng nhập được → **User2**.
-- **Pool2** (Microsoft Entra joined): user Entra member đăng nhập được, cả cloud-only (User1) lẫn hybrid (User2). Theo đáp án gốc, User3 (guest) cũng vào được.""", ["entrajoin", "prereq"], warn="Trước đây Microsoft Learn ghi session host Microsoft Entra joined không hỗ trợ tài khoản guest/external. Hỗ trợ external identity mới có gần đây. Nếu đề có lựa chọn \"User1 and User2 only\" cho Pool2, nên cân nhắc lựa chọn đó.")
+X(111, """- **Pool1** (session host join **AD DS**): chỉ danh tính **hybrid** (đồng bộ từ AD) mới có tài khoản trong AD để đăng nhập Windows → **User2**.
+- **Pool2** (Microsoft Entra joined): đăng nhập bằng danh tính Microsoft Entra, nên user member đăng nhập được, cả cloud-only (User1) lẫn hybrid (User2). Microsoft hiện cũng hỗ trợ **external identity (guest)** trên session host Microsoft Entra joined, nên **User3** (guest) cũng đăng nhập được → **User1, User2 và User3**.
+
+Khi đi thi, chọn đáp án này. Một số tài liệu cũ ghi guest không vào được session host Entra joined; điều đó chỉ đúng trước khi Microsoft hỗ trợ external identity.""", ["entrajoin", "extid", "prereq"], warn="Đáp án theo Microsoft Learn hiện tại: session host Microsoft Entra joined hỗ trợ tài khoản guest (external identity), nên Pool2 gồm cả User3. Lựa chọn \"User1 and User2 only\" là theo tài liệu cũ, không nên chọn.")
 
 X(112, """Watermarking được hỗ trợ trên **Windows App/Remote Desktop client cho Windows, macOS, iOS/iPadOS, Android và web client**.
 

@@ -185,7 +185,7 @@ def outbound():
 # ---------------------------------------------------------------- 06 identity
 @diagram
 def join_types():
-    d = D("join-types", 760, 330, "Ba kiểu join: host join AD DS chỉ cho user hybrid; host join Entra Domain Services cho cả user cloud-only khi đã có password hash; host Entra joined cho user Entra với role Virtual Machine User Login")
+    d = D("join-types", 760, 330, "Ba kiểu join: host join AD DS chỉ cho user hybrid; host join Entra Domain Services cho cả user cloud-only khi đã có password hash; host Entra joined cho user Entra (kể cả guest) với role Virtual Machine User Login")
     d.box(20, 20, 180, 60, "AD DS on-prem", "plain", "DC, user tạo ở on-prem")
     d.box(290, 20, 180, 60, "Microsoft Entra ID", "ac", "user hybrid + cloud-only")
     d.box(560, 20, 180, 60, "Entra Domain Services", "plain", "managed domain")
@@ -194,7 +194,7 @@ def join_types():
     d.text(513, 100, "cần password hash", "tm", 11)
     rows = [
         (10, "Host join AD DS", "Đăng nhập được:", "user hybrid (synced)", "cloud-only, guest: không", ""),
-        (280, "Host Entra joined", "Đăng nhập được:", "user hybrid + cloud-only", "cần role VM User Login", "ac"),
+        (280, "Host Entra joined", "Đăng nhập được:", "hybrid, cloud-only, guest", "cần role VM User Login", "ac"),
         (550, "Host join Entra DS", "Đăng nhập được:", "user hybrid + cloud-only", "cloud-only cũ: đổi mật khẩu", ""),
     ]
     for x, t, a, b, c, k in rows:

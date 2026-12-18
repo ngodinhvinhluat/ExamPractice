@@ -438,7 +438,7 @@
 - marked as compliant :: thiết bị compliant cũng là **Grant** control
 
 ## Q111
-- hybrid tenant :: host join AD DS chỉ cho user hybrid; host Entra joined cho user Entra
+- hybrid tenant :: host join AD DS chỉ cho user hybrid; host Entra joined cho mọi user Entra, kể cả guest
 - Which users can sign in :: so loại join trong bảng host pool với loại tài khoản
 
 ## Q112
