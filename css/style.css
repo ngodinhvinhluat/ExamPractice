@@ -524,6 +524,22 @@ tr.kp-hit td { background: var(--warn-soft); }
 .vadd-same { background: var(--accent-soft); border-radius: 8px; padding: 6px 10px; margin-bottom: 4px; }
 #vaddHint a { font-size: .88rem; }
 
+/* ---------- translations ---------- */
+.tr { display: block; color: var(--muted); font-style: italic; font-size: .92em; border-left: 3px solid var(--accent-soft); padding-left: 8px; margin-top: 2px; }
+p.tr { margin: -4px 0 10px; }
+.opt .tr, .dd-item .tr, .pick-item .tr, .ix-label .tr, table.yn td .tr { margin-top: 3px; }
+.cs-vi { display: block; color: var(--muted); font-style: italic; font-weight: 400; font-size: .95em; margin-top: 2px; }
+h4 .cs-vi { color: var(--accent); opacity: .8; }
+.case .vi-only { }
+.cs-tbl { width: 100%; border-collapse: collapse; margin: 4px 0 6px; font-size: .93rem; }
+.cs-tbl th, .cs-tbl td { border: 1px solid var(--border); padding: 6px 8px; vertical-align: top; text-align: left; }
+.cs-tbl th { background: var(--surface-2); }
+.seg { display: inline-flex; margin-left: 12px; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; vertical-align: middle; font-size: .82rem; font-weight: 500; }
+.seg button { border: 0; background: var(--surface); color: var(--text); padding: 4px 10px; cursor: pointer; font: inherit; }
+.seg button + button { border-left: 1px solid var(--border); }
+.seg button.on { background: var(--accent); color: #fff; }
+.vpop, .sel-add { position: fixed; }
+
 /* keywords that decide the answer */
 :root { --hl: #ffe27a; --hl-hint: #fff1b8; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --hl: rgba(240, 176, 86, .38); --hl-hint: rgba(240, 176, 86, .2); } }
