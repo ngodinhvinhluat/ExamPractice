@@ -41,6 +41,7 @@ R = {
     "appgroups": AVD + "manage-app-groups",
     "assignpersonal": AVD + "configure-host-pool-personal-desktop-assignment-type",
     "entrajoin": AVD + "azure-ad-joined-session-hosts",
+    "extid": AVD + "provide-access-external-identities",
     "sso": AVD + "configure-single-sign-on",
     "bcdr": AVD + "disaster-recovery-concepts",
     "updates": AVD + "scheduled-agent-updates",

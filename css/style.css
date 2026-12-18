@@ -546,7 +546,7 @@ h4 .cs-vi { color: var(--accent); opacity: .8; }
 :root[data-theme="dark"] { --hl: rgba(240, 176, 86, .38); --hl-hint: rgba(240, 176, 86, .2); }
 mark.kw { background: var(--hl); color: inherit; border-radius: 3px; padding: 0 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 mark.kw[data-n] { cursor: help; }
-mark.kw[data-n]::after { content: attr(data-n); font-size: .68em; font-weight: 700; vertical-align: super; margin-left: 2px; color: var(--warn); }
+.kw-n { font-size: .68em; font-weight: 700; margin-left: 1px; padding: 0 2px; color: var(--warn); cursor: pointer; }
 mark.kw.hint { background: var(--hl-hint); border-bottom: 2px solid var(--warn); }
 mark.kw[data-n]:hover, mark.kw[data-n]:focus-visible { outline: 2px solid var(--warn); outline-offset: 1px; }
 .kw-list { margin: 4px 0 14px; padding-left: 22px; line-height: 1.55; }
