@@ -65,7 +65,11 @@ def cases_html(md: str) -> dict:
 SOL = load_solutions()
 qs = json.loads((src / "questions.json").read_text(encoding="utf-8"))
 qs.sort(key=lambda q: q["id"])
+# The PDF prints these case questions without the case text in front of them,
+# so the parser left them standalone. Their twins (Q326, Q332) carry the case.
+CASE_FIX = {322: "Contoso", 324: "Contoso"}
 for q in qs:
+    q["case"] = CASE_FIX.get(q["id"], q["case"])
     q.pop("file", None)
     if q["type"] == "DRAG DROP":
         q["type"] = "DRAGDROP"
