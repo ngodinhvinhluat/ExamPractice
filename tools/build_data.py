@@ -17,6 +17,7 @@ from knowledge import load_cards, load_knowledge  # noqa: E402
 from glossary import load_glossary  # noqa: E402
 from cases_bi import CASES as CASES_BI  # noqa: E402
 from translations import load_vi  # noqa: E402
+from keywords import load_keywords, missing as kw_missing  # noqa: E402
 
 src = Path(sys.argv[1] if len(sys.argv) > 1 else "../az-140-md")
 root = Path(__file__).resolve().parent.parent
@@ -85,6 +86,14 @@ for q in qs:
     if q["id"] in Q_TOPICS:
         q["topics"] = Q_TOPICS[q["id"]]
 
+KW = load_keywords(root / "knowledge" / "keywords.md")
+for q in qs:
+    if q["id"] in KW:
+        bad = kw_missing(q, KW[q["id"]])
+        if bad:
+            sys.exit(f"keywords.md Q{q['id']}: not found in the question text: {bad}")
+        q["kw"] = KW[q["id"]]
+
 data = {
     "domains": DOMAINS,
     "weights": WEIGHTS,
@@ -104,4 +113,4 @@ data = {
 if (root / "img").exists():
     shutil.rmtree(root / "img")
 shutil.copytree(src / "img", root / "img")
-print(f"{len(data['vi'])} translated sentences,", f"{len(data['glossary'])} glossary terms ({sum(1 for g in data['glossary'] if not g['n'])} unused),", f"{len(data['cards'])} cards, {sum(t['nquiz'] for t in TOPICS)} quick checks,", f"{len(TOPICS)} topics ({sum('topics' in q for q in qs)} questions linked), {sum('ix' in q for q in qs)} interactive, {sum('sol' in q for q in qs)} solutions, {sum('warn' in q for q in qs)} flagged,", f"{len(qs)} questions, {len(data['cases'])} cases, {len(list((root/'img').iterdir()))} images")
+print(f"{len(data['vi'])} translated sentences,", f"{len(data['glossary'])} glossary terms ({sum(1 for g in data['glossary'] if not g['n'])} unused),", f"{len(data['cards'])} cards, {sum(t['nquiz'] for t in TOPICS)} quick checks,", f"{len(TOPICS)} topics ({sum('topics' in q for q in qs)} questions linked), {sum('ix' in q for q in qs)} interactive, {sum('sol' in q for q in qs)} solutions, {sum('warn' in q for q in qs)} flagged,", f"{sum('kw' in q for q in qs)} with keywords,", f"{len(qs)} questions, {len(data['cases'])} cases, {len(list((root/'img').iterdir()))} images")

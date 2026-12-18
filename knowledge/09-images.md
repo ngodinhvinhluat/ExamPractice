@@ -1,5 +1,5 @@
 # Image tùy chỉnh và Azure Compute Gallery
-<!-- refs: gallery imgver sysprep imagebuilder customimage lang optimize tempdrive -->
+<!-- refs: gallery imgver sysprep imagebuilder customimage lang optimize -->
 
 Mọi session host trong một host pool phải giống hệt nhau. Cách làm điều đó là tạo **một image chuẩn** (Windows đã cài sẵn ứng dụng, FSLogix, ngôn ngữ, bản cập nhật…) rồi tạo tất cả máy từ image đó. Quy trình gồm bốn bước:
 

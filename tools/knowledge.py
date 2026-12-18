@@ -209,6 +209,11 @@ def load_knowledge(folder: Path, sol_keys: dict, all_ids: set, valid_refs: set):
         for q in qids:
             q_topics.setdefault(q, []).append(tid)
         topics.append({"id": tid, "title": title, "toc": toc, "html": body, "qids": qids, "nquiz": nq})
+    # A question that needs several notes is practised only in the note studied last
+    # (notes are read in file order), so its list never asks about a later note.
+    # q_topics keeps every related note for the side panel.
+    for t in topics:
+        t["qids"] = [q for q in t["qids"] if q_topics[q][-1] == t["id"]]
     return topics, q_topics
 
 

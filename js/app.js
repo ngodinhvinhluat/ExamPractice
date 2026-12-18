@@ -96,11 +96,11 @@
     const oldRefs = (q.refs || []).filter((u) => !(q.solRefs || []).includes(u));
     const refs = [...(q.solRefs || []), ...oldRefs];
     const refList = refs.length ? `<div class="label">Tài liệu Microsoft Learn</div><ul class="refs">${refs.map((u) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(learnTitle(u))}</a></li>`).join("")}</ul>` : "";
-    if (!q.sol) return `<div class="label">Giải thích</div><div class="expl">${orig}</div>${refList}`;
+    if (!q.sol) return `${kwListHtml(q)}<div class="label">Giải thích</div><div class="expl">${orig}</div>${refList}`;
     const warn = q.warn ? `<div class="sol-warn"><strong>⚠ Lưu ý về đáp án:</strong> ${inl(q.warn)}${q.origAnswer ? ` <span class="muted">(Đáp án gốc: ${esc(q.origAnswer.join(", "))})</span>` : ""}</div>` : "";
     const topics = (q.topics || []).filter((t) => KN_BY.has(t));
     const kn = topics.length ? `<div class="label">Kiến thức liên quan <span class="muted small">(bấm để mở ngay bên cạnh)</span></div><div class="kn-links">${topics.map((t) => `<button class="chip" data-kn="${t}" data-knq="${q.id}">📘 ${esc(KN_BY.get(t).title)}</button>`).join("")}</div>` : "";
-    return `<div class="label">Lời giải</div>${warn}<div class="sol">${md(q.sol)}</div>${kn}${refList}
+    return `${kwListHtml(q)}<div class="label">Lời giải</div>${warn}<div class="sol">${md(q.sol)}</div>${kn}${refList}
       <details class="orig"><summary>Giải thích gốc (tiếng Anh)</summary><div class="expl">${orig}</div></details>`;
   }
   const imgs = (arr, alt) => (arr || []).map((s) => `<img class="zoom" src="${esc(s)}" alt="${alt}">`).join("");
@@ -206,7 +206,7 @@
     const h = location.hash.replace(/^#\/?/, "");
     const [view, arg] = h.split("/");
     $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.nav === (view || "home") || (view === "quiz" && S && a.dataset.nav === S.mode) || (view === "vocab" && a.dataset.nav === "study")));
-    hideVpop(); hideSelBtn(); rebuildGL();
+    hideVpop(); hideKwPop(); hideSelBtn(); rebuildGL();
     window.scrollTo(0, 0);
     if (view !== "quiz") hideKn();
     if (view === "cards") return viewCards(arg);
@@ -465,6 +465,7 @@
         ${reviewing() ? `<a class="btn primary" href="#/result">Kết quả</a>` : ""}
         ${VI_N ? `<button class="btn ${trOn() ? "on" : ""}" id="trBtn" title="Hiện/ẩn bản dịch tiếng Việt dưới câu hỏi (phím T)">🇻🇳 Dịch</button>` : ""}
         ${GL.length ? `<button class="btn ${vocabOn() ? "on" : ""}" id="vocabBtn" title="Bật/tắt gạch chân từ vựng (phím V)">Aa Từ vựng</button>` : ""}
+        ${q.kw && knAllowed() && !key ? `<button class="btn ${prefs.kw ? "on" : ""}" id="kwBtn" title="Tô sáng từ khóa quyết định đáp án ngay khi đọc đề (phím H). Sau khi kiểm tra, từ khóa luôn được tô kèm giải thích.">🔑 Gợi ý từ khóa</button>` : ""}
         ${knAllowed() ? `<button class="btn ${prefs.kn ? "on" : ""}" id="knBtn" title="Mở/ẩn panel kiến thức bên cạnh (phím K)">📘 Kiến thức</button>` : ""}
         ${S.mode === "study" ? `<button class="btn" id="finish">Kết thúc</button>` : ""}
       </div>
@@ -507,7 +508,7 @@
           <div class="legend">${exam && !S.submitted
             ? `<span><i style="background:var(--accent-soft);border-color:var(--accent)"></i>Đã trả lời</span><span><i style="background:var(--warn)"></i>Gắn cờ</span>`
             : `<span><i style="background:var(--ok-soft);border-color:var(--ok)"></i>Đúng</span><span><i style="background:var(--bad-soft);border-color:var(--bad)"></i>Sai</span>`}</div>
-          <div class="kbd">${ix ? (q.ix.kind === "drag" || q.ix.kind === "order" ? "Kéo thả, hoặc bấm một lựa chọn rồi bấm vào ô · " : "") : "<kbd>A</kbd>–<kbd>F</kbd> chọn · "}<kbd>Enter</kbd> kiểm tra/tiếp · <kbd>←</kbd><kbd>→</kbd> chuyển câu · <kbd>S</kbd> đánh dấu${exam ? " · <kbd>R</kbd> gắn cờ" : ""}${GL.length ? " · <kbd>V</kbd> gạch chân từ vựng" : ""}${VI_N ? " · <kbd>T</kbd> bản dịch" : ""}</div>
+          <div class="kbd">${ix ? (q.ix.kind === "drag" || q.ix.kind === "order" ? "Kéo thả, hoặc bấm một lựa chọn rồi bấm vào ô · " : "") : "<kbd>A</kbd>–<kbd>F</kbd> chọn · "}<kbd>Enter</kbd> kiểm tra/tiếp · <kbd>←</kbd><kbd>→</kbd> chuyển câu · <kbd>S</kbd> đánh dấu${exam ? " · <kbd>R</kbd> gắn cờ" : ""}${GL.length ? " · <kbd>V</kbd> gạch chân từ vựng" : ""}${q.kw && knAllowed() && !key ? " · <kbd>H</kbd> gợi ý từ khóa" : ""}${VI_N ? " · <kbd>T</kbd> bản dịch" : ""}</div>
         </aside>
       </div>`;
     bindQuiz(q, a);
@@ -516,8 +517,10 @@
       const txt = t ? t.nodeValue.trim() : "";
       if (txt && VI[txt]) el.insertAdjacentHTML("beforeend", `<span class="tr">${esc(VI[txt])}</span>`);
     });
+    if (q.kw && knAllowed() && (key || prefs.kw)) kwMark($("#qcard"), q, key);
     vocabMark($("#qcard"));
     if ($("#trBtn")) $("#trBtn").onclick = () => { prefs.tr = !prefs.tr; savePrefs(); const y = scrollY; viewQuiz(); scrollTo(0, y); };
+    if ($("#kwBtn")) $("#kwBtn").onclick = () => { prefs.kw = !prefs.kw; savePrefs(); viewQuiz(); toast(prefs.kw ? "Đã bật gợi ý từ khóa trước khi trả lời" : "Đã tắt gợi ý từ khóa. Từ khóa vẫn hiện sau khi kiểm tra"); };
     if ($("#vocabBtn")) $("#vocabBtn").onclick = () => { prefs.vocab = !vocabOn(); savePrefs(); viewQuiz(); toast(vocabOn() ? "Đã bật gạch chân từ vựng" : "Đã tắt gạch chân từ vựng"); };
     updPalInfo();
     if (knAllowed() && prefs.kn) openKn(q.topics || [], null, q.id, true); else hideKn();
@@ -625,6 +628,7 @@
       if (k === "K" && $("#knBtn")) { e.preventDefault(); return $("#knBtn").click(); }
       if (k === "V" && $("#vocabBtn")) { e.preventDefault(); return $("#vocabBtn").click(); }
       if (k === "T" && $("#trBtn")) { e.preventDefault(); return $("#trBtn").click(); }
+      if (k === "H" && $("#kwBtn")) { e.preventDefault(); return $("#kwBtn").click(); }
       if (k === "ARROWRIGHT") { e.preventDefault(); return move(1); }
       if (k === "ARROWLEFT") { e.preventDefault(); return move(-1); }
       if (k === "ENTER") { e.preventDefault(); return next(); }
@@ -1714,6 +1718,59 @@
   }, true);
   window.addEventListener("resize", hideVpop);
   document.addEventListener("scroll", (e) => { if (!e.target.closest?.("#vpop")) hideVpop(); }, true);
+
+  /* keywords that decide the answer (knowledge/keywords.md): highlighted in the question, explained after checking */
+  const kwListHtml = (q) => (q.kw ? `<div class="label">🔑 Từ khóa quyết định đáp án</div>
+    <ol class="kw-list">${q.kw.map(([p, n]) => `<li><mark class="kw">${esc(p)}</mark> <span class="kw-arrow">→</span> ${inl(n)}</li>`).join("")}</ol>` : "");
+  function kwMark(root, q, explained) {
+    if (!root) return;
+    const targets = $$(".stem p, .opt > span:last-child, .ix-label, table.yn td, .dd-label", root);
+    q.kw.forEach(([phrase], n) => {
+      const rx = new RegExp(phrase.trim().split(/\s+/).map(reEsc).join("\\s+"), "i");
+      for (const el of targets) {
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (x) => (x.parentElement.closest("a, code, mark.kw, .ix-fix, select, .tr") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+        for (let node; (node = walker.nextNode());) {
+          const m = rx.exec(node.nodeValue);
+          if (!m) continue;
+          const hit = node.splitText(m.index); hit.splitText(m[0].length);
+          const mk = document.createElement("mark");
+          mk.className = explained ? "kw" : "kw hint"; mk.dataset.n = n + 1; mk.tabIndex = 0; mk.textContent = hit.nodeValue;
+          hit.replaceWith(mk);
+          return; // first occurrence only
+        }
+      }
+    });
+  }
+  let kwFor = null;
+  function hideKwPop() { const p = $("#kwpop"); if (p) p.hidden = true; kwFor = null; }
+  function showKwPop(el) {
+    const q = S && BY_ID.get(S.ids[S.idx]), kw = q && q.kw && q.kw[+el.dataset.n - 1];
+    if (!kw) return;
+    let p = $("#kwpop");
+    if (!p) { p = document.createElement("div"); p.id = "kwpop"; p.className = "vpop kwpop"; p.style.position = "absolute"; p.setAttribute("role", "dialog"); document.body.append(p); }
+    if (kwFor === el && !p.hidden) return hideKwPop();
+    kwFor = el; hideVpop();
+    p.innerHTML = el.classList.contains("hint")
+      ? `<div class="vp-term">🔑 Từ khóa ${el.dataset.n}</div><div>Cụm từ này quyết định đáp án. Thử nghĩ xem nó chọn hay loại đáp án nào.</div><div class="vp-note">Giải thích hiện sau khi kiểm tra.</div>`
+      : `<div class="vp-term">🔑 ${esc(kw[0])}</div><div>${inl(kw[1])}</div>`;
+    p.hidden = false;
+    const r = el.getBoundingClientRect(), w = Math.min(340, innerWidth - 16);
+    p.style.width = w + "px";
+    p.style.left = Math.max(scrollX + 8, Math.min(r.left + scrollX, scrollX + innerWidth - w - 8)) + "px";
+    const below = r.bottom + 8 + p.offsetHeight < innerHeight || r.top < p.offsetHeight + 8;
+    p.style.top = (below ? r.bottom + scrollY + 6 : r.top + scrollY - p.offsetHeight - 6) + "px";
+  }
+  // capture phase, like the vocabulary popover: a tap on a highlighted keyword inside an answer button explains it instead of choosing the answer
+  document.addEventListener("click", (e) => {
+    const k = e.target.closest("mark.kw[data-n]");
+    if (k && !e.target.closest(".vw")) { e.preventDefault(); e.stopPropagation(); showKwPop(k); return; }
+    if (!e.target.closest("#kwpop")) hideKwPop();
+  }, true);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && $("#kwpop") && !$("#kwpop").hidden) { hideKwPop(); return; }
+    if (e.key === "Enter" && e.target.matches?.("mark.kw[data-n]")) { e.preventDefault(); e.stopPropagation(); showKwPop(e.target); }
+  }, true);
+  window.addEventListener("resize", hideKwPop);
 
   /* the user's own words: select text in a question -> "Thêm vào từ điển" */
   let selH = null;
