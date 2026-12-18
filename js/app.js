@@ -17,6 +17,13 @@
   const KN = DATA.knowledge || [];
   const KN_BY = new Map(KN.map((t) => [t.id, t]));
   const GL0 = DATA.glossary || [];
+  const VI = DATA.vi || {};
+  const VI_N = Object.keys(VI).length;
+  // same sentence split as tools/build_data.py
+  const viLine = (line) => line.split(/(?<=[.?!:])\s+(?=[A-Z✑•*])/).map((x) => x.trim()).filter(Boolean).map((x) => VI[x] || x).join(" ");
+  const viText = (t) => { const v = String(t).split("\n").map(viLine).filter(Boolean); return v.join("\n"); };
+  const hasVi = (t) => { const x = String(t).trim(); return !!VI[x] || String(t).split("\n").some((l) => l.split(/(?<=[.?!:])\s+(?=[A-Z✑•*])/).some((y) => VI[y.trim()])); };
+  const trOn = () => !!prefs.tr && VI_N > 0;
   let GL = GL0; // GL0 plus the user's own words (P.mine), see rebuildGL()
   const AUTO = new Set(["MCQ", "MULTI", "YESNO"]);
   const PASS = 70;
@@ -162,10 +169,34 @@
     const kn = e.target.closest("[data-kn]");
     if (kn) openKn(BY_ID.get(+kn.dataset.knq)?.topics || [kn.dataset.kn], kn.dataset.kn, +kn.dataset.knq);
   });
-  function openCase(name) {
-    $("#caseTitle").textContent = "Case study: " + name;
-    $("#caseBody").innerHTML = DATA.cases[name] || "<p>Không có nội dung.</p>";
-    $("#caseDlg").showModal(); $("#caseBody").scrollTop = 0;
+  const CASE_LANG = [["en", "English"], ["bi", "Song ngữ"], ["vi", "Tiếng Việt"]];
+  function caseHtml(name, lang) {
+    const B = (DATA.casesBi || {})[name];
+    if (!B) return DATA.cases[name] || "<p>Không có nội dung.</p>";
+    const two = (en, vi, tag, cls = "") => lang === "en" ? `<${tag} class="${cls}">${esc(en)}</${tag}>`
+      : lang === "vi" ? `<${tag} class="${cls} vi-only">${esc(vi)}</${tag}>`
+      : `<${tag} class="${cls}">${esc(en)}<span class="cs-vi">${esc(vi)}</span></${tag}>`;
+    return B.map((b) => {
+      if (b[0] === "h") return two(b[1], b[2], "h4");
+      if (b[0] === "p") return two(b[1], b[2], "p");
+      if (b[0] === "b") return two(b[1], b[2], "p", "bul");
+      const [, img, hEn, hVi, rows] = b;
+      if (lang === "en") return `<img class="zoom" src="${esc(img)}" alt="case exhibit">`;
+      const cell = (en, vi) => (lang === "vi" || en === vi ? esc(vi) : `${esc(en)}<span class="cs-vi">${esc(vi)}</span>`);
+      return `<div class="tbl-wrap"><table class="cs-tbl"><tr>${hEn.map((h, i) => `<th>${cell(h, hVi[i])}</th>`).join("")}</tr>
+        ${rows.map(([en, vi]) => `<tr>${en.map((c, i) => `<td>${cell(c, vi[i])}</td>`).join("")}</tr>`).join("")}</table></div>
+        <details class="orig small"><summary>Xem bảng gốc (hình)</summary><img class="zoom" src="${esc(img)}" alt="case exhibit"></details>`;
+    }).join("");
+  }
+  function openCase(name, keep) {
+    const lang = prefs.caseLang || "bi", body = $("#caseBody"), top = keep ? body.scrollTop : 0;
+    $("#caseTitle").innerHTML = `Case study: ${esc(name)}${(DATA.casesBi || {})[name] ? `<span class="seg" role="group" aria-label="Ngôn ngữ">${CASE_LANG.map(([k, v]) => `<button type="button" class="${lang === k ? "on" : ""}" data-clang="${k}">${v}</button>`).join("")}</span>` : ""}`;
+    body.innerHTML = caseHtml(name, lang);
+    body.dataset.case = name;
+    $$("[data-clang]").forEach((b) => (b.onclick = () => { prefs.caseLang = b.dataset.clang; savePrefs(); openCase(name, true); }));
+    if (lang !== "vi") vocabMark(body, ".case h4, .case p, .cs-tbl td");
+    if (!$("#caseDlg").open) $("#caseDlg").showModal();
+    body.scrollTop = top;
   }
 
   /* ---------- router ---------- */
@@ -432,6 +463,7 @@
         <span class="spacer"></span>
         ${exam && !S.submitted ? `<span class="timer tnum" id="timer">--:--</span><button class="btn primary" id="submit">Nộp bài</button>` : ""}
         ${reviewing() ? `<a class="btn primary" href="#/result">Kết quả</a>` : ""}
+        ${VI_N ? `<button class="btn ${trOn() ? "on" : ""}" id="trBtn" title="Hiện/ẩn bản dịch tiếng Việt dưới câu hỏi (phím T)">🇻🇳 Dịch</button>` : ""}
         ${GL.length ? `<button class="btn ${vocabOn() ? "on" : ""}" id="vocabBtn" title="Bật/tắt gạch chân từ vựng (phím V)">Aa Từ vựng</button>` : ""}
         ${q.kw && knAllowed() && !key ? `<button class="btn ${prefs.kw ? "on" : ""}" id="kwBtn" title="Tô sáng từ khóa quyết định đáp án ngay khi đọc đề (phím H). Sau khi kiểm tra, từ khóa luôn được tô kèm giải thích.">🔑 Gợi ý từ khóa</button>` : ""}
         ${knAllowed() ? `<button class="btn ${prefs.kn ? "on" : ""}" id="knBtn" title="Mở/ẩn panel kiến thức bên cạnh (phím K)">📘 Kiến thức</button>` : ""}
@@ -448,10 +480,10 @@
             ${stat(q.id) && !reviewing() ? `<span class="badge">Đã làm ${stat(q.id).n} lần, đúng ${stat(q.id).c}</span>` : ""}
           </div>
           ${q.case ? `<p class="small muted">Câu này thuộc case study ${q.case}. <a href="#" data-case="${q.case}">Đọc case study</a>.</p>` : ""}
-          <div class="stem">${blocks(q.stem)}</div>
+          <div class="stem">${trOn() ? q.stem.map((b) => (typeof b === "string" ? `<p>${linkify(b)}</p>${hasVi(b) ? `<p class="tr">${esc(viText(b)).replace(/\n/g, "<br>")}</p>` : ""}` : blocks([b]))).join("") : blocks(q.stem)}</div>
           ${ix ? ixHtml(q, a, key) : auto ? `
             ${multi ? `<p class="small muted">Chọn ${needCount(q)} đáp án.</p>` : ""}
-            <div class="opts">${q.options.map((o) => `<button class="opt ${optCls(o)}" data-k="${o.key}" ${key ? "disabled" : ""}><span class="k">${o.key}</span><span>${linkify(o.text)}</span></button>`).join("")}</div>
+            <div class="opts">${q.options.map((o) => `<button class="opt ${optCls(o)}" data-k="${o.key}" ${key ? "disabled" : ""}><span class="k">${o.key}</span><span>${linkify(o.text)}${trOn() && hasVi(o.text) ? `<span class="tr">${esc(viText(o.text))}</span>` : ""}</span></button>`).join("")}</div>
           ` : `
             <div class="label">Answer area</div>
             <div class="area">${imgs(q.answer_area, "answer area")}</div>
@@ -476,12 +508,18 @@
           <div class="legend">${exam && !S.submitted
             ? `<span><i style="background:var(--accent-soft);border-color:var(--accent)"></i>Đã trả lời</span><span><i style="background:var(--warn)"></i>Gắn cờ</span>`
             : `<span><i style="background:var(--ok-soft);border-color:var(--ok)"></i>Đúng</span><span><i style="background:var(--bad-soft);border-color:var(--bad)"></i>Sai</span>`}</div>
-          <div class="kbd">${ix ? (q.ix.kind === "drag" || q.ix.kind === "order" ? "Kéo thả, hoặc bấm một lựa chọn rồi bấm vào ô · " : "") : "<kbd>A</kbd>–<kbd>F</kbd> chọn · "}<kbd>Enter</kbd> kiểm tra/tiếp · <kbd>←</kbd><kbd>→</kbd> chuyển câu · <kbd>S</kbd> đánh dấu${exam ? " · <kbd>R</kbd> gắn cờ" : ""}${GL.length ? " · <kbd>V</kbd> gạch chân từ vựng" : ""}${q.kw && knAllowed() && !key ? " · <kbd>H</kbd> gợi ý từ khóa" : ""}</div>
+          <div class="kbd">${ix ? (q.ix.kind === "drag" || q.ix.kind === "order" ? "Kéo thả, hoặc bấm một lựa chọn rồi bấm vào ô · " : "") : "<kbd>A</kbd>–<kbd>F</kbd> chọn · "}<kbd>Enter</kbd> kiểm tra/tiếp · <kbd>←</kbd><kbd>→</kbd> chuyển câu · <kbd>S</kbd> đánh dấu${exam ? " · <kbd>R</kbd> gắn cờ" : ""}${GL.length ? " · <kbd>V</kbd> gạch chân từ vựng" : ""}${q.kw && knAllowed() && !key ? " · <kbd>H</kbd> gợi ý từ khóa" : ""}${VI_N ? " · <kbd>T</kbd> bản dịch" : ""}</div>
         </aside>
       </div>`;
     bindQuiz(q, a);
+    if (trOn()) $$(".ix-label, .dd-label, .dd-item, table.yn td, .pick-item", $("#qcard")).forEach((el) => {
+      const t = [...el.childNodes].find((n) => n.nodeType === 3 && n.nodeValue.trim());
+      const txt = t ? t.nodeValue.trim() : "";
+      if (txt && VI[txt]) el.insertAdjacentHTML("beforeend", `<span class="tr">${esc(VI[txt])}</span>`);
+    });
     if (q.kw && knAllowed() && (key || prefs.kw)) kwMark($("#qcard"), q, key);
     vocabMark($("#qcard"));
+    if ($("#trBtn")) $("#trBtn").onclick = () => { prefs.tr = !prefs.tr; savePrefs(); const y = scrollY; viewQuiz(); scrollTo(0, y); };
     if ($("#kwBtn")) $("#kwBtn").onclick = () => { prefs.kw = !prefs.kw; savePrefs(); viewQuiz(); toast(prefs.kw ? "Đã bật gợi ý từ khóa trước khi trả lời" : "Đã tắt gợi ý từ khóa. Từ khóa vẫn hiện sau khi kiểm tra"); };
     if ($("#vocabBtn")) $("#vocabBtn").onclick = () => { prefs.vocab = !vocabOn(); savePrefs(); viewQuiz(); toast(vocabOn() ? "Đã bật gạch chân từ vựng" : "Đã tắt gạch chân từ vựng"); };
     updPalInfo();
@@ -589,6 +627,7 @@
       if (/^[1-8]$/.test(k) && auto && q.options[+k - 1]) { e.preventDefault(); return choose(q.options[+k - 1].key); }
       if (k === "K" && $("#knBtn")) { e.preventDefault(); return $("#knBtn").click(); }
       if (k === "V" && $("#vocabBtn")) { e.preventDefault(); return $("#vocabBtn").click(); }
+      if (k === "T" && $("#trBtn")) { e.preventDefault(); return $("#trBtn").click(); }
       if (k === "H" && $("#kwBtn")) { e.preventDefault(); return $("#kwBtn").click(); }
       if (k === "ARROWRIGHT") { e.preventDefault(); return move(1); }
       if (k === "ARROWLEFT") { e.preventDefault(); return move(-1); }
@@ -1609,13 +1648,13 @@
   const glRx = (forms) => new RegExp("(?<![\\w-])(" + forms.slice().sort((a, b) => b.length - a.length).map(reEsc).join("|") + ")(?![\\w-])", "gi");
   let GL_RX = null; // built lazily: underline regex over non-basic, not-yet-known terms
   const glRxReset = () => { GL_RX = null; };
-  function vocabMark(root) {
+  function vocabMark(root, sel) {
     if (!root || !vocabOn() || !GL.length) return;
     if (!GL_RX) { const f = GL.flatMap((g) => (g.basic || isKnown(g.t) ? [] : g.forms)); GL_RX = f.length ? glRx(f) : /(?!)/g; }
     const seen = new Set();
-    const targets = $$(".stem p, .opt > span:last-child, .ix-label, table.yn td, .dd-label", root);
+    const targets = $$(sel || ".stem p, .opt > span:last-child, .ix-label, table.yn td, .dd-label", root);
     for (const el of targets) {
-      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement.closest("a, code, .vw, .ix-fix, select") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement.closest("a, code, .vw, .ix-fix, select, .cs-vi, .tr") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
       const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
       for (const node of nodes) {
         const text = node.nodeValue; let last = 0, frag = null;
@@ -1637,7 +1676,9 @@
   function showVpop(el) {
     const g = GL[+el.dataset.g]; if (!g) return;
     let p = $("#vpop");
-    if (!p) { p = document.createElement("div"); p.id = "vpop"; p.className = "vpop"; p.setAttribute("role", "dialog"); document.body.append(p); }
+    if (!p) { p = document.createElement("div"); p.id = "vpop"; p.className = "vpop"; p.setAttribute("role", "dialog"); }
+    const host = el.closest("dialog[open]") || document.body;
+    if (p.parentNode !== host) host.append(p);
     if (vpopFor === el && !p.hidden) return hideVpop();
     vpopFor = el;
     p.innerHTML = `<div class="vp-term">${esc(g.t)}${g.t.toLowerCase() !== el.textContent.toLowerCase() ? ` <span class="muted small">(${esc(el.textContent)})</span>` : ""}</div>
@@ -1648,9 +1689,9 @@
     p.hidden = false;
     const r = el.getBoundingClientRect(), w = Math.min(340, innerWidth - 16);
     p.style.width = w + "px";
-    p.style.left = Math.max(scrollX + 8, Math.min(r.left + scrollX, scrollX + innerWidth - w - 8)) + "px";
+    p.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px";
     const below = r.bottom + 8 + p.offsetHeight < innerHeight || r.top < p.offsetHeight + 8;
-    p.style.top = (below ? r.bottom + scrollY + 6 : r.top + scrollY - p.offsetHeight - 6) + "px";
+    p.style.top = (below ? r.bottom + 6 : r.top - p.offsetHeight - 6) + "px";
     if (g.mine) {
       $("[data-vedit]", p).onclick = () => { hideVpop(); openAdd(g.t); };
       $("[data-vdel]", p).onclick = () => { hideVpop(); delMine(g.t); };
@@ -1676,6 +1717,7 @@
     if (e.key === "Enter" && e.target.matches?.(".vw")) { e.preventDefault(); e.stopPropagation(); showVpop(e.target); }
   }, true);
   window.addEventListener("resize", hideVpop);
+  document.addEventListener("scroll", (e) => { if (!e.target.closest?.("#vpop")) hideVpop(); }, true);
 
   /* keywords that decide the answer (knowledge/keywords.md): highlighted in the question, explained after checking */
   const kwListHtml = (q) => (q.kw ? `<div class="label">🔑 Từ khóa quyết định đáp án</div>
@@ -1748,11 +1790,12 @@
     if (!sel || sel.isCollapsed || !sel.rangeCount) return hideSelBtn();
     const r = sel.getRangeAt(0), a = r.commonAncestorContainer, el = a.nodeType === 1 ? a : a.parentElement;
     const txt = sel.toString().replace(/\s+/g, " ").trim().replace(/^[^\w]+|[^\w)]+$/g, "");
-    if (!el || !el.closest("#qcard") || el.closest("textarea, input, .dd-pool, .dd-area .dd-slot") || txt.length < 2 || txt.length > 80 || !/[a-z]/i.test(txt) || txt.split(" ").length > 8) return hideSelBtn();
-    const rc = r.getBoundingClientRect(), b = selBtn();
+    if (!el || !el.closest("#qcard, #caseBody") || el.closest("textarea, input, .dd-pool, .dd-area .dd-slot") || txt.length < 2 || txt.length > 80 || !/[a-z]/i.test(txt) || txt.split(" ").length > 8) return hideSelBtn();
+    const rc = r.getBoundingClientRect(), b = selBtn(), host = el.closest("dialog[open]") || document.body;
+    if (b.parentNode !== host) host.append(b);
     b.dataset.t = txt; b.hidden = false;
-    b.style.left = Math.max(scrollX + 8, Math.min(rc.left + scrollX, scrollX + innerWidth - b.offsetWidth - 8)) + "px";
-    b.style.top = rc.bottom + scrollY + 8 + "px";
+    b.style.left = Math.max(8, Math.min(rc.left, innerWidth - b.offsetWidth - 8)) + "px";
+    b.style.top = Math.min(rc.bottom + 8, innerHeight - 44) + "px";
   }
   document.addEventListener("selectionchange", () => { clearTimeout(selH); selH = setTimeout(selCheck, 300); });
 
@@ -1817,6 +1860,7 @@
     const h = location.hash;
     if (h.startsWith("#/quiz") && S) { const y = scrollY; viewQuiz(); scrollTo(0, y); }
     else if (h.startsWith("#/vocab")) viewVocab("");
+    if ($("#caseDlg").open && $("#caseBody").dataset.case) openCase($("#caseBody").dataset.case, true);
   }
 
   const qText = (q) => [...q.stem.filter((x) => typeof x === "string"), ...q.options.map((o) => o.text),
