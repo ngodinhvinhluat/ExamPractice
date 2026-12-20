@@ -15,6 +15,7 @@ from solutions import load_solutions
 from solutions._refs import R as REFS
 from knowledge import load_cards, load_knowledge  # noqa: E402
 from glossary import load_glossary  # noqa: E402
+from sequences import PROCS  # noqa: E402
 from cases_bi import CASES as CASES_BI  # noqa: E402
 from translations import load_vi  # noqa: E402
 from keywords import load_keywords, missing as kw_missing  # noqa: E402
@@ -98,6 +99,24 @@ for q in qs:
             sys.exit(f"keywords.md Q{q['id']}: not found in the question text: {bad}")
         q["kw"] = KW[q["id"]]
 
+SEQ_RE = re.compile(r"in sequence|(?:do|create|run|configure|modify|perform) first\?|\bfirst\?|\bnext\?|\bbefore you (?:can )?(?:deploy|publish)", re.I)
+
+
+def is_seq(q):
+    ix = q.get("ix") or {}
+    if ix.get("kind") == "order" or any(str(it.get("label", "")).startswith("Step") for it in ix.get("items", [])):
+        return True
+    return any(isinstance(s, str) and SEQ_RE.search(s) for s in q["stem"])
+
+
+QIDS = {q["id"] for q in qs}
+TIDS = {t["id"] for t in TOPICS}
+for p in PROCS:
+    assert p["topic"] in TIDS, (p["id"], p["topic"])
+    for i in p["qids"]:
+        assert i in QIDS, (p["id"], i)
+SEQ_Q = sorted({q["id"] for q in qs if is_seq(q)} | {i for p in PROCS for i in p["qids"]})
+
 data = {
     "domains": DOMAINS,
     "weights": WEIGHTS,
@@ -107,6 +126,7 @@ data = {
     "casesBi": CASES_BI,
     "vi": load_vi(Path(__file__).resolve().parent / "translations"),
     "glossary": load_glossary(root / "knowledge" / "glossary.md", qs),
+    "seq": {"procs": PROCS, "qids": SEQ_Q},
     "questions": qs,
 }
 (root / "data").mkdir(exist_ok=True)
