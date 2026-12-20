@@ -36,7 +36,7 @@
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage unavailable */ } };
   const drop = (k) => { try { localStorage.removeItem(k); } catch { /* ignore */ } };
 
-  let P = Object.assign({ stats: {}, bookmarks: [], exams: [], cards: {}, quiz: {}, vocab: [], mine: [] }, load(KEY, {}));
+  let P = Object.assign({ stats: {}, bookmarks: [], exams: [], cards: {}, quiz: {}, vocab: [], mine: [], lab: {} }, load(KEY, {}));
   let S = load(SKEY, null); // active session
   let prefs = Object.assign({ theme: "", study: null, exam: null }, load(PKEY, {}));
   const saveP = () => save(KEY, P);
@@ -215,6 +215,7 @@
     if (view === "result") return S && S.submitted ? viewResult() : go("");
     if (view === "browse") return viewBrowse(arg);
     if (view === "learn") return viewLearn(arg);
+    if (view === "lab") return viewLab(arg);
     if (view === "vocab") return viewVocab(arg ? decodeURIComponent(arg) : "");
     return viewHome();
   }
@@ -249,6 +250,7 @@
         <button class="btn lg" data-q="wrong" ${wrong ? "" : "disabled"}>Ôn ${wrong} câu sai</button>
         <button class="btn lg" data-q="book" ${P.bookmarks.length ? "" : "disabled"}>Ôn câu đánh dấu</button>
         <button class="btn lg" data-q="exam50">Thi thử 50 câu · 100 phút</button>
+        <a class="btn lg" href="#/lab">Lab thứ tự &amp; quy trình</a>
         <a class="btn lg" href="#/cards">Thẻ nhớ${CARDS.length && cardStats(CARDS).due ? ` (${cardStats(CARDS).due} đến hạn)` : ""}</a>
         ${GL.length ? `<a class="btn lg ghost" href="#/vocab">Từ vựng</a>` : ""}
         <a class="btn lg ghost" href="#/browse">Tra cứu câu hỏi</a>
@@ -288,10 +290,10 @@
     };
     $("#imp").onchange = async (e) => {
       const f = e.target.files[0]; if (!f) return;
-      try { const d = JSON.parse(await f.text()); if (!d || typeof d.stats !== "object") throw 0; P = Object.assign({ stats: {}, bookmarks: [], exams: [], cards: {}, quiz: {}, vocab: [], mine: [] }, d); saveP(); toast("Đã nhập tiến độ"); route(); }
+      try { const d = JSON.parse(await f.text()); if (!d || typeof d.stats !== "object") throw 0; P = Object.assign({ stats: {}, bookmarks: [], exams: [], cards: {}, quiz: {}, vocab: [], mine: [], lab: {} }, d); saveP(); toast("Đã nhập tiến độ"); route(); }
       catch { toast("File không hợp lệ"); }
     };
-    $("#reset").onclick = async () => { if (await confirmBox("Xóa toàn bộ tiến độ, câu đánh dấu và lịch sử thi? Không hoàn tác được.")) { P = { stats: {}, bookmarks: [], exams: [], cards: {}, quiz: {}, vocab: [], mine: [] }; saveP(); route(); } };
+    $("#reset").onclick = async () => { if (await confirmBox("Xóa toàn bộ tiến độ, câu đánh dấu và lịch sử thi? Không hoàn tác được.")) { P = { stats: {}, bookmarks: [], exams: [], cards: {}, quiz: {}, vocab: [], mine: [], lab: {} }; saveP(); route(); } };
   }
 
   function quick(kind) {
@@ -312,6 +314,7 @@
     const kw = (cfg.kw || "").trim().toLowerCase();
     const wrong = new Set(wrongIds());
     return QS.filter((q) => {
+      if (cfg.ids && !cfg.ids.includes(q.id)) return false;
       if (!cfg.domains.includes(q.domain) || !cfg.types.includes(q.type)) return false;
       if (cfg.cases === "exclude" && q.case) return false;
       if (cfg.cases === "only" && !q.case) return false;
@@ -416,7 +419,7 @@
     const ids = pickIds(mode, cfg);
     if (!ids.length) return toast("Không có câu nào phù hợp");
     const now = Date.now();
-    const title = mode === "exam" ? `Thi thử ${ids.length} câu` : ({ new: "Câu chưa làm", wrong: "Ôn câu sai", book: "Câu đánh dấu" }[cfg.source] || "Học") + ` (${ids.length} câu)`;
+    const title = mode === "exam" ? `Thi thử ${ids.length} câu` : ({ new: "Câu chưa làm", wrong: "Ôn câu sai", book: "Câu đánh dấu", seq: "Câu thứ tự & quy trình" }[cfg.source] || "Học") + ` (${ids.length} câu)`;
     S = { mode, title, ids, idx: 0, ans: {}, flags: [], start: now, deadline: mode === "exam" ? now + cfg.minutes * 60000 : 0, submitted: false };
     saveS(); go("quiz");
   }
@@ -1076,6 +1079,201 @@
       if (!CS.flip && (e.key === " " || e.key === "Enter")) { e.preventDefault(); return flip(); }
       if (CS.flip && /^[123]$/.test(e.key)) { e.preventDefault(); return gradeCard(+e.key - 1); }
     };
+  }
+
+  /* ---------- lab: thứ tự & quy trình ---------- */
+  const SEQ = DATA.seq || { procs: [], qids: [] };
+  const PROC_BY = new Map(SEQ.procs.map((p) => [p.id, p]));
+  let LB = null;
+  const labStat = (pid) => (P.lab || {})[pid];
+  const labItem = (p, k) => (k[0] === "s" ? p.steps[+k.slice(1)] : p.wrong[+k.slice(1)]);
+  const labVi = () => prefs.labVi !== false;
+  const labTxt = (p, k) => { const it = labItem(p, k); return `${esc(it.t)}${labVi() ? `<div class="tr">${esc(it.vi)}</div>` : ""}`; };
+  // a step is in the right place when every step it depends on is already placed before it
+  const labReady = (p, j, before) => p.steps[j].after.every((a) => before.includes("s" + a));
+  function labRecord(pid, pct) {
+    P.lab = P.lab || {};
+    const s = (P.lab[pid] = P.lab[pid] || { best: 0, n: 0 });
+    s.n++; s.last = pct; s.best = Math.max(s.best, pct); s.t = Date.now(); saveP();
+  }
+  function labStart(pid, mode) {
+    const p = PROC_BY.get(pid);
+    const keys = [...p.steps.map((_, i) => "s" + i), ...p.wrong.map((_, i) => "w" + i)];
+    LB = { pid, mode, pool: shuffle(keys), resp: p.steps.map(() => null), pick: null, checked: false, done: [], miss: 0, bad: [], msg: null };
+    if (mode === "step") labNextOpts(p);
+  }
+  function labNextOpts(p) {
+    const left = p.steps.map((_, i) => i).filter((i) => !LB.done.includes("s" + i));
+    const ready = left.filter((i) => labReady(p, i, LB.done));
+    const notReady = left.filter((i) => !ready.includes(i)).map((i) => "s" + i);
+    const right = "s" + shuffle(ready)[0];
+    const decoys = shuffle([...notReady, ...p.wrong.map((_, i) => "w" + i)]).slice(0, 3);
+    LB.opts = shuffle([right, ...decoys]); LB.bad = [];
+  }
+
+  function viewLab(arg) {
+    if (arg && PROC_BY.has(arg)) {
+      if (!LB || LB.pid !== arg) labStart(arg, prefs.labMode || "sort");
+      return viewLabDrill(PROC_BY.get(arg));
+    }
+    LB = null;
+    const done = SEQ.procs.filter((p) => labStat(p.id)?.best === 100).length;
+    const groups = KN.map((t) => ({ t, ps: SEQ.procs.filter((p) => p.topic === t.id) })).filter((g) => g.ps.length);
+    const todo = SEQ.procs.filter((p) => labStat(p.id)?.best !== 100);
+    app.innerHTML = `
+      <h1>Lab: Thứ tự &amp; quy trình</h1>
+      <p class="muted">Các câu "Which actions should you perform in sequence?" và "What should you do first?" chỉ dễ khi bạn nhớ quy trình. Mỗi bài lab là một quy trình hay ra trong đề: kéo các bước vào đúng thứ tự, có cả những bước gây nhiễu không thuộc quy trình. Sau khi kiểm tra, mỗi bước đều có lý do vì sao nó đứng ở đó.</p>
+      <div class="card row">
+        <div><b>${done}/${SEQ.procs.length}</b> quy trình đã làm đúng hoàn toàn<div class="bar" style="margin-top:6px;width:220px"><span class="ok" style="width:${pct(done, SEQ.procs.length)}%"></span></div></div>
+        <span class="spacer"></span>
+        ${todo.length ? `<button class="btn primary" id="labRand">Làm một bài chưa thuộc</button>` : ""}
+        <button class="btn" id="labQs">Luyện ${SEQ.qids.length} câu thứ tự trong đề</button>
+      </div>
+      ${groups.map((g) => `<h2 class="section-title">${esc(g.t.title)}</h2>
+        <div class="kn-grid">${g.ps.map((p) => { const s = labStat(p.id);
+          return `<a class="card kn-card lab-card" href="#/lab/${p.id}"><b>${esc(p.title)}</b>
+            <span class="small muted">${p.steps.length} bước · ${p.wrong.length} bẫy · ${p.qids.map((i) => "Q" + i).join(", ")}</span>
+            <span class="small">${s ? (s.best === 100 ? '<span class="badge ok">✓ Đã thuộc</span>' : `<span class="badge">Tốt nhất ${s.best}%</span>`) : '<span class="badge">Chưa làm</span>'}</span></a>`; }).join("")}</div>`).join("")}`;
+    $("#labQs").onclick = () => startSession("study", Object.assign(defaultCfg("study"), { ids: SEQ.qids, source: "seq" }));
+    if ($("#labRand")) $("#labRand").onclick = () => go("lab/" + shuffle(todo)[0].id);
+  }
+
+  function viewLabDrill(p) {
+    const i = SEQ.procs.indexOf(p), next = SEQ.procs[(i + 1) % SEQ.procs.length];
+    const t = KN.find((k) => k.id === p.topic);
+    app.innerHTML = `
+      <p class="crumb small"><a href="#/lab">Lab thứ tự</a> › ${i + 1}/${SEQ.procs.length}</p>
+      <h1>${esc(p.title)}</h1>
+      <div class="card lab-goal"><div class="label">Tình huống</div><p>${esc(p.goal)}</p>
+        <p class="small muted">Sắp xếp <b>${p.steps.length} bước</b> theo thứ tự. Có ${p.wrong.length} lựa chọn không thuộc quy trình.</p></div>
+      <div class="row lab-bar">
+        <div class="seg">${[["sort", "Kéo thả cả quy trình"], ["step", "Chọn từng bước"]].map(([k, v]) => `<button class="${LB.mode === k ? "on" : ""}" data-lm="${k}">${v}</button>`).join("")}</div>
+        <span class="spacer"></span>
+        <label class="chip"><input type="checkbox" id="labVi" ${labVi() ? "checked" : ""}> Tiếng Việt</label>
+      </div>
+      <div id="labBody">${LB.mode === "sort" ? labSortHtml(p) : labStepHtml(p)}</div>
+      ${LB.checked || (LB.mode === "step" && LB.done.length === p.steps.length) ? labExplain(p) : ""}
+      <div class="row" style="margin-top:16px">
+        <button class="btn" id="labAgain">Làm lại (xáo trộn)</button>
+        ${t ? `<a class="btn ghost" href="#/learn/${t.id}">Đọc chủ đề: ${esc(t.title)}</a>` : ""}
+        <span class="spacer"></span>
+        <a class="btn primary" href="#/lab/${next.id}">Bài tiếp: ${esc(next.title)} →</a>
+      </div>`;
+    $$("[data-lm]").forEach((b) => (b.onclick = () => { prefs.labMode = b.dataset.lm; savePrefs(); labStart(p.id, b.dataset.lm); viewLabDrill(p); }));
+    $("#labVi").onchange = (e) => { prefs.labVi = e.target.checked; savePrefs(); viewLabDrill(p); };
+    $("#labAgain").onclick = () => { labStart(p.id, LB.mode); viewLabDrill(p); };
+    $$("[data-labq]").forEach((b) => (b.onclick = () => startSession("study", Object.assign(defaultCfg("study"), { ids: p.qids, source: "seq" }))));
+    if (LB.mode === "sort") bindLabSort(p); else bindLabStep(p);
+  }
+
+  function labGrade(p) {
+    return LB.resp.map((k, i) => !!k && k[0] === "s" && labReady(p, +k.slice(1), LB.resp.slice(0, i)));
+  }
+  function labSortHtml(p) {
+    const used = new Set(LB.resp.filter(Boolean));
+    const g = LB.checked ? labGrade(p) : null;
+    const nOk = g ? g.filter(Boolean).length : 0;
+    const why = (k, i) => {
+      if (!g) return "";
+      if (!k) return `<div class="lab-why bad">Bỏ trống.</div>`;
+      const it = labItem(p, k);
+      if (k[0] === "w") return `<div class="lab-why bad">✗ Không thuộc quy trình: ${esc(it.why)}</div>`;
+      if (g[i]) return `<div class="lab-why ok">✓ ${esc(it.why)}</div>`;
+      const need = it.after.filter((a) => !LB.resp.slice(0, i).includes("s" + a)).map((a) => `"${esc(p.steps[a].vi)}"`);
+      return `<div class="lab-why bad">✗ Quá sớm: phải làm sau ${need.join(", ")}.</div>`;
+    };
+    return `${g ? `<div class="card lab-score ${nOk === p.steps.length ? "ok" : "bad"}"><b>${nOk === p.steps.length ? "Chính xác!" : `Đúng ${nOk}/${p.steps.length} vị trí`}</b>
+        ${nOk === p.steps.length ? " Bạn đã nắm quy trình này." : " Xem lý do dưới từng ô, rồi bấm Làm lại để thử thêm."}</div>` : ""}
+      <div class="dd lab-dd${g ? " locked" : ""}">
+      <div class="dd-pool"><div class="label">Các bước (có bước gây nhiễu)</div>
+        ${LB.pool.map((k) => { const isWrong = g && k[0] === "w";
+          return `<div class="dd-item${used.has(k) ? " used" : ""}${LB.pick === k ? " picked" : ""}${isWrong && !used.has(k) ? " trap" : ""}" ${g ? "" : 'draggable="true" tabindex="0"'} data-k="${k}">${labTxt(p, k)}</div>`; }).join("")}</div>
+      <div class="dd-area"><div class="label">Thứ tự thực hiện</div>
+        ${LB.resp.map((k, i) => `<div class="dd-row"><span class="dd-label">Bước ${i + 1}</span>
+          <div class="dd-slot${k ? " filled" : ""}${g ? (g[i] ? " right" : " wrong") : ""}" data-s="${i}" ${k && !g ? 'draggable="true"' : ""}>${k ? `<div>${labTxt(p, k)}</div>` : '<span class="muted">Kéo vào đây</span>'}</div>${why(k, i)}</div>`).join("")}
+        ${g ? "" : `<div class="small muted">Kéo thả, hoặc bấm một bước rồi bấm vào ô. Bấm ô đã điền để bỏ ra.</div>
+          <button class="btn primary" id="labCheck" ${LB.resp.every(Boolean) ? "" : "disabled"}>Kiểm tra</button>`}</div>
+      </div>`;
+  }
+  function bindLabSort(p) {
+    if (LB.checked) return;
+    const re = () => viewLabDrill(p);
+    const place = (k, i) => { LB.resp = LB.resp.map((v) => (v === k ? null : v)); LB.resp[i] = k; LB.pick = null; re(); };
+    $$(".lab-dd .dd-item").forEach((el) => {
+      const k = el.dataset.k;
+      el.ondragstart = (e) => { e.dataTransfer.setData("text/plain", "p:" + k); e.dataTransfer.effectAllowed = "move"; };
+      el.onclick = () => {
+        if (el.classList.contains("used")) return;
+        // tapping a step with no slot chosen fills the first empty slot
+        if (LB.pick === k) { const e = LB.resp.indexOf(null); if (e >= 0) return place(k, e); }
+        LB.pick = LB.pick === k ? null : k; re();
+      };
+      el.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); el.click(); } };
+    });
+    $$(".lab-dd .dd-slot").forEach((el) => {
+      const i = +el.dataset.s;
+      el.ondragstart = (e) => e.dataTransfer.setData("text/plain", "s:" + i);
+      el.ondragover = (e) => { e.preventDefault(); el.classList.add("over"); };
+      el.ondragleave = () => el.classList.remove("over");
+      el.ondrop = (e) => {
+        e.preventDefault(); el.classList.remove("over");
+        const d = e.dataTransfer.getData("text/plain"), t = d.slice(0, 1), v = d.slice(2);
+        if (t === "p") place(v, i);
+        else if (t === "s" && +v !== i) { const tmp = LB.resp[i]; LB.resp[i] = LB.resp[+v]; LB.resp[+v] = tmp; re(); }
+      };
+      el.onclick = () => { if (LB.pick) place(LB.pick, i); else if (LB.resp[i]) { LB.resp[i] = null; re(); } };
+    });
+    const pool = $(".lab-dd .dd-pool");
+    pool.ondragover = (e) => e.preventDefault();
+    pool.ondrop = (e) => { e.preventDefault(); const d = e.dataTransfer.getData("text/plain"); if (d[0] === "s") { LB.resp[+d.slice(2)] = null; re(); } };
+    $("#labCheck").onclick = () => {
+      LB.checked = true;
+      const g = labGrade(p);
+      labRecord(p.id, Math.round((100 * g.filter(Boolean).length) / p.steps.length));
+      re();
+    };
+  }
+
+  function labStepHtml(p) {
+    const fin = LB.done.length === p.steps.length;
+    const score = fin ? Math.round((100 * p.steps.length) / (p.steps.length + LB.miss)) : 0;
+    return `<div class="card lab-steps">
+      <ol class="lab-done">${LB.done.map((k) => `<li><div>${labTxt(p, k)}</div><div class="lab-why ok">✓ ${esc(labItem(p, k).why)}</div></li>`).join("")}
+        ${fin ? "" : `<li class="lab-q"><b>Bước ${LB.done.length + 1} là gì?</b></li>`}</ol>
+      ${fin ? `<div class="lab-score ${LB.miss ? "bad" : "ok"}"><b>Xong quy trình!</b> ${LB.miss ? `Chọn sai ${LB.miss} lần (điểm ${score}%).` : "Không sai lần nào."}</div>`
+        : `<div class="lab-opts">${LB.opts.map((k) => `<button class="opt lab-opt${LB.bad.includes(k) ? " wrong" : ""}" data-o="${k}" ${LB.bad.includes(k) ? "disabled" : ""}>${labTxt(p, k)}</button>`).join("")}</div>`}
+      ${LB.msg ? `<div class="lab-why ${LB.msg.ok ? "ok" : "bad"}">${LB.msg.html}</div>` : ""}
+      <div class="small muted">Đã sai: ${LB.miss} lần</div></div>`;
+  }
+  function bindLabStep(p) {
+    $$(".lab-opt").forEach((b) => (b.onclick = () => {
+      const k = b.dataset.o, it = labItem(p, k);
+      if (k[0] === "s" && labReady(p, +k.slice(1), LB.done)) {
+        LB.done.push(k); LB.msg = null;
+        if (LB.done.length === p.steps.length) labRecord(p.id, Math.round((100 * p.steps.length) / (p.steps.length + LB.miss)));
+        else labNextOpts(p);
+      } else {
+        LB.miss++; LB.bad.push(k);
+        const need = k[0] === "s" ? it.after.filter((a) => !LB.done.includes("s" + a)).map((a) => `"${esc(p.steps[a].vi)}"`) : [];
+        LB.msg = { ok: false, html: k[0] === "w" ? `✗ "${esc(it.vi)}" không thuộc quy trình: ${esc(it.why)}` : `✗ "${esc(it.vi)}" có trong quy trình nhưng chưa tới lượt: phải làm sau ${need.join(", ")}.` };
+      }
+      viewLabDrill(p);
+    }));
+  }
+
+  function labExplain(p) {
+    const flex = p.steps.some((s, i) => (i ? s.after.join() !== String(i - 1) : s.after.length));
+    return `<div class="card lab-key">
+      <h3>Quy trình đúng</h3>
+      ${flex ? `<p class="small muted">Một số bước không phụ thuộc nhau nên có thể đổi chỗ. Cột "Cần trước" cho biết bước nào bắt buộc phải xong trước.</p>` : ""}
+      <ol>${p.steps.map((s, i) => `<li><b>${esc(s.t)}</b>${labVi() ? `<div class="tr">${esc(s.vi)}</div>` : ""}<div class="small">${esc(s.why)}</div>
+        ${flex ? `<div class="small muted">Cần trước: ${s.after.length ? s.after.map((a) => "bước " + (a + 1)).join(", ") : "không, làm lúc nào cũng được"}</div>` : ""}</li>`).join("")}</ol>
+      <h3>Bước gây nhiễu</h3>
+      <ul>${p.wrong.map((w) => `<li><b>${esc(w.t)}</b>${labVi() ? `<div class="tr">${esc(w.vi)}</div>` : ""}<div class="small">${esc(w.why)}</div></li>`).join("")}</ul>
+      ${p.tip ? `<p class="lab-tip">💡 ${esc(p.tip)}</p>` : ""}
+      <div class="row"><span>Câu trong đề: ${p.qids.map((i) => `<span class="badge acc">Q${i}</span>`).join(" ")}</span>
+        <button class="btn" data-labq>Làm ${p.qids.length} câu này ngay</button></div>
+    </div>`;
   }
 
   /* ---------- knowledge widgets ---------- */

@@ -553,3 +553,28 @@ mark.kw[data-n]:hover, mark.kw[data-n]:focus-visible { outline: 2px solid var(--
 .kw-list li { margin: 3px 0; }
 .kw-list li::marker { color: var(--warn); font-weight: 700; }
 .kw-arrow { color: var(--muted); }
+
+/* lab: thứ tự & quy trình */
+.lab-goal p { margin: 4px 0; }
+.lab-bar { margin: 12px 0; }
+.lab-bar .seg { margin-left: 0; font-size: .9rem; }
+.lab-bar .seg button { padding: 7px 14px; }
+.lab-dd .dd-row { gap: 2px; }
+.lab-dd .dd-slot .tr, .lab-opt .tr, .lab-done .tr { margin-top: 3px; }
+.dd-item.trap { border-color: var(--bad); border-style: dashed; }
+.lab-why { font-size: .88rem; margin: 2px 0 6px; padding: 4px 8px; border-radius: 6px; }
+.lab-why.ok { color: var(--ok); background: var(--ok-soft); }
+.lab-why.bad { color: var(--bad); background: var(--bad-soft); }
+.lab-score { margin-bottom: 12px; }
+.lab-score.ok { border-color: var(--ok); background: var(--ok-soft); }
+.lab-score.bad { border-color: var(--bad); background: var(--bad-soft); }
+.lab-steps .lab-score { padding: 10px 12px; border-radius: 8px; border: 1px solid; margin: 10px 0; }
+.lab-done { margin: 0 0 10px; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+.lab-q { color: var(--accent); }
+.lab-opts { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.lab-opt { display: block; text-align: left; width: 100%; }
+.lab-key { margin-top: 16px; }
+.lab-key h3 { margin: 4px 0 8px; }
+.lab-key li { margin-bottom: 8px; }
+.lab-tip { background: var(--warn-soft); padding: 8px 10px; border-radius: 8px; }
+.badge.ok { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
