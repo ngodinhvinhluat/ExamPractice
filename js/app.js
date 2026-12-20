@@ -205,7 +205,7 @@
     clearInterval(timerH);
     const h = location.hash.replace(/^#\/?/, "");
     const [view, arg] = h.split("/");
-    $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.nav === (view || "home") || (view === "quiz" && S && a.dataset.nav === S.mode) || (view === "vocab" && a.dataset.nav === "study")));
+    $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.nav === (view || "home") || (view === "quiz" && S && a.dataset.nav === S.mode) || (view === "vocab" && a.dataset.nav === "study") || (view === "idlab" && a.dataset.nav === "lab")));
     hideVpop(); hideKwPop(); hideSelBtn(); rebuildGL();
     window.scrollTo(0, 0);
     if (view !== "quiz") hideKn();
@@ -216,6 +216,7 @@
     if (view === "browse") return viewBrowse(arg);
     if (view === "learn") return viewLearn(arg);
     if (view === "lab") return viewLab(arg);
+    if (view === "idlab") return viewIdLab(arg);
     if (view === "vocab") return viewVocab(arg ? decodeURIComponent(arg) : "");
     return viewHome();
   }
@@ -251,6 +252,7 @@
         <button class="btn lg" data-q="book" ${P.bookmarks.length ? "" : "disabled"}>Ôn câu đánh dấu</button>
         <button class="btn lg" data-q="exam50">Thi thử 50 câu · 100 phút</button>
         <a class="btn lg" href="#/lab">Lab thứ tự &amp; quy trình</a>
+        ${DATA.idlab ? `<a class="btn lg" href="#/idlab">Lab danh tính &amp; join domain</a>` : ""}
         <a class="btn lg" href="#/cards">Thẻ nhớ${CARDS.length && cardStats(CARDS).due ? ` (${cardStats(CARDS).due} đến hạn)` : ""}</a>
         ${GL.length ? `<a class="btn lg ghost" href="#/vocab">Từ vựng</a>` : ""}
         <a class="btn lg ghost" href="#/browse">Tra cứu câu hỏi</a>
@@ -1122,6 +1124,7 @@
     const todo = SEQ.procs.filter((p) => labStat(p.id)?.best !== 100);
     app.innerHTML = `
       <h1>Lab: Thứ tự &amp; quy trình</h1>
+      ${DATA.idlab ? `<p class="small">Xem thêm: <a href="#/idlab">Lab danh tính, join domain &amp; Conditional Access</a></p>` : ""}
       <p class="muted">Các câu "Which actions should you perform in sequence?" và "What should you do first?" chỉ dễ khi bạn nhớ quy trình. Mỗi bài lab là một quy trình hay ra trong đề: kéo các bước vào đúng thứ tự, có cả những bước gây nhiễu không thuộc quy trình. Sau khi kiểm tra, mỗi bước đều có lý do vì sao nó đứng ở đó.</p>
       <div class="card row">
         <div><b>${done}/${SEQ.procs.length}</b> quy trình đã làm đúng hoàn toàn<div class="bar" style="margin-top:6px;width:220px"><span class="ok" style="width:${pct(done, SEQ.procs.length)}%"></span></div></div>
@@ -1274,6 +1277,241 @@
       <div class="row"><span>Câu trong đề: ${p.qids.map((i) => `<span class="badge acc">Q${i}</span>`).join(" ")}</span>
         <button class="btn" data-labq>Làm ${p.qids.length} câu này ngay</button></div>
     </div>`;
+  }
+
+  /* ---------- lab: danh tính & join domain ---------- */
+  const IDL = DATA.idlab || null;
+  const ID_TABS = [["concepts", "1. Ba khái niệm"], ["sim", "2. Mô phỏng đăng nhập"], ["scen", "3. Tình huống trong đề"], ["ca", "4. Dựng Conditional Access"]];
+  const idStat = () => (P.idlab = P.idlab || { scen: {}, ca: {} });
+  let IDS = null; // scenario/CA drill state
+  const qChips = (ids) => ids.map((i) => `<button class="badge acc idq" data-idq="${i}" title="Mở câu Q${i}">Q${i}</button>`).join(" ");
+  const bindQChips = (root = app) => $$("[data-idq]", root).forEach((b) => (b.onclick = () => studyFrom([+b.dataset.idq], 0, "Lab danh tính")));
+
+  function viewIdLab(arg) {
+    if (!IDL) return go("");
+    const tab = ID_TABS.some(([k]) => k === arg) ? arg : "concepts";
+    const st = idStat();
+    const nS = IDL.scen.filter((s) => st.scen[s.id]).length, nC = IDL.ca.filter((c) => st.ca[c.id]).length;
+    const allQ = [...new Set([...IDL.scen.flatMap((s) => s.qids), ...IDL.ca.flatMap((c) => c.qids)])].sort((a, b) => a - b);
+    app.innerHTML = `
+      <h1>Lab: Danh tính, join domain &amp; Conditional Access</h1>
+      <p class="muted">Ba cái tên AD DS, Microsoft Entra ID và Entra Domain Services xuất hiện trong rất nhiều câu. Lab đi theo bốn bước: hiểu từng khái niệm, tự bật tắt cấu hình để xem ai đăng nhập được, luyện các tình huống lấy từ đề, rồi tự dựng chính sách Conditional Access.</p>
+      <div class="card row">
+        <div><b>${nS}/${IDL.scen.length}</b> tình huống đúng · <b>${nC}/${IDL.ca.length}</b> chính sách CA đúng
+          <div class="bar" style="margin-top:6px;width:220px"><span class="ok" style="width:${pct(nS + nC, IDL.scen.length + IDL.ca.length)}%"></span></div></div>
+        <span class="spacer"></span>
+        <button class="btn" id="idAllQ">Luyện ${allQ.length} câu liên quan trong đề</button>
+      </div>
+      <div class="seg id-tabs" role="tablist">${ID_TABS.map(([k, v]) => `<button role="tab" class="${tab === k ? "on" : ""}" data-idt="${k}">${v}</button>`).join("")}</div>
+      <div id="idBody"></div>`;
+    $$("[data-idt]").forEach((b) => (b.onclick = () => go("idlab/" + b.dataset.idt)));
+    $("#idAllQ").onclick = () => studyFrom(allQ, 0, "Danh tính & join domain");
+    ({ concepts: idConcepts, sim: idSimView, scen: idScenView, ca: idCaView })[tab]($("#idBody"));
+  }
+
+  function idConcepts(el) {
+    const C = IDL.concepts;
+    el.innerHTML = `
+      <div class="id-flow card">
+        <div class="label">Ba dịch vụ nối với nhau thế nào</div>
+        <div class="id-flow-row">
+          <div class="id-node adds">🏢 <b>AD DS</b><span class="small">on-prem, bạn tự vận hành DC</span></div>
+          <div class="id-arrow"><span>Entra Connect / Cloud Sync</span><b>→</b><span class="small muted">đồng bộ user, group, password hash</span></div>
+          <div class="id-node entra">☁️ <b>Microsoft Entra ID</b><span class="small">cloud, đăng nhập AVD, MFA, CA</span></div>
+          <div class="id-arrow"><span>đồng bộ một chiều</span><b>→</b><span class="small muted">tự động khi bật Entra DS</span></div>
+          <div class="id-node entrads">🧰 <b>Entra Domain Services</b><span class="small">managed domain, Microsoft vận hành DC</span></div>
+        </div>
+        <p class="small muted">Không có chiều ngược lại: user tạo trong Entra ID không đi xuống AD DS on-prem, và AD DS với Entra DS là <b>hai domain khác nhau</b>.</p>
+      </div>
+      <div class="kn-grid id-cards">${C.map((c) => `<div class="card id-card ${c.id}">
+        <h3>${c.icon} ${esc(c.name)}</h3>
+        <p><b>${esc(c.one)}</b></p>
+        <p class="lab-tip">🔎 ${esc(c.analogy)}</p>
+        <ul>${c.points.map((p) => `<li>${inl(p)}</li>`).join("")}</ul>
+        <div class="label">Từ khóa nhận ra trong đề</div>
+        <div class="id-keys">${c.keys.map((k) => `<code>${esc(k)}</code>`).join(" ")}</div>
+      </div>`).join("")}</div>
+      <h2 class="section-title">So sánh nhanh</h2>
+      <div class="card table-wrap"><table class="id-table"><thead><tr><th></th>${C.map((c) => `<th>${c.icon} ${esc(c.short)}</th>`).join("")}</tr></thead>
+        <tbody>${IDL.rows.map((r) => `<tr><th>${esc(r[0])}</th>${r.slice(1).map((v) => `<td>${esc(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+      <h2 class="section-title">Ba chữ "hybrid" hay gây nhầm</h2>
+      <div class="grid g3">${IDL.hybrids.map(([h, d]) => `<div class="card"><b>${esc(h)}</b><p class="small">${esc(d)}</p></div>`).join("")}</div>
+      <h2 class="section-title">Cách đọc một câu hỏi danh tính</h2>
+      <div class="card"><ol>
+        <li><b>Session host join vào đâu?</b> Tìm cụm "joined to …": domain on-prem (AD DS), managed domain (Entra DS), hay Microsoft Entra joined.</li>
+        <li><b>User đến từ đâu?</b> Synced/hybrid, cloud-only, hay guest. Kết hợp với bước 1 để biết ai đăng nhập được.</li>
+        <li><b>Cái cần cấu hình thuộc lớp nào?</b> Thiết lập trong Windows → GPO của đúng domain host join, hoặc Intune. Đăng nhập (MFA, vị trí, chu kỳ) → Conditional Access. Storage FSLogix → xác thực đi theo kiểu join của host.</li>
+      </ol>
+      <p class="row"><a class="btn primary" href="#/idlab/sim">Sang bước 2: mô phỏng đăng nhập →</a> <a class="btn ghost" href="#/learn/identity">Đọc bài Danh tính</a></p></div>`;
+  }
+
+  /* sign-in simulator: rules for each step */
+  const SIM_OPTS = {
+    join: [["adds", "AD DS on-prem (domain join)"], ["hybrid", "Microsoft Entra hybrid joined"], ["entrads", "Entra Domain Services (managed domain)"], ["entra", "Microsoft Entra joined"]],
+    user: [["synced", "Hybrid: tạo trong AD, đồng bộ lên Entra"], ["cloud", "Cloud-only (tạo trong Entra ID)"], ["cloudold", "Cloud-only có từ trước khi bật Entra DS, chưa đổi mật khẩu"], ["guest", "Guest B2B (tenant khác)"], ["adonly", "Chỉ có trong AD, chưa đồng bộ"]],
+    client: [["winjoined", "Windows join/đăng ký cùng tenant"], ["winother", "Windows cá nhân, không join"], ["mac", "macOS / Linux / Android / web"]],
+    rdp: [["none", "Không thêm gì"], ["target", "targetisaadjoined:i:1"], ["sso", "enablerdsaadauth:i:1 (bật SSO)"]],
+    store: [["none", "Không dùng FSLogix"], ["files-adds", "Azure Files, AD DS authentication"], ["files-entrads", "Azure Files, identity source Entra DS"], ["files-kerb", "Azure Files, Microsoft Entra Kerberos"], ["anf", "Azure NetApp Files"]],
+  };
+  const simDefault = () => ({ join: "adds", user: "synced", client: "winjoined", rdp: "none", role: true, ag: true, store: "none" });
+  function idSim(s) {
+    const out = [];
+    const step = (title, ok, text, q = []) => out.push({ title, ok, text, q }); // ok: true | false | "warn" | "info"
+    const domainJoin = s.join === "adds" || s.join === "hybrid";
+    const inEntra = s.user !== "adonly";
+    const mgmt = { adds: ["GPO của domain on-prem. Chưa dùng được Intune/Endpoint Manager: muốn dùng thì cấu hình host thành Microsoft Entra hybrid joined.", [76, 135, 151, 208]], hybrid: ["GPO của domain on-prem và Intune (auto-enroll nhờ hybrid join).", [138, 139, 151, 208]],
+      entrads: ["GPO AADDC Users / AADDC Computers (sửa từ máy đã join, bằng tài khoản AAD DC Administrators). GPO on-prem không áp.", [68, 69, 106, 147]], entra: ["Intune. Không có GPO.", [139]] }[s.join];
+    step("Quản lý thiết lập Windows trên host", "info", mgmt[0], mgmt[1]);
+    // 1. feed
+    if (!inEntra) step("① Đăng nhập Entra ID để tải feed", false, "User chưa được đồng bộ nên Entra ID không biết user này. AVD luôn bắt đăng nhập Entra ID trước, nên dừng ở đây.", [113]);
+    else if (!s.ag) step("① Đăng nhập Entra ID để tải feed", false, "Đăng nhập được Entra ID nhưng feed trống: user chưa được gán vào application group.", [129, 123]);
+    else step("① Đăng nhập Entra ID để tải feed", true, s.user === "guest" ? "Guest đăng nhập bằng tài khoản tenant nhà và thấy app group đã gán." : "User có trong Entra ID và đã được gán application group.", [129]);
+    if (out[out.length - 1].ok !== true) return out;
+    // 2. connection / authentication path to the host
+    if (s.join === "entra") {
+      if (s.user === "guest" && s.rdp !== "sso") { step("② Xác thực tới session host", false, "Guest (external identity) chỉ kết nối được khi bật SSO bằng Microsoft Entra authentication (enablerdsaadauth:i:1).", [111]); return out; }
+      if (s.client !== "winjoined" && s.rdp === "none") { step("② Xác thực tới session host", false, "Host Entra joined, nhưng thiết bị không join cùng tenant nên không xác thực được kiểu cũ. Thêm targetisaadjoined:i:1 (đăng nhập bằng username/password) hoặc bật SSO.", [289, 261, 300]); return out; }
+      step("② Xác thực tới session host", true, s.rdp === "sso" ? "SSO bằng Microsoft Entra authentication (app Windows Cloud Login). Mọi loại client đều dùng được." : s.client === "winjoined" ? "Thiết bị Windows join/đăng ký cùng tenant nên xác thực trực tiếp được." : "targetisaadjoined:i:1 cho phép đăng nhập bằng username/password từ thiết bị không join.", s.rdp === "sso" ? [173, 84] : [261]);
+    } else {
+      step("② Xác thực tới session host", true, s.rdp === "none" ? "Host join domain: client gửi username/password, host hỏi DC bằng Kerberos/NTLM." : `Host join domain nên ${s.rdp === "target" ? "targetisaadjoined:i:1 không có tác dụng (chỉ dành cho host Entra joined)" : "SSO cần thêm Entra Kerberos cho host join domain, ngoài phạm vi đề"}. Đăng nhập bằng username/password như bình thường.`, []);
+    }
+    // 3. Windows sign-in
+    const W = "③ Đăng nhập Windows trên host";
+    if (domainJoin) {
+      if (s.user === "synced") step(W, true, "User có tài khoản trong AD DS nên DC xác thực được.", [103]);
+      else { step(W, false, `Host join AD DS chỉ nhận tài khoản có trong AD. ${s.user === "guest" ? "Guest" : "User cloud-only"} không có tài khoản AD.`, [103, 111]); return out; }
+    } else if (s.join === "entrads") {
+      if (s.user === "guest") { step(W, false, "Guest không có password hash trong tenant của bạn, nên không đăng nhập được managed domain. (Đề chỉ cho guest vào host Entra joined.)", [111]); return out; }
+      if (s.user === "cloudold") { step(W, false, "User cloud-only có từ trước khi bật Entra DS chưa có password hash trong managed domain. Cho user đổi mật khẩu một lần là được.", [40]); return out; }
+      step(W, true, s.user === "synced" ? "User hybrid được đồng bộ Entra ID → Entra DS (cần bật password hash sync trên Entra Connect)." : "User cloud-only đã có password hash nên managed domain xác thực được.", [40]);
+    } else {
+      if (!s.role) { step(W, false, "Báo lỗi \"your account is not configured to sign in\": thiếu role Virtual Machine User Login (hoặc Administrator Login) trên VM/resource group.", [268]); return out; }
+      step(W, true, `Host Entra joined nhận ${({ synced: "user hybrid", cloud: "user cloud-only", cloudold: "user cloud-only", guest: "guest" })[s.user]} có role Virtual Machine User Login.`, [268, 111]);
+    }
+    // 4. FSLogix
+    const F = "④ Mount profile FSLogix";
+    const hostTxt = { adds: "AD DS", hybrid: "AD DS (hybrid joined)", entrads: "Entra DS", entra: "Entra joined" }[s.join];
+    if (s.store === "none") step(F, "info", "Không dùng FSLogix: profile nằm cục bộ trên host, đổi host là mất profile.", []);
+    else if (s.store === "files-adds") {
+      if (domainJoin && s.user === "synced") step(F, true, "Storage join cùng domain AD DS với host. Gán role Storage File Data SMB Share Contributor + quyền NTFS.", [137, 164]);
+      else step(F, false, `Storage xác thực bằng AD DS on-prem, nhưng host là ${hostTxt}. Xác thực storage phải khớp với nơi host join${s.join === "entrads" ? ": join storage vào managed domain Entra DS" : s.join === "entra" ? ": dùng Microsoft Entra Kerberos" : ""}.`, s.join === "entrads" ? [187] : [273]);
+    } else if (s.store === "files-entrads") {
+      if (s.join === "entrads") step(F, true, "Bật identity source Entra Domain Services trên storage account, khớp với managed domain của host.", [114, 187, 288]);
+      else step(F, false, `Identity source Entra DS chỉ dành cho host join managed domain. Host này là ${hostTxt}.`, [114, 187]);
+    } else if (s.store === "files-kerb") {
+      if (s.join === "adds" || s.join === "entrads") step(F, false, `Entra Kerberos dành cho host Entra joined hoặc hybrid joined. Host ${hostTxt} thì dùng ${s.join === "adds" ? "AD DS authentication" : "identity source Entra DS"}.`, [273]);
+      else if (s.user === "synced") step(F, true, "Host lấy Kerberos ticket từ Entra ID để mount SMB. User hybrid có SID AD nên gán NTFS được.", [273, 160, 113]);
+      else step(F, "warn", "Theo đáp án đề: không được. Entra Kerberos cho Azure Files cần user hybrid (Q113, Q174). Tài liệu Microsoft mới hỗ trợ thêm cloud-only và guest, nhưng đi thi thì chọn hybrid.", [113, 90, 174]);
+    } else if (s.store === "anf") {
+      if (s.join === "entra") step(F, false, "Volume SMB của Azure NetApp Files phải join AD DS hoặc Entra DS qua Active Directory connection. Host Entra joined không có domain, dùng Azure Files + Entra Kerberos.", [170]);
+      else step(F, true, `Tạo Active Directory connection tới ${s.join === "entrads" ? "managed domain Entra DS" : "domain AD DS"}, rồi tạo SMB volume.`, [22, 150]);
+    }
+    return out;
+  }
+
+  let SIM = null;
+  function idSimView(el) {
+    SIM = SIM || simDefault();
+    const sel = (k, label) => `<label class="id-f"><span class="label">${label}</span><select data-sim="${k}">${SIM_OPTS[k].map(([v, t]) => `<option value="${v}" ${SIM[k] === v ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`;
+    const res = idSim(SIM);
+    const fail = res.find((r) => r.ok === false), warn = res.find((r) => r.ok === "warn");
+    const icon = (ok) => ({ true: "✓", false: "✗", warn: "⚠", info: "ℹ" })[ok];
+    el.innerHTML = `
+      <p class="muted">Đổi từng lựa chọn và xem đăng nhập dừng ở đâu. Mỗi bước có lý do và số câu trong đề. Bấm các nút "Tình huống trong đề" để nạp nhanh một cấu hình.</p>
+      <div class="card"><div class="label">Tình huống trong đề</div>
+        <div class="row" style="flex-wrap:wrap;gap:6px">${IDL.presets.map((p, i) => `<button class="chip" data-pre="${i}">${esc(p.label)}</button>`).join("")}
+          <button class="chip" data-pre="reset">↺ Mặc định</button></div></div>
+      <div class="id-sim">
+        <div class="card id-sim-in">
+          ${sel("join", "Session host join vào")}
+          ${sel("user", "Tài khoản người dùng")}
+          ${sel("client", "Thiết bị của người dùng")}
+          ${sel("rdp", "RDP property của host pool")}
+          <label class="chip"><input type="checkbox" data-simc="ag" ${SIM.ag ? "checked" : ""}> Đã gán vào application group</label>
+          <label class="chip"><input type="checkbox" data-simc="role" ${SIM.role ? "checked" : ""}> Có role Virtual Machine User Login <span class="small muted">(chỉ host Entra joined cần)</span></label>
+          ${sel("store", "Lưu profile FSLogix trên")}
+        </div>
+        <div class="card id-sim-out">
+          <div class="lab-score ${fail ? "bad" : warn ? "warn" : "ok"}"><b>${fail ? "✗ Không vào được" : warn ? "⚠ Vào được Windows, profile tùy đáp án" : "✓ Vào được desktop"}</b>${fail ? ` · dừng ở: ${esc(fail.title.replace(/^\S+ /, ""))}` : ""}</div>
+          <ol class="id-steps">${res.map((r) => `<li class="${r.ok === true ? "ok" : r.ok === false ? "bad" : r.ok}"><span class="id-ic">${icon(r.ok)}</span><div><b>${esc(r.title)}</b><div class="small">${esc(r.text)}</div>${r.q.length ? `<div class="small">${qChips(r.q)}</div>` : ""}</div></li>`).join("")}</ol>
+          ${fail ? `<p class="small muted">Các bước sau không chạy vì đã dừng ở bước trên.</p>` : ""}
+        </div>
+      </div>
+      <p class="row"><a class="btn primary" href="#/idlab/scen">Sang bước 3: tình huống trong đề →</a></p>`;
+    $$("[data-sim]", el).forEach((s) => (s.onchange = () => { SIM[s.dataset.sim] = s.value; idSimView(el); }));
+    $$("[data-simc]", el).forEach((c) => (c.onchange = () => { SIM[c.dataset.simc] = c.checked; idSimView(el); }));
+    $$("[data-pre]", el).forEach((b) => (b.onclick = () => { SIM = b.dataset.pre === "reset" ? simDefault() : Object.assign(simDefault(), IDL.presets[+b.dataset.pre].s); idSimView(el); }));
+    bindQChips(el);
+  }
+
+  function idScenView(el) {
+    const st = idStat();
+    if (!IDS || IDS.kind !== "scen") IDS = { kind: "scen", order: {}, picked: {}, first: {} };
+    const groups = [...new Set(IDL.scen.map((s) => s.group))];
+    el.innerHTML = `
+      <p class="muted">Mỗi tình huống rút gọn từ các câu trong đề. Chọn một đáp án để xem giải thích. Kết quả lần chọn đầu tiên được lưu vào tiến độ.</p>
+      <div class="row"><button class="btn" id="idScenReset">Làm lại tất cả (xáo trộn)</button>
+        <button class="btn ghost" id="idScenWrong">Chỉ hiện câu chưa đúng</button></div>
+      ${groups.map((g) => `<h2 class="section-title">${esc(g)}</h2>${IDL.scen.filter((s) => s.group === g && (!IDS.onlyWrong || !st.scen[s.id])).map((s) => {
+        const ord = (IDS.order[s.id] = IDS.order[s.id] || shuffle(s.opts.map((_, i) => i)));
+        const pk = IDS.picked[s.id];
+        return `<div class="card id-scen" data-sc="${s.id}">
+          <p><b>${esc(s.q)}</b> ${st.scen[s.id] ? '<span class="badge ok">✓</span>' : ""}</p>
+          <div class="lab-opts">${ord.map((i, n) => `<button class="opt${pk != null ? (i === 0 ? " right" : pk === i ? " wrong" : "") : ""}" data-o="${i}" ${pk != null ? "disabled" : ""}><span class="k">${"ABCD"[n]}</span><span>${esc(s.opts[i])}</span></button>`).join("")}</div>
+          ${pk != null ? `<div class="lab-why ${pk === 0 ? "ok" : "bad"}">${pk === 0 ? "✓ Đúng." : "✗ Chưa đúng."} ${esc(s.why)}</div><div class="small">Câu trong đề: ${qChips(s.qids)}</div>` : ""}
+        </div>`; }).join("")}`).join("")}
+      <p class="row"><a class="btn primary" href="#/idlab/ca">Sang bước 4: dựng Conditional Access →</a></p>`;
+    $$(".id-scen", el).forEach((card) => {
+      const s = IDL.scen.find((x) => x.id === card.dataset.sc);
+      $$(".opt", card).forEach((b) => (b.onclick = () => {
+        const i = +b.dataset.o;
+        IDS.picked[s.id] = i;
+        if (!(s.id in IDS.first)) { IDS.first[s.id] = i === 0; if (i === 0) st.scen[s.id] = Date.now(); else delete st.scen[s.id]; saveP(); }
+        const y = window.scrollY; idScenView(el); window.scrollTo(0, y);
+      }));
+    });
+    $("#idScenReset").onclick = () => { IDS = null; idScenView(el); };
+    $("#idScenWrong").onclick = () => { IDS.onlyWrong = !IDS.onlyWrong; idScenView(el); };
+    bindQChips(el);
+  }
+
+  function idCaView(el) {
+    const st = idStat();
+    if (!IDS || IDS.kind !== "ca") IDS = { kind: "ca", resp: {}, checked: {} };
+    el.innerHTML = `
+      <p class="muted">Một chính sách Conditional Access có ba phần: <b>áp cho ai và ứng dụng nào</b> (Users, Target resources), <b>khi nào</b> (Conditions), và <b>yêu cầu gì</b> (Grant để cho phép/chặn, Session để điều khiển phiên). Với mỗi yêu cầu, chọn giá trị cho từng ô rồi bấm Kiểm tra.</p>
+      <div class="card id-ca-legend small">
+        <b>Mẹo nhớ:</b> MFA, compliant device, authentication strength, Block → <b>Grant</b>. Xác thực lại sau N giờ → <b>Session: Sign-in frequency</b>. Văn phòng/quốc gia → <b>Conditions: Locations</b>. Trình duyệt → <b>Conditions: Client apps</b>. Tải feed → app <b>Azure Virtual Desktop</b>. Đăng nhập host có SSO → app <b>Windows Cloud Login</b>.
+      </div>
+      ${IDL.ca.map((c, n) => {
+        const r = (IDS.resp[c.id] = IDS.resp[c.id] || {}), chk = IDS.checked[c.id];
+        return `<div class="card id-ca" data-ca="${c.id}">
+          <p><b>${n + 1}. ${esc(c.req)}</b> ${st.ca[c.id] ? '<span class="badge ok">✓</span>' : ""}</p>
+          <div class="id-ca-grid">
+            <div class="id-f"><span class="label">Users</span><div class="id-fixed">Nhóm người dùng AVD</div></div>
+            ${IDL.caSlots.map((sl) => { const ok = chk && c.ans[sl.id].includes(r[sl.id]);
+              return `<label class="id-f${chk ? (ok ? " id-ok" : " id-bad") : ""}"><span class="label">${esc(sl.label)}</span>
+              <select data-slot="${sl.id}" ${chk ? "disabled" : ""}><option value="">— Chọn —</option>${sl.opts.map((o) => `<option ${r[sl.id] === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>
+              ${chk && !ok ? `<span class="small">Đúng: ${esc(c.ans[sl.id].join(" hoặc "))}</span>` : ""}</label>`; }).join("")}
+          </div>
+          ${chk ? `<div class="lab-why ${IDL.caSlots.every((sl) => c.ans[sl.id].includes(r[sl.id])) ? "ok" : "bad"}">${esc(c.why)}</div>
+            <div class="row small">Câu trong đề: ${qChips(c.qids)} <span class="spacer"></span><button class="btn" data-caredo>Làm lại</button></div>`
+            : `<button class="btn primary" data-cacheck ${IDL.caSlots.every((sl) => r[sl.id]) ? "" : "disabled"}>Kiểm tra</button>`}
+        </div>`; }).join("")}`;
+    $$(".id-ca", el).forEach((card) => {
+      const c = IDL.ca.find((x) => x.id === card.dataset.ca), r = IDS.resp[c.id];
+      const re = () => { const y = window.scrollY; idCaView(el); window.scrollTo(0, y); };
+      $$("select", card).forEach((s) => (s.onchange = () => { r[s.dataset.slot] = s.value; re(); }));
+      const ck = $("[data-cacheck]", card);
+      if (ck) ck.onclick = () => {
+        IDS.checked[c.id] = true;
+        if (IDL.caSlots.every((sl) => c.ans[sl.id].includes(r[sl.id]))) st.ca[c.id] = Date.now(); else delete st.ca[c.id];
+        saveP(); re();
+      };
+      const rd = $("[data-caredo]", card);
+      if (rd) rd.onclick = () => { IDS.checked[c.id] = false; IDS.resp[c.id] = {}; re(); };
+    });
+    bindQChips(el);
   }
 
   /* ---------- knowledge widgets ---------- */

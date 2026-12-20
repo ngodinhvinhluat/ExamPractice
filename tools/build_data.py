@@ -16,6 +16,7 @@ from solutions._refs import R as REFS
 from knowledge import load_cards, load_knowledge  # noqa: E402
 from glossary import load_glossary  # noqa: E402
 from sequences import PROCS  # noqa: E402
+from identity_lab import IDLAB  # noqa: E402
 from cases_bi import CASES as CASES_BI  # noqa: E402
 from translations import load_vi  # noqa: E402
 from keywords import load_keywords, missing as kw_missing  # noqa: E402
@@ -115,6 +116,9 @@ for p in PROCS:
     assert p["topic"] in TIDS, (p["id"], p["topic"])
     for i in p["qids"]:
         assert i in QIDS, (p["id"], i)
+for s_ in IDLAB["scen"] + IDLAB["ca"] + IDLAB["presets"]:
+    for i in s_.get("qids", s_.get("q", [])):
+        assert i in QIDS, (s_.get("id", s_.get("label")), i)
 SEQ_Q = sorted({q["id"] for q in qs if is_seq(q)} | {i for p in PROCS for i in p["qids"]})
 
 data = {
@@ -127,6 +131,7 @@ data = {
     "vi": load_vi(Path(__file__).resolve().parent / "translations"),
     "glossary": load_glossary(root / "knowledge" / "glossary.md", qs),
     "seq": {"procs": PROCS, "qids": SEQ_Q},
+    "idlab": IDLAB,
     "questions": qs,
 }
 (root / "data").mkdir(exist_ok=True)
