@@ -182,7 +182,7 @@ kbd { font: inherit; font-size: .75rem; border: 1px solid var(--border); border-
 .dlg { border: 1px solid var(--border); border-radius: 12px; padding: 0; background: var(--surface); color: var(--text); width: min(860px, calc(100vw - 32px)); max-height: calc(100vh - 48px); }
 .dlg.small { width: min(420px, calc(100vw - 32px)); }
 .dlg::backdrop { background: rgba(0, 0, 0, .45); }
-.dlg-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface); }
+.dlg-head { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 2; background: var(--surface); }
 .dlg-head h3 { margin: 0; }
 .dlg-body { padding: 16px 18px; }
 .dlg-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 0 18px 16px; }
