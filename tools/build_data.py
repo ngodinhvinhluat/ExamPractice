@@ -116,7 +116,7 @@ for p in PROCS:
     assert p["topic"] in TIDS, (p["id"], p["topic"])
     for i in p["qids"]:
         assert i in QIDS, (p["id"], i)
-for s_ in IDLAB["scen"] + IDLAB["ca"] + IDLAB["presets"]:
+for s_ in IDLAB["scen"] + IDLAB["ca"] + IDLAB["presets"] + IDLAB["drill"]:
     for i in s_.get("qids", s_.get("q", [])):
         assert i in QIDS, (s_.get("id", s_.get("label")), i)
 SEQ_Q = sorted({q["id"] for q in qs if is_seq(q)} | {i for p in PROCS for i in p["qids"]})
