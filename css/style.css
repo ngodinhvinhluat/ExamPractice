@@ -622,3 +622,18 @@ mark.kw[data-n]:hover, mark.kw[data-n]:focus-visible { outline: 2px solid var(--
 .id-fixed { padding: 7px 8px; border: 1px dashed var(--border); border-radius: 8px; color: var(--muted); }
 .id-ca-legend { background: var(--accent-soft); }
 .g3 { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+
+/* repeated mistakes */
+.cmp { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin: 10px 0 14px; }
+.cmp .label { margin-top: 0; }
+.cmp-row { border-left: 3px solid var(--border); padding: 6px 12px; margin: 6px 0; border-radius: 6px; overflow-wrap: anywhere; }
+.cmp-row.bad { border-left-color: var(--bad); background: var(--bad-soft); }
+.cmp-row.ok { border-left-color: var(--ok); background: var(--ok-soft); }
+.cmp-h { font-size: .82rem; font-weight: 600; }
+.cmp-row.bad .cmp-h { color: var(--bad); } .cmp-row.ok .cmp-h { color: var(--ok); }
+.cmp-row .pill { font-size: .75rem; padding: 1px 8px; background: var(--bad); color: var(--surface); }
+.cmp-l { font-weight: 600; margin-top: 8px; }
+.cmp-why { font-size: .92rem; margin-top: 4px; }
+.df { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
+.hard-list { list-style: none; padding: 0; margin: 0 0 12px; }
+.hard-list li { padding: 7px 0; border-bottom: 1px solid var(--border); }
