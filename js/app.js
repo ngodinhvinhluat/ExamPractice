@@ -1359,7 +1359,6 @@
     const todo = SEQ.procs.filter((p) => labStat(p.id)?.best !== 100);
     app.innerHTML = `
       <h1>Lab: Thứ tự &amp; quy trình</h1>
-      <p class="small">Luyện câu bạn sai nhiều lần: <a href="#/hardlab">Lab câu hay sai (${hardIds().length})</a></p>
       ${DATA.idlab ? `<p class="small">Xem thêm: <a href="#/idlab">Lab danh tính, join domain &amp; Conditional Access</a></p>` : ""}
       <p class="muted">Các câu "Which actions should you perform in sequence?" và "What should you do first?" chỉ dễ khi bạn nhớ quy trình. Mỗi bài lab là một quy trình hay ra trong đề: kéo các bước vào đúng thứ tự, có cả những bước gây nhiễu không thuộc quy trình. Sau khi kiểm tra, mỗi bước đều có lý do vì sao nó đứng ở đó.</p>
       <div class="card row">
@@ -1367,6 +1366,7 @@
         <span class="spacer"></span>
         ${todo.length ? `<button class="btn primary" id="labRand">Làm một bài chưa thuộc</button>` : ""}
         <button class="btn" id="labQs">Luyện ${SEQ.qids.length} câu thứ tự trong đề</button>
+        <a class="btn" href="#/hardlab">Lab câu hay sai (${hardIds().length})</a>
       </div>
       ${groups.map((g) => `<h2 class="section-title">${esc(g.t.title)}</h2>
         <div class="kn-grid">${g.ps.map((p) => { const s = labStat(p.id);
