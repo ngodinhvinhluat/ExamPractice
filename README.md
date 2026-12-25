@@ -29,6 +29,9 @@ python3 -m http.server 8000   # rồi mở http://localhost:8000
 - **Hotspot / Kéo thả** (125 câu) làm trực tiếp trên web và được chấm tự động: ô `[answer choice]` thành dropdown, bảng Yes/No thành nút radio, câu bấm vào màn hình thành ô tick, kéo thả kéo được thật (hoặc bấm lựa chọn rồi bấm ô, tiện trên điện thoại). Khi xem đáp án, từng ô sai được đánh dấu kèm đáp án đúng; hình gốc vẫn xem được.
 - **Lọc**: theo domain, loại câu, case study, từ khóa hoặc số câu; câu chưa làm, câu sai, câu đánh dấu. Bài thi có thể chia số câu theo trọng số domain của đề thật.
 - **Ôn câu sai**: câu sai ở lần làm gần nhất tự vào danh sách ôn, làm đúng thì ra khỏi danh sách.
+- **Câu hay sai**: gom riêng câu sai từ 3 lần trở lên và đúng dưới một nửa số lần làm, câu sai nhiều nhất đứng trước.
+- **Lab câu hay sai** (`#/hardlab`): mỗi câu quay lại nhiều lần, xen kẽ và đổi vị trí đáp án, cho đến khi đúng 3 lần liên tiếp. Kết quả lab lưu riêng, không tính vào số lần làm.
+- **Bắt lỗi khi chọn sai**: trang lưu đáp án sai đã chọn, đếm số lần lặp lại, đặt cạnh đáp án đúng và gạch chân chỗ khác nhau.
 - **Case study** (Litware, Northwind, Contoso): mở nội dung case trong cửa sổ ngay cạnh câu hỏi. Khi trộn ngẫu nhiên, các câu cùng case được xếp liền nhau.
 - **Lưu tiến độ** trong trình duyệt (localStorage): thống kê từng câu, câu đánh dấu, lịch sử thi, phiên đang làm dở (tải lại trang không mất). Xuất/nhập file JSON để chuyển máy.
 - Tra cứu câu hỏi, giao diện sáng/tối, dùng được trên điện thoại, phím tắt (`A`–`F`, `1`–`6`, `Enter`, `←` `→`, `S` đánh dấu, `R` gắn cờ).

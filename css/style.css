@@ -125,6 +125,26 @@ th { color: var(--muted); font-weight: 500; font-size: .85rem; border-top: 0; }
 .badge { font-size: .78rem; padding: 2px 9px; border-radius: 99px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); white-space: nowrap; }
 .badge.acc { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
 button.badge { cursor: pointer; font: inherit; font-size: .78rem; }
+/* repeated mistakes */
+.cmp { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin: 10px 0 14px; }
+.cmp .label { margin-top: 0; }
+.cmp-row { border-left: 3px solid var(--border); padding: 6px 12px; margin: 6px 0; border-radius: 6px; overflow-wrap: anywhere; }
+.cmp-row.bad { border-left-color: var(--bad); background: var(--bad-soft); }
+.cmp-row.ok { border-left-color: var(--ok); background: var(--ok-soft); }
+.cmp-h { font-size: .82rem; font-weight: 600; }
+.cmp-row.bad .cmp-h { color: var(--bad); } .cmp-row.ok .cmp-h { color: var(--ok); }
+.cmp-row .pill { font-size: .75rem; padding: 1px 8px; background: var(--bad); color: var(--surface); }
+.cmp-l { font-weight: 600; margin-top: 8px; }
+.cmp-why { font-size: .92rem; margin-top: 4px; }
+.df { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 2px; }
+.hard-list { list-style: none; padding: 0; margin: 0 0 12px; }
+.hard-list li { padding: 7px 0; border-bottom: 1px solid var(--border); }
+/* lab: repeated mistakes */
+.hl-run i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--ok); margin-left: 3px; vertical-align: -1px; }
+.hl-run i.on { background: var(--ok); }
+.hl-step { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; margin: 16px 0 10px; padding-top: 12px; border-top: 1px dashed var(--border); }
+.hl-slot { margin-bottom: 14px; }
+.hl-slot .lab-opts { margin-top: 6px; }
 .stem p { margin: 0 0 .7em; white-space: pre-line; }
 .stem img, .area img, .key img, .expl img { max-width: 100%; height: auto; display: block; margin: 8px 0 12px; border-radius: 6px; border: 1px solid var(--border); background: var(--img-bg); cursor: zoom-in; }
 .area { margin-top: 6px; }
