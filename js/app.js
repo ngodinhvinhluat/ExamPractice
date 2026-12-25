@@ -211,6 +211,8 @@
 
   /* ---------- global UI: lightbox, case dialog ---------- */
   document.addEventListener("click", (e) => {
+    // href="#" links are in-page actions: following one would clear the hash and route to home
+    if (e.target.closest('a[href="#"]')) e.preventDefault();
     const z = e.target.closest("img.zoom");
     if (z) { const lb = $("#lightbox"); $("img", lb).src = z.src; lb.hidden = false; return; }
     if (e.target.closest("#lightbox")) { $("#lightbox").hidden = true; return; }
