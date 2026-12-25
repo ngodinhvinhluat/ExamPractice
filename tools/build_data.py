@@ -134,7 +134,7 @@ SEQ_Q = sorted({q["id"] for q in qs if is_seq(q)} | {i for p in PROCS for i in p
 LEARN = {}
 for k, u in REFS.items():
     if k in LEARN_Q:
-        LEARN.setdefault(u, LEARN_Q[k])
+        LEARN[u] = LEARN.get(u) or LEARN_Q[k]
 no_query = sorted({u for q in qs for u in q.get("solRefs", [])} - set(LEARN))
 if no_query:
     sys.exit(f"learn_queries.py: no search phrase for {no_query}")
@@ -146,7 +146,7 @@ data = {
     "knowledge": TOPICS,
     "cards": load_cards(root / "knowledge" / "cards.md", {t["id"] for t in TOPICS}),
     "casesBi": CASES_BI,
-    "learnq": LEARN,
+    "learnq": {u: t for u, t in LEARN.items() if t},
     "vi": load_vi(Path(__file__).resolve().parent / "translations"),
     "glossary": load_glossary(root / "knowledge" / "glossary.md", qs),
     "seq": {"procs": PROCS, "qids": SEQ_Q},

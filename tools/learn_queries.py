@@ -2,16 +2,17 @@
 
 Keys are the short keys of solutions/_refs.py. Shown as search hints in study
 mode and next to the reference links of a solution. The build fails when a page
-used by a solution has no entry here.
+used by a solution has no entry here; None = no phrase finds it. Checked against
+the real Learn search on 2026-12-25: every phrase finds its page in the top 10.
 """
 Q = {
-    "email": "Azure Virtual Desktop email discovery",
-    "clients": "Remote Desktop clients Azure Virtual Desktop",
-    "webclient": "Azure Virtual Desktop web client connect",
+    "email": "email discovery RDS feed",
+    "clients": "connect to Azure Virtual Desktop Windows App",
+    "webclient": "connect to Azure Virtual Desktop Windows App",
     "prereq": "Azure Virtual Desktop prerequisites",
     "terms": "Azure Virtual Desktop terminology",
     "hostpool": "deploy Azure Virtual Desktop host pool",
-    "addhost": "add session hosts to a host pool registration token",
+    "addhost": "add session hosts Azure Virtual Desktop",
     "lb": "host pool load balancing breadth-first depth-first",
     "license": "Azure Virtual Desktop licensing",
     "netconn": "Azure Virtual Desktop network connectivity reverse connect",
@@ -23,7 +24,7 @@ Q = {
     "storefs": "FSLogix storage options Azure Virtual Desktop",
     "anf": "FSLogix profile container Azure NetApp Files",
     "fsfiles": "FSLogix profile container Azure Files Active Directory",
-    "s2d": "FSLogix profile container Storage Spaces Direct",
+    "s2d": "FSLogix container storage options",
     "lang": "Azure Virtual Desktop language packs Windows multi-session",
     "ca": "Azure Virtual Desktop Conditional Access MFA",
     "remotefx": "RemoteFX graphics performance counters",
@@ -40,7 +41,7 @@ Q = {
     "teams": "Teams on Azure Virtual Desktop media optimization",
     "multimedia": "multimedia redirection Azure Virtual Desktop",
     "publishapps": "publish applications RemoteApp Azure Virtual Desktop",
-    "appgroups": "manage application groups Azure Virtual Desktop",
+    "appgroups": "publish RemoteApp Azure Virtual Desktop",
     "assignpersonal": "personal desktop assignment type automatic direct",
     "entrajoin": "Microsoft Entra joined session hosts",
     "extid": "Azure Virtual Desktop external identities",
@@ -50,14 +51,14 @@ Q = {
     "validation": "validation environment host pool",
     "privatelink": "Private Link Azure Virtual Desktop",
     "customimage": "Azure Virtual Desktop golden image customize VHD",
-    "optimize": "VDI optimization recommendations Windows",
+    "optimize": "optimizing Windows VDI role",
     "vmsizes": "session host virtual machine sizing guidelines",
     "autoscaletrouble": "autoscale diagnostics Azure Virtual Desktop",
     "security": "Azure Virtual Desktop security recommendations",
     "proxy": "proxy server guidelines Azure Virtual Desktop",
     "troubleshoot": "troubleshoot Azure Virtual Desktop overview",
     "msixappattach": "add app attach applications Azure Virtual Desktop",
-    "remoteapptrouble": "troubleshoot Remote Desktop client Windows",
+    "remoteapptrouble": None,  # retired page, Learn search no longer returns it
     "sessionhostupdate": "session host update",
     "fslogix": "what is FSLogix",
     "fsprofile": "FSLogix container types",
@@ -76,7 +77,7 @@ Q = {
     "tempdrive": "change drive letter temporary disk Windows VM",
     "quota": "increase VM-family vCPU quota",
     "spot": "Azure Spot Virtual Machines",
-    "reserved": "Azure reservations save costs",
+    "reserved": "what are Azure Reservations",
     "ephemeral": "ephemeral OS disks",
     "disks": "Azure managed disk types",
     "backup": "Azure VM backup overview",
@@ -90,7 +91,7 @@ Q = {
     "filesperm": "Azure Files directory file-level permissions icacls",
     "filesrbac": "Azure Files share-level permissions",
     "fileskerb": "Azure Files Microsoft Entra Kerberos hybrid identities",
-    "filespe": "Azure Files private endpoint network endpoints",
+    "filespe": "configure Azure Files network endpoints",
     "redundancy": "Azure Storage redundancy LRS ZRS GRS",
     "anfsvc": "Azure NetApp Files service levels",
     "anfquick": "Azure NetApp Files create NetApp account capacity pool volume",
