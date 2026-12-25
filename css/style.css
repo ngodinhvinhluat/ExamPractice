@@ -252,6 +252,11 @@ table.yn tr.wrong td { background: var(--bad-soft); }
 .dd-slot { min-height: 42px; border: 2px dashed var(--border); border-radius: 8px; padding: 8px 10px; display: flex; align-items: center; cursor: pointer; }
 .dd-slot.filled { border-style: solid; border-color: var(--accent); background: var(--accent-soft); cursor: grab; }
 .dd-slot.over { border-color: var(--accent); background: var(--accent-soft); }
+.dd:not(.locked) .dd-item:not(.used), .dd:not(.locked) .dd-slot.filled, .rb-roles .rb-role { touch-action: none; user-select: none; -webkit-user-select: none; }
+.dd-pool.over { outline: 2px dashed var(--accent); outline-offset: 4px; border-radius: 8px; }
+.dd-item.dragging, .dd-slot.dragging, .rb-role.dragging { opacity: .4; }
+.dd-ghost { position: fixed; z-index: 1000; margin: 0; pointer-events: none; box-shadow: 0 8px 24px rgba(0,0,0,.18); opacity: .95; cursor: grabbing; }
+.rb-card.over { outline: 2px dashed var(--accent); outline-offset: 2px; }
 .dd.locked .dd-slot { cursor: default; }
 details.orig { margin: 6px 0 10px; }
 details.orig summary { cursor: pointer; color: var(--muted); font-size: .88rem; }

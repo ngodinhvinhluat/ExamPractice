@@ -133,6 +133,58 @@
     return a.length === b.length && a.every((x, i) => x === b[i]);
   }
 
+  /* drag & drop with pointer events (mouse, touch, pen). Native HTML5 drag & drop
+     does not fire on touch screens and can be swallowed when the page runs inside
+     an embedding frame, so items are moved by hand: a ghost follows the pointer and
+     the drop target is found with elementFromPoint. A press without movement stays
+     a normal click, so tap-to-place keeps working.
+     opts: items (selector of draggable elements), targets (selector of drop zones),
+     drop(srcEl, targetEl) called on release over a target. */
+  function ptrDrag(root, opts) {
+    if (!root) return;
+    root.onpointerdown = (e) => {
+      if (e.button !== 0) return;
+      const src = e.target.closest(opts.items);
+      if (!src || !root.contains(src)) return;
+      const x0 = e.clientX, y0 = e.clientY, r = src.getBoundingClientRect();
+      let ghost = null, over = null;
+      const at = (ev) => {
+        if (ghost) ghost.style.display = "none";
+        const el = document.elementFromPoint(ev.clientX, ev.clientY);
+        if (ghost) ghost.style.display = "";
+        const t = el && el.closest(opts.targets);
+        return t && root.contains(t) ? t : null;
+      };
+      const mv = (ev) => {
+        if (!ghost) {
+          if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 6) return;
+          ghost = src.cloneNode(true);
+          ghost.className = src.className + " dd-ghost";
+          Object.assign(ghost.style, { width: r.width + "px", left: r.left + "px", top: r.top + "px" });
+          document.body.append(ghost);
+          src.classList.add("dragging");
+          getSelection()?.removeAllRanges();
+        }
+        ev.preventDefault();
+        ghost.style.transform = `translate(${ev.clientX - x0}px, ${ev.clientY - y0}px)`;
+        const t = at(ev);
+        if (t !== over) { over?.classList.remove("over"); over = t; over?.classList.add("over"); }
+      };
+      const end = (ev) => {
+        removeEventListener("pointermove", mv); removeEventListener("pointerup", end); removeEventListener("pointercancel", end);
+        if (!ghost) return;
+        const t = ev.type === "pointerup" ? at(ev) : null;
+        ghost.remove(); src.classList.remove("dragging"); over?.classList.remove("over");
+        // the release is not a click on whatever lies under the pointer
+        const stop = (c) => { c.stopPropagation(); c.preventDefault(); };
+        addEventListener("click", stop, { capture: true, once: true });
+        setTimeout(() => removeEventListener("click", stop, { capture: true }), 0);
+        if (t && t !== src) opts.drop(src, t);
+      };
+      addEventListener("pointermove", mv, { passive: false }); addEventListener("pointerup", end); addEventListener("pointercancel", end);
+    };
+  }
+
   /* interactive Hotspot / Drag & drop (q.ix) */
   const hasIx = (q) => !!q.ix;
   const isAuto = (q) => AUTO.has(q.type) || hasIx(q);
@@ -672,11 +724,11 @@
     const used = new Set(resp.filter(Boolean));
     return `<div class="dd${key ? " locked" : ""}">
       <div class="dd-pool"><div class="label">${ix.kind === "order" ? "Actions" : "Lựa chọn"}</div>
-        ${ix.pool.map((p, j) => `<div class="dd-item${!ix.reuse && used.has(p) ? " used" : ""}${ddPick === j ? " picked" : ""}" ${key ? "" : 'draggable="true" tabindex="0"'} data-p="${j}">${esc(p)}</div>`).join("")}
+        ${ix.pool.map((p, j) => `<div class="dd-item${!ix.reuse && used.has(p) ? " used" : ""}${ddPick === j ? " picked" : ""}" ${key ? "" : 'tabindex="0"'} data-p="${j}">${esc(p)}</div>`).join("")}
         ${ix.reuse && !key ? '<div class="small muted">Mỗi lựa chọn có thể dùng nhiều lần.</div>' : ""}</div>
       <div class="dd-area"><div class="label">Answer area${ix.kind === "order" ? " (đúng thứ tự)" : ""}</div>
         ${slots.map((s, i) => `<div class="dd-row"><span class="dd-label">${esc(s.label)}</span>
-          <div class="dd-slot${resp[i] ? " filled" : ""}${mark(i)}" data-s="${i}" ${resp[i] && !key ? 'draggable="true"' : ""}>${resp[i] ? esc(resp[i]) : '<span class="muted">Kéo vào đây</span>'}</div></div>${fix(i, s.answer)}`).join("")}
+          <div class="dd-slot${resp[i] ? " filled" : ""}${mark(i)}" data-s="${i}">${resp[i] ? esc(resp[i]) : '<span class="muted">Kéo vào đây</span>'}</div></div>${fix(i, s.answer)}`).join("")}
         ${!key ? '<div class="small muted">Bấm vào ô đã điền để bỏ ra.</div>' : ""}</div>
     </div>${orig}`;
   }
@@ -699,27 +751,24 @@
     };
     $$(".dd-item").forEach((el) => {
       const j = +el.dataset.p;
-      el.ondragstart = (e) => { e.dataTransfer.setData("text/plain", "p:" + j); e.dataTransfer.effectAllowed = "move"; };
       el.onclick = () => { if (el.classList.contains("used")) return; ddPick = ddPick === j ? null : j; viewQuiz(); };
       el.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); el.click(); } };
     });
     $$(".dd-slot").forEach((el) => {
       const i = +el.dataset.s;
-      el.ondragstart = (e) => { e.dataTransfer.setData("text/plain", "s:" + i); };
-      el.ondragover = (e) => { e.preventDefault(); el.classList.add("over"); };
-      el.ondragleave = () => el.classList.remove("over");
-      el.ondrop = (e) => {
-        e.preventDefault(); el.classList.remove("over");
-        const [t, n] = e.dataTransfer.getData("text/plain").split(":");
-        if (t === "p") place(+n, i);
-        else if (t === "s" && +n !== i) { const tmp = resp[i]; resp[i] = resp[+n]; resp[+n] = tmp ?? null; changed(); }
-      };
       el.onclick = () => { if (ddPick !== null) place(ddPick, i); else if (resp[i]) { resp[i] = null; changed(); } };
     });
-    // dropping a filled slot back onto the pool clears it
-    const pool = $(".dd-pool");
-    pool.ondragover = (e) => e.preventDefault();
-    pool.ondrop = (e) => { e.preventDefault(); const [t, n] = e.dataTransfer.getData("text/plain").split(":"); if (t === "s") { resp[+n] = null; changed(); } };
+    // drag a choice onto a slot, a filled slot onto another (swap) or back onto the pool (clear)
+    ptrDrag($(".dd"), {
+      items: ".dd-item:not(.used), .dd-slot.filled",
+      targets: ".dd-slot, .dd-pool",
+      drop: (src, t) => {
+        const s = src.dataset.s, i = t.dataset.s;
+        if (s === undefined) { if (i !== undefined) place(+src.dataset.p, +i); return; }
+        if (i === undefined) { resp[+s] = null; changed(); return; }
+        const tmp = resp[+i]; resp[+i] = resp[+s]; resp[+s] = tmp ?? null; changed();
+      },
+    });
   }
 
   function refreshPal() {
@@ -1190,10 +1239,10 @@
       <div class="dd lab-dd${g ? " locked" : ""}">
       <div class="dd-pool"><div class="label">Các bước (có bước gây nhiễu)</div>
         ${LB.pool.map((k) => { const isWrong = g && k[0] === "w";
-          return `<div class="dd-item${used.has(k) ? " used" : ""}${LB.pick === k ? " picked" : ""}${isWrong && !used.has(k) ? " trap" : ""}" ${g ? "" : 'draggable="true" tabindex="0"'} data-k="${k}">${labTxt(p, k)}</div>`; }).join("")}</div>
+          return `<div class="dd-item${used.has(k) ? " used" : ""}${LB.pick === k ? " picked" : ""}${isWrong && !used.has(k) ? " trap" : ""}" ${g ? "" : 'tabindex="0"'} data-k="${k}">${labTxt(p, k)}</div>`; }).join("")}</div>
       <div class="dd-area"><div class="label">Thứ tự thực hiện</div>
         ${LB.resp.map((k, i) => `<div class="dd-row"><span class="dd-label">Bước ${i + 1}</span>
-          <div class="dd-slot${k ? " filled" : ""}${g ? (g[i] ? " right" : " wrong") : ""}" data-s="${i}" ${k && !g ? 'draggable="true"' : ""}>${k ? `<div>${labTxt(p, k)}</div>` : '<span class="muted">Kéo vào đây</span>'}</div>${why(k, i)}</div>`).join("")}
+          <div class="dd-slot${k ? " filled" : ""}${g ? (g[i] ? " right" : " wrong") : ""}" data-s="${i}">${k ? `<div>${labTxt(p, k)}</div>` : '<span class="muted">Kéo vào đây</span>'}</div>${why(k, i)}</div>`).join("")}
         ${g ? "" : `<div class="small muted">Kéo thả, hoặc bấm một bước rồi bấm vào ô. Bấm ô đã điền để bỏ ra.</div>
           <button class="btn primary" id="labCheck" ${LB.resp.every(Boolean) ? "" : "disabled"}>Kiểm tra</button>`}</div>
       </div>`;
@@ -1204,7 +1253,6 @@
     const place = (k, i) => { LB.resp = LB.resp.map((v) => (v === k ? null : v)); LB.resp[i] = k; LB.pick = null; re(); };
     $$(".lab-dd .dd-item").forEach((el) => {
       const k = el.dataset.k;
-      el.ondragstart = (e) => { e.dataTransfer.setData("text/plain", "p:" + k); e.dataTransfer.effectAllowed = "move"; };
       el.onclick = () => {
         if (el.classList.contains("used")) return;
         // tapping a step with no slot chosen fills the first empty slot
@@ -1215,20 +1263,18 @@
     });
     $$(".lab-dd .dd-slot").forEach((el) => {
       const i = +el.dataset.s;
-      el.ondragstart = (e) => e.dataTransfer.setData("text/plain", "s:" + i);
-      el.ondragover = (e) => { e.preventDefault(); el.classList.add("over"); };
-      el.ondragleave = () => el.classList.remove("over");
-      el.ondrop = (e) => {
-        e.preventDefault(); el.classList.remove("over");
-        const d = e.dataTransfer.getData("text/plain"), t = d.slice(0, 1), v = d.slice(2);
-        if (t === "p") place(v, i);
-        else if (t === "s" && +v !== i) { const tmp = LB.resp[i]; LB.resp[i] = LB.resp[+v]; LB.resp[+v] = tmp; re(); }
-      };
       el.onclick = () => { if (LB.pick) place(LB.pick, i); else if (LB.resp[i]) { LB.resp[i] = null; re(); } };
     });
-    const pool = $(".lab-dd .dd-pool");
-    pool.ondragover = (e) => e.preventDefault();
-    pool.ondrop = (e) => { e.preventDefault(); const d = e.dataTransfer.getData("text/plain"); if (d[0] === "s") { LB.resp[+d.slice(2)] = null; re(); } };
+    ptrDrag($(".lab-dd"), {
+      items: ".dd-item:not(.used), .dd-slot.filled",
+      targets: ".dd-slot, .dd-pool",
+      drop: (src, t) => {
+        const s = src.dataset.s, i = t.dataset.s;
+        if (s === undefined) { if (i !== undefined) place(src.dataset.k, +i); return; }
+        if (i === undefined) { LB.resp[+s] = null; re(); return; }
+        const tmp = LB.resp[+i]; LB.resp[+i] = LB.resp[+s]; LB.resp[+s] = tmp; re();
+      },
+    });
     $("#labCheck").onclick = () => {
       LB.checked = true;
       const g = labGrade(p);
@@ -1854,7 +1900,7 @@
         el.innerHTML = `
           <div class="w-head"><strong>Lab: Chọn role ít quyền nhất</strong><span class="row"><button class="btn ghost" data-act="new">Bộ tình huống khác</button></span></div>
           <p class="small muted">Kéo role vào tình huống, hoặc bấm một role rồi bấm vào tình huống. Có tình huống cần hai role. Bấm vào role trong ô để bỏ ra.</p>
-          <div class="rb-roles">${ROLES.map((r, i) => `<button class="rb-role ${st.pick === i ? "on" : ""}" draggable="true" data-role="${i}">${r}</button>`).join("")}</div>
+          <div class="rb-roles">${ROLES.map((r, i) => `<button class="rb-role ${st.pick === i ? "on" : ""}" data-role="${i}">${r}</button>`).join("")}</div>
           <div class="rb-scen">${st.set.map((i) => {
             const a = st.ans[i] || [], ok = st.checked && a.slice().sort().join() === SC[i][1].slice().sort().join();
             return `<div class="rb-card ${st.checked ? (ok ? "ok" : "bad") : ""}" data-sc="${i}">
@@ -1883,9 +1929,7 @@
         else if (act === "retry") { st.checked = false; render(); }
         else if (act === "new") { newRound(); render(); }
       };
-      el.ondragstart = (e) => { const r = e.target.closest("[data-role]"); if (r) e.dataTransfer.setData("text/plain", r.dataset.role); };
-      el.ondragover = (e) => { if (e.target.closest("[data-sc]")) e.preventDefault(); };
-      el.ondrop = (e) => { const c = e.target.closest("[data-sc]"); if (!c) return; e.preventDefault(); const r = e.dataTransfer.getData("text/plain"); if (r !== "") put(+c.dataset.sc, +r); };
+      ptrDrag(el, { items: "[data-role]", targets: "[data-sc]", drop: (r, c) => put(+c.dataset.sc, +r.dataset.role) });
       render();
     },
 
