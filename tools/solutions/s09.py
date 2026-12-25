@@ -33,7 +33,7 @@ Hai bước có thể làm bằng một lệnh `Convert-VHD -VHDType Fixed`. Com
 
 X(312, """Case Northwind: giảm gián đoạn khi **region hỏng**, RTO nhỏ, ít công failover.
 
-- **Thiết kế**: **mỗi region một host pool** (East US và West US). Một host pool không được chứa session host ở nhiều region.
+- **Thiết kế**: **mỗi region một host pool** (East US và West US). Trộn hai region trong một pool thì không ép được người dùng vào region gần họ và không tách được phần dự phòng.
 - **Dịch vụ**: **FSLogix Cloud Cache** ghi profile đồng thời vào storage ở cả hai region. Khi một region hỏng, người dùng sang region kia vẫn có profile, không phải chờ khôi phục.""", ["bcdr", "fscloudcache"], warn="File gốc chọn Azure File Sync. Dịch vụ này đồng bộ Windows file server với Azure Files, không dùng để giữ profile FSLogix ở hai region. Web chấm theo FSLogix Cloud Cache.")
 
 X(313, """Case Northwind: **session host phải truy cập tài nguyên mạng on-premises** → **VPN Site-to-Site** giữa VNet1 và on-prem (hoặc ExpressRoute).""", ["netconn"])

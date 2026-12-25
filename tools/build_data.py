@@ -3,7 +3,8 @@
 
 Usage: python3 tools/build_data.py <path-to-az-140-md>
 Copies img/ next to index.html and writes data/questions.js, which sets
-window.AZ140 = {questions, cases, domains}. Loading data as a script (not
+window.AZ140 = {questions, cases, domains}. Questions that only the newer
+365-question edition has (Q343 onwards) come from tools/extra/. Loading data as a script (not
 fetch) lets index.html run straight from the file system.
 """
 import html, json, re, shutil, sys
@@ -69,7 +70,12 @@ def cases_html(md: str) -> dict:
 
 SOL = load_solutions()
 qs = json.loads((src / "questions.json").read_text(encoding="utf-8"))
+# Q343+ exist only in the newer PDF; "pdf" is their number there. Q1-Q342 keep
+# their numbers because saved progress and the notes refer to them.
+EXTRA = Path(__file__).resolve().parent / "extra"
+qs += json.loads((EXTRA / "questions.json").read_text(encoding="utf-8"))
 qs.sort(key=lambda q: q["id"])
+assert len({q["id"] for q in qs}) == len(qs), "duplicate question id"
 # The PDF prints these case questions without the case text in front of them,
 # so the parser left them standalone. Their twins (Q326, Q332) carry the case.
 CASE_FIX = {322: "Contoso", 324: "Contoso"}
@@ -166,4 +172,5 @@ data = {
 if (root / "img").exists():
     shutil.rmtree(root / "img")
 shutil.copytree(src / "img", root / "img")
+shutil.copytree(EXTRA / "img", root / "img", dirs_exist_ok=True)
 print(f"{len(data['vi'])} translated sentences,", f"{len(data['glossary'])} glossary terms ({sum(1 for g in data['glossary'] if not g['n'])} unused),", f"{len(data['cards'])} cards, {sum(t['nquiz'] for t in TOPICS)} quick checks,", f"{len(TOPICS)} topics ({sum('topics' in q for q in qs)} questions linked), {sum('ix' in q for q in qs)} interactive, {sum('sol' in q for q in qs)} solutions, {sum('warn' in q for q in qs)} flagged,", f"{sum('kw' in q for q in qs)} with keywords, {sum(len(q.get('no', [])) for q in qs)} wrong choices explained,", f"{len(qs)} questions, {len(data['cases'])} cases, {len(list((root/'img').iterdir()))} images")

@@ -139,7 +139,7 @@ Mặc định, dữ liệu RDP đi qua gateway của AVD bằng TCP. **RDP Short
 
 **Web client không hỗ trợ Shortpath** (Q213).
 
-Khi đã có đường UDP riêng, có thể bật **QoS** để mạng công ty ưu tiên lưu lượng này. Vì QoS đánh dấu gói UDP, nó **cần RDP Shortpath trước** (Q232, Q256). Giá trị DSCP dùng là **46 (Expedited Forwarding)**, áp cho **svchost.exe** (Q239).
+Khi đã có đường UDP riêng, có thể bật **QoS** để mạng công ty ưu tiên lưu lượng này. Vì QoS đánh dấu gói UDP, nó **cần RDP Shortpath trước** (Q232, Q256, Q357). Giá trị DSCP dùng là **46 (Expedited Forwarding)**, áp cho **svchost.exe** (Q239).
 
 <!-- quiz -->
 ? Người dùng dùng web client. RDP Shortpath có hoạt động không?

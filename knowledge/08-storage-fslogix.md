@@ -16,15 +16,18 @@ Profile cần **SMB share**. Blob storage không dùng được, trừ Cloud Cac
 - **Azure NetApp Files**: hiệu năng **cao nhất**, độ trễ dưới 1 ms, nhưng đắt (capacity pool tối thiểu 1–4 TiB). Đáp án khi đề nói "highest IOPS / lowest latency" với hàng nghìn người dùng (Q12, Q150).
 - **Storage Spaces Direct**: cụm VM tự dựng và tự quản lý. Công quản trị cao, chỉ chọn khi đề bắt buộc tự quản.
 
+**Đăng nhập chậm vì profile.** Nếu share đang nằm trên tài khoản standard thì chuyển sang **Azure Files Premium** và bật **SMB Multichannel** để client mở nhiều kết nối song song. Multichannel chỉ có trên share SSD (Q355).
+
 **Loại storage account (hay bị lừa).** Không phải tài khoản nào cũng có file share:
 - **StorageV2 Standard** có Azure Files.
 - **FileStorage** có Azure Files Premium.
 - **StorageV2 Premium, StorageV1 Premium, BlockBlobStorage, BlobStorage** **không có** file share để chứa FSLogix (Q228, Q296, Q322).
+- Đề chỉ yêu cầu chứa được FSLogix và **giảm chi phí** thì chọn StorageV2 **Standard** LRS (Q359).
 - Premium file share có dung lượng tối thiểu 100 GiB. Standard có các tier **Transaction optimized / Hot / Cool** (Q21).
 - Trong đề có bảng nhiều storage account thì loại hết các tài khoản không có file share trước (Q326), rồi loại tiếp tài khoản **khác region** với host pool. Profile được đọc ghi mỗi lần đăng nhập, nên storage phải **cùng region** với session host để độ trễ thấp (Q276).
 - Ngược lại, thứ chỉ cần lưu dạng file VHD như **custom image** thì để trong **blob** của tài khoản **StorageV2 Standard** là rẻ nhất. Profile thì vẫn cần FileStorage hoặc StorageV2 có file share (Q45).
 
-**Dự phòng (redundancy).** Standard hỗ trợ LRS, ZRS, GRS, GZRS. **Premium chỉ có LRS và ZRS**, không có GRS (Q63). Thứ tự mức bảo vệ từ cao đến thấp là GZRS > GRS > ZRS > LRS (đề Q228 xếp GRS > ZRS > LRS). Muốn chịu được sự cố một datacenter trong cùng region thì dùng **ZRS** và đặt session host trải trên các **availability zone** (Q211).
+**Dự phòng (redundancy).** Standard hỗ trợ LRS, ZRS, GRS, GZRS. **Premium chỉ có LRS và ZRS**, không có GRS (Q63). Thứ tự mức bảo vệ từ cao đến thấp là GZRS > GRS > ZRS > LRS (đề Q228 xếp GRS > ZRS > LRS). Muốn chịu được **mất cả region** với ít công quản trị thì dùng Azure Files standard với **GRS/GZRS** (Q360). Share ở region phụ chỉ mở được sau khi failover. Muốn chịu được sự cố một datacenter trong cùng region thì dùng **ZRS** và đặt session host trải trên các **availability zone** (Q211).
 
 <!-- quiz -->
 ? Hàng nghìn người dùng, đề yêu cầu "lowest latency, highest IOPS" cho profile. Chọn gì?
@@ -46,7 +49,7 @@ Profile cần **SMB share**. Blob storage không dùng được, trừ Cloud Cac
 
 ## 2. Cho session host xác thực được vào Azure Files
 
-Khi FSLogix mở file profile, nó truy cập share **bằng danh tính của người dùng**, nên storage account phải hiểu được danh tính đó. Cách bật phụ thuộc vào **kiểu join của session host** (xem bài Danh tính):
+Khi FSLogix mở file profile, nó truy cập share **bằng danh tính của người dùng**, nên storage account phải hiểu được danh tính đó. Nhờ vậy session host **không cần quyền nào** trên storage account, đây là cách cấp ít quyền nhất cho từng host. Managed identity của VM thì cần role quản trị *Storage File Data SMB MI Admin* (Q344). Cách bật phụ thuộc vào **kiểu join của session host** (xem bài Danh tính):
 
 | Session host join | Bật cho storage account | Người dùng |
 |---|---|---|
@@ -299,4 +302,10 @@ Các câu dưới đây được rút gọn từ câu thật trong đề, giữ 
 - Enabled = 0, VHDLocations
 - Enabled = 1, VHDLocations
 = Bật Profile Container bằng `Enabled = 1`; Cloud Cache liệt kê các vị trí trong `CCDLocations`, cách nhau bằng `;`.
+? Profile đặt trên Azure Files **standard**, người dùng đăng nhập chậm. Cách nào tốn ít công quản trị nhất?
+@ 355
++ Tạo lại share trên Azure Files Premium và bật SMB Multichannel
+- Dựng Storage Spaces Direct
+- Dùng Azure File Sync với cloud tiering
+= Share SSD có độ trễ thấp. SMB Multichannel mở nhiều kết nối song song và chỉ có trên share SSD.
 <!-- /quiz -->

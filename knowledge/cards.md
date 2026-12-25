@@ -211,7 +211,7 @@ Mỗi dòng "- mặt trước :: mặt sau", nhóm theo chủ đề (## id chủ
 - VM Trusted launch cần backup policy nào? :: **Enhanced policy**
 - Vault có ở region khác tài nguyên được không? :: **Không**, phải cùng region
 - Một storage account đăng ký với mấy Recovery Services vault? :: **Một**. Đổi vault: Stop backup → Unregister → cấu hình vault mới
-- Host pool có chứa host ở nhiều region được không? :: **Không**, mỗi region một host pool
+- Host pool có chứa host ở nhiều region được không? :: **Được**, nhưng thường nên **mỗi region một host pool**. Dùng chung một pool khi đề yêu cầu active-active với **một workspace**
 - DR rẻ, failover thủ công? :: **Active-passive**
 - DR cho personal host pool? :: **Azure Site Recovery** (cần Recovery Services vault)
 - Đánh giá RDS trước khi chuyển sang AVD? :: **Azure Migrate + Lakeside SysTrack**

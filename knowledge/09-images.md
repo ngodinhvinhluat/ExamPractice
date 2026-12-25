@@ -81,7 +81,7 @@ Nếu image đã được dựng trên Hyper-V ở văn phòng, có thể upload
 Convert-VHD -Path ImageC.vhdx -DestinationPath ImageC.vhd -VHDType Fixed
 ```
 
-Máy Gen2 vẫn dùng được. Upload lên **Blob storage** (dạng page blob) hoặc thẳng vào managed disk (Q46, Q286, Q311, Q317, Q318).
+Máy Gen2 vẫn dùng được. Upload lên **Blob storage** (dạng page blob) hoặc thẳng vào managed disk (Q46, Q286, Q311, Q317, Q318, Q363).
 
 <!-- quiz -->
 ? Đĩa Hyper-V `ImageC.vhdx` loại dynamic. Trước khi upload lên Azure cần làm gì?

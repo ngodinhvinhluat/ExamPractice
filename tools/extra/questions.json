@@ -1,0 +1,968 @@
+[
+ {
+  "id": 343,
+  "pdf": 121,
+  "domain": 2,
+  "type": "MCQ",
+  "case": null,
+  "series": false,
+  "stem": [
+   "You have an Azure subscription that contains an Azure Virtual Desktop session host named VM1.\nYou plan to deploy an app named App1 that will process Personally Identifiable Information (PII) data.\nYou need to ensure that App1 is deployed to a confidential virtual machine. The solution must minimize administrative effort.\nWhat should you do?"
+  ],
+  "answer_area": [],
+  "options": [
+   {
+    "key": "A",
+    "text": "On VM1, enable Azure Disk Encryption for the operating system disk. Install App1 on the operating system disk."
+   },
+   {
+    "key": "B",
+    "text": "Deploy a new virtual machine and install App1."
+   },
+   {
+    "key": "C",
+    "text": "On VM1, enable File Integrity Monitoring (FIM) and install App1."
+   },
+   {
+    "key": "D",
+    "text": "On VM1, attach a new data disk and enable BitLocker Drive Encryption (BitLocker). Install App1 on the new disk."
+   }
+  ],
+  "answer": [
+   "C"
+  ],
+  "answer_imgs": [],
+  "answer_text": [],
+  "explanation": [
+   "Why option C is the best choice",
+   "- Deploying App1 on a host that is already a confidential virtual machine (VM) requires only additional security controls that can be applied to the existing VM.",
+   "- Enabling File Integrity Monitoring (FIM) on VM1 does not interfere with the confidential‑compute environment; it simply adds an additional layer of protection for the files that contain PII and can automatically enforce policy‑based alerts.",
+   "- FIM can be configured and activated directly on VM1 through Azure Security Center policies, so no extra VM provisioning, disk re‑allocation, or manual key management steps are needed – fulfilling the “minimize administrative effort” requirement.",
+   "- The other options each force additional administrative tasks or do not address the confidential‑VM requirement:",
+   "A – Azure Disk Encryption only protects the disk at rest; it does not provide the hardware‑based isolation (e.g., SGX/AMD SEV) required for a confidential VM. B – Creating a new VM introduces extra provisioning, networking, and image‑management overhead, increasing administration. Moreover, the new VM would still need to be configured as a confidential VM, so the effort is not reduced. D – Attaching a data disk and enabling BitLocker adds a Windows‑specific encryption layer that conflicts with the Azure‑managed confidential‑VM model and requires manual key handling, again adding admin overhead.",
+   "Therefore, enabling File Integrity Monitoring on the existing confidential VM and installing the app there satisfies confidentiality, compliance, and minimal‑admin‑effort constraints best."
+  ],
+  "refs": [
+   "https://learn.microsoft.com/azure/disk-encryption/",
+   "https://learn.microsoft.com/azure/confidential-computing/confidential-vm-overview",
+   "https://learn.microsoft.com/azure/security-center/fim-azure-security-center"
+  ]
+ },
+ {
+  "id": 344,
+  "pdf": 122,
+  "domain": 3,
+  "type": "MCQ",
+  "case": null,
+  "series": false,
+  "stem": [
+   "You have an Azure subscription that contains a storage account named account1.\nYou plan to deploy an Azure Virtual Desktop host pool that will contain multiple session hosts and use FSLogix profile containers. The profile containers will be stored in account1.\nYou need to provide the session hosts with access to account1. The solution must minimize the number of permissions granted to each session host.\nWhat should you use?"
+  ],
+  "answer_area": [],
+  "options": [
+   {
+    "key": "A",
+    "text": "a Microsoft Entra user account"
+   },
+   {
+    "key": "B",
+    "text": "a shared access signature (SAS)"
+   },
+   {
+    "key": "C",
+    "text": "a managed identity"
+   },
+   {
+    "key": "D",
+    "text": "an access key"
+   }
+  ],
+  "answer": [
+   "A"
+  ],
+  "answer_imgs": [],
+  "answer_text": [],
+  "explanation": [
+   "Technical Justification for Correct Answer: A (a Microsoft Entra user account)",
+   "Given the requirement to minimize the number of permissions granted to each session host for accessing account1 to store FSLogix profile containers, the most appropriate solution is A. a Microsoft Entra user account. Here's why:",
+   "A. Microsoft Entra User Account:",
+   "Least Privilege Principle: Creating a dedicated Microsoft Entra user account allows for granting the least possible privileges necessary for the session hosts to access account1. This account can be assigned specific permissions (e.g., contributor or custom role with only required actions like Microsoft.Storage/storageAccounts/blobServices/containers/read and write) for the storage account, minimizing exposure. Central Management: User accounts are easily managed centrally through Microsoft Entra, facilitating updates, revocation, or adjustments of permissions as needed without affecting the operational state of the session hosts. Auditing and Compliance: Activities performed by this dedicated account are traceable, enhancing security auditing and compliance.",
+   "Why Other Options are Less Suitable:",
+   "B. Shared Access Signature (SAS): Security Risk: SAS tokens, especially if not properly secured or if using a long expiration time, pose a significant security risk if compromised. They provide direct access to the resource without the ability to revoke permissions individually for each session host efficiently. Management Overhead: Managing unique or even shared SAS tokens for multiple session hosts increases administrative complexity and the attack surface.",
+   "C. Managed Identity:",
+   "Over-Permissioning: Assigning a managed identity to each session host might lead to over-permissioning if not carefully scoped, as the default permissions for managed identities can be broader than necessary for this specific task. obao Complexity in Granular Control: While possible to manage, achieving the least privilege principle might require more intricate role assignments, increasing complexity.",
+   "D. An Access Key:",
+   "Highest Security Risk: Exposing storage account access keys to session hosts is highly insecure. Access keys grant full control over the storage account, contradicting the principle of minimizing permissions. Revocation Challenges: Updating or revoking access keys across multiple hosts is operationally cumbersome and risky."
+  ],
+  "refs": []
+ },
+ {
+  "id": 345,
+  "pdf": 123,
+  "domain": 2,
+  "type": "HOTSPOT",
+  "case": null,
+  "series": false,
+  "stem": [
+   "You have an Azure Virtual Desktop deployment.\nYou plan to use a Conditional Access policy to enforce users to use the Microsoft Authenticator app if they use a web browser to sign in to a session host.\nHow should you configure the policy?"
+  ],
+  "answer_area": [
+   "img/q345-a1.webp"
+  ],
+  "options": [],
+  "answer": "",
+  "answer_imgs": [],
+  "answer_text": [
+   "Assignments: Cloud apps or actions",
+   "Grant: Grant access",
+   "Grant: Require authentication strength"
+  ],
+  "explanation": [],
+  "refs": []
+ },
+ {
+  "id": 346,
+  "pdf": 124,
+  "domain": 2,
+  "type": "MULTI",
+  "case": null,
+  "series": false,
+  "stem": [
+   "You have an Azure subscription.\nYou deploy Azure Virtual Desktop.\nWhich two Azure Virtual Desktop features require you to assign Azure role-based access control (Azure RBAC) roles to the Azure Virtual Desktop service principal? Each correct answer presents a complete solution."
+  ],
+  "answer_area": [],
+  "options": [
+   {
+    "key": "A",
+    "text": "Universal Print"
+   },
+   {
+    "key": "B",
+    "text": "autoscale"
+   },
+   {
+    "key": "C",
+    "text": "Azure Virtual Desktop Insights"
+   },
+   {
+    "key": "D",
+    "text": "app attach"
+   },
+   {
+    "key": "E",
+    "text": "device redirection"
+   }
+  ],
+  "answer": [
+   "B",
+   "D"
+  ],
+  "answer_imgs": [],
+  "answer_text": [],
+  "explanation": [
+   "Technical Justification for Correct Answer: BD",
+   "When deploying Azure Virtual Desktop (AVD) within an Azure subscription, assigning Azure Role-Based Access Control (Azure RBAC) roles to the AVD service principal is crucial for enabling specific features that require delegated permissions. Among the provided options, B. Autoscale and D. App Attach are the features that necessitate Azure RBAC role assignments to the AVD service principal. Here’s why these are correct and why the others are less suitable:",
+   "B. Autoscale",
+   "Requirement for Azure RBAC: Autoscale in Azure Virtual Desktop requires the ability to dynamically adjust the number of session hosts based on demand. This functionality needs permissions to scale resources up or down, which can be achieved by assigning Azure RBAC roles (e.g., Contributor or more specific roles like Virtual Machine Contributor) to the AVD service principal. This ensures the service can modify the deployment's resource count without human intervention. Justification for Necessity: Without the appropriate Azure RBAC roles, the Autoscale feature cannot modify resource allocations, rendering it ineffective.",
+   "D. App Attach",
+   "Requirement for Azure RBAC: App Attach allows packaging applications into containers that can be attached to the user's VDI session at runtime. Managing these packages and ensuring they're properly integrated with user sessions require specific permissions. Assigning roles like Contributor (or more tailored roles if available) to the AVD service principal enables the management of App Attach packages and their deployment to session hosts. Justification for Necessity: Proper Azure RBAC assignment facilitates seamless deployment and management of app packages without manual intervention for each deployment. Why Other Options are Less Suitable or Incorrect",
+   "A. Universal Print:",
+   "While Universal Print is a valuable feature for managing printing in AVD, its primary configuration and operation do not inherently require assigning Azure RBAC roles to the AVD service principal for its basic functionality. Permissions might be needed for setup or deep integration but are not as fundamentally required as with Autoscale or App Attach.",
+   "C. Azure Virtual Desktop Insights:",
+   "Insights are more about monitoring and analytics. The collection of metrics and logs typically does not require write-back permissions to Azure resources in the same way Autoscale or App Attach does, thus reducing the necessity for assigning Azure RBAC roles to the service principal for this feature alone.",
+   "E. Device Redirection:",
+   "Device Redirection pertains to the redirecting of local devices (e.g., USB drives) to the virtual session. This feature is more about the AVD client and session configuration than requiring Azure RBAC roles for the service principal, as it doesn’t involve managing Azure resources at the subscription or resource group level.",
+   "Microsoft Documentation: Azure RBAC and Azure Virtual Desktop Microsoft Documentation: Configure Autoscale for your Azure Virtual Desktop environment"
+  ],
+  "refs": []
+ },
+ {
+  "id": 347,
+  "pdf": 194,
+  "domain": 3,
+  "type": "HOTSPOT",
+  "case": null,
+  "series": false,
+  "stem": [
+   "You have an Azure Virtual Desktop deployment that contains Windows 11 session hosts.\nYou have an MSIX package named App1.\nYou need to use app attach to deploy an MSIX image based on App1. The solution must optimize performance.\nWhich command should you run, and which image format should you use?"
+  ],
+  "answer_area": [
+   "img/q347-a1.webp"
+  ],
+  "options": [],
+  "answer": "",
+  "answer_imgs": [
+   "img/q347-k1.webp"
+  ],
+  "answer_text": [
+   "msixmgr.exe",
+   "CIM"
+  ],
+  "explanation": [
+   "Command (msixmgr.exe): This is the command-line tool provided by Microsoft specifically for managing MSIX packages. It is used to perform operations like expanding an MSIX package into a format that can be mounted by the virtual desktop infrastructure.",
+   "Format (CIM): CIM (Composite Image File System) is an optimized format for MSIX App Attach. It is specifically designed for high performance in virtualized environments. Unlike standard VHD or VHDX files, CIM files are designed to be extremely fast to mount, which significantly improves user logon times in Azure Virtual Desktop."
+  ],
+  "refs": []
+ },
+ {
+  "id": 348,
+  "pdf": 195,
+  "domain": 1,
+  "type": "HOTSPOT",
+  "case": null,
+  "series": false,
+  "stem": [
+   "You plan to deploy Azure Virtual Desktop.\nUsers have the devices shown in the following table.",
+   {
+    "img": "img/q348-s1.webp"
+   },
+   "From which device types can the users connect to Azure Virtual Desktop resources by using the Windows app and the Remote Desktop web client?"
+  ],
+  "answer_area": [
+   "img/q348-a1.webp"
+  ],
+  "options": [],
+  "answer": "",
+  "answer_imgs": [
+   "img/q348-k1.webp"
+  ],
+  "answer_text": [
+   "Tablet, phone, and laptop",
+   "Tablet, phone, and laptop"
+  ],
+  "explanation": [
+   "Windows app: The modern Microsoft Windows app (available via the Microsoft Store or as a standalone installer) is designed to be highly versatile and platform-agnostic, supporting connections from Tablet, phone, and laptop.",
+   "Remote Desktop web client: The web client is designed to run in a web browser, making it accessible from almost any device with a modern browser, including Tablet, phone, and laptop."
+  ],
+  "refs": []
+ },
+ {
+  "id": 349,
+  "pdf": 196,
+  "domain": 3,
+  "type": "MCQ",
+  "case": null,
+  "series": false,
+  "stem": [
+   "You have an Azure subscription that contains an Azure Virtual Desktop host pool named Pool1 and a user named User1. Pool1 contains two session hosts named Host1 and Host2. The deployment uses FSLogix profile containers stored in Azure Files. The image for all the session hosts has an app named App1 installed.\nYou need to ensure that User1 can only launch App1 when the user connects to Host1. The solution must meet the following requirements:",
+   "•Use FSLogix application masking.",
+   "•Minimize administrative effort.\nWhat should you do?"
+  ],
+  "answer_area": [],
+  "options": [
+   {
+    "key": "A",
+    "text": "On Host2, create an Application Rule Set that masks App1."
+   },
+   {
+    "key": "B",
+    "text": "From the Microsoft Entra admin center, create a Conditional Access policy."
+   },
+   {
+    "key": "C",
+    "text": "On Host1, create an Application Rule Set that masks App1."
+   },
+   {
+    "key": "D",
+    "text": "Configure FSLogix profile container exclusions."
+   }
+  ],
+  "answer": [
+   "A"
+  ],
+  "answer_imgs": [],
+  "answer_text": [],
+  "explanation": [
+   "Justification",
+   "FSLogix application masking works per‑host – You can create an Application Rule Set that defines which published apps are hidden for users on a specific host. Placing the mask on Host2 removes App1 from the user’s Start menu and App Catalog only on that host, while leaving it visible on Host1. This directly enforces the “launch App1 only on Host1” requirement without affecting other environments.",
+   "Minimal administrative effort – Adding a rule set to a host is a one‑time configuration step that can be applied via Group Policy or a local registry edit on the host. It does not require changes to Entra ID, network rules, or profile container settings, thus keeping the solution simple and low‑maintenance.",
+   "Why the other options are unsuitable",
+   "B – Conditional Access policy – CA policies control sign‑in risk, device state, or location, but they cannot prevent a user from launching a specific application once the session is established. C – Mask App1 on Host1 – This would hide App1 exactly where the user is supposed to use it, contradicting the objective. D – FSLogix profile container exclusions – Exclusions affect which files are persisted across sessions; they do not control which apps are presented or launchable.",
+   "Therefore, the most appropriate action is to create an Application Rule Set that masks App1 on Host2."
+  ],
+  "refs": [
+   "https://learn.microsoft.com/azure/virtual-desktop/configure-application-masking",
+   "https://learn.microsoft.com/azure/virtual-desktop/how-to-application-masking"
+  ]
+ },
+ {
+  "id": 350,
+  "pdf": 197,
+  "domain": 3,
+  "type": "MCQ",
+  "case": null,
+  "series": false,
+  "stem": [
+   "You have an Azure Virtual Desktop host pool named Pool1 that contains 10 session hosts.\nYou have an app named App1 that uses the registry and creates files while being installed.\nYou plan to deploy App1 to Pool1.\nYou need to create an App Attach package for App1.\nWhat should you use to create the package?"
+  ],
+  "answer_area": [],
+  "options": [
+   {
+    "key": "A",
+    "text": "the Microsoft Win32 Content Prep Tool"
+   },
+   {
+    "key": "B",
+    "text": "Windows System Image Manager (Windows SIM)"
+   },
+   {
+    "key": "C",
+    "text": "the Windows Package Manager"
+   },
+   {
+    "key": "D",
+    "text": "the MSIX Packaging Tool Environment"
+   }
+  ],
+  "answer": [
+   "D"
+  ],
+  "answer_imgs": [],
+  "answer_text": [],
+  "explanation": [
+   "Justification",
+   "Correct choice – D. MSIX Packaging Tool Environment",
+   "App Attach packages in Azure Virtual Desktop are based on the MSIX format because it supports per‑user provisioning, clean uninstall, and integration with Windows 10/11 provisioning pipelines. The Microsoft MSIX Packaging Tool (also known as the MSIX Packaging Tool Environment) is the officially supported tool for creating MSIX packages that can later be published as an App Attach package and attached to a session‑host VM via Intune or Configuration Manager. This tool captures the registry and file system changes made by an application during its installation, producing a self‑contained, deployable package that works across Azure Virtual Desktop session hosts.",
+   "Why the other options are not appropriate",
+   "A. Microsoft Win32 Content Prep Tool – Designed exclusively for preparing Win32 (.msi/.exe) installers for use with Microsoft Endpoint Configuration Manager; it does not generate MSIX packages and therefore cannot create App Attach manifests.",
+   "B. Windows System Image Manager (Windows SIM) – Used to create Windows image metadata (.clg/.wim) for WIM‑based deployments; it does not package user‑level applications into a portable format.",
+   "C. Windows Package Manager – The winget command‑line tool manages package installation on a client; it is not a packaging tool and cannot author packages from an installed application’s registry and file changes.",
+   "Thus, to create an App Attach package for an application that modifies the registry and writes files, the MSIX Packaging Tool Environment is the only supported, exam‑aligned option."
+  ],
+  "refs": [
+   "https://learn.microsoft.com/en-us/windows/win32/msix/msixpackagingtool",
+   "https://learn.microsoft.com/en-us/azure/virtual-desktop/app-attach"
+  ]
+ },
+ {
+  "id": 351,
+  "pdf": 198,
+  "domain": 1,
+  "type": "MCQ",
+  "case": null,
+  "series": false,
+  "stem": [
+   "You have a Microsoft 365 subscription that contains 200 users. Each user is assigned a Microsoft 365 Apps for business license.\nYou plan to deploy an Azure Virtual Desktop personal host pool to support 50 users. The planned deployment will have the following configurations:",
+   "•A dedicated virtual machine will be assigned to each user.",
+   "•Each virtual machine will run Windows 11 and have Microsoft 365 apps installed.\nYou need to recommend a licensing solution for the deployment. The solution must minimize costs.\nWhich type of license should you include in the recommendation?"
+  ],
+  "answer_area": [],
+  "options": [
+   {
+    "key": "A",
+    "text": "Windows 11 Enterprise E3"
+   },
+   {
+    "key": "B",
+    "text": "Microsoft Entra ID P2"
+   },
+   {
+    "key": "C",
+    "text": "Microsoft 365 F3"
+   },
+   {
+    "key": "D",
+    "text": "Remote Desktop Services client access licenses (RDS CALs)"
+   }
+  ],
+  "answer": [
+   "A"
+  ],
+  "answer_imgs": [],
+  "answer_text": [],
+  "explanation": [
+   "Technical Justification for Recommended Licensing Solution",
+   "To minimize costs for the Azure Virtual Desktop (AVD) personal host pool deployment supporting 50 users, each with a dedicated virtual machine (VM) running Windows 11 and Microsoft 365 Apps, the most suitable licensing solution is A. Windows 11 Enterprise E3. Here’s why: Why A (Windows 11 Enterprise E3) is the Best Choice:",
+   "Coverage for Windows 11 in a Virtual Environment: Windows 11 Enterprise E3 provides the necessary license for running Windows 11 on dedicated virtual machines in Azure, which is not covered by the existing Microsoft 365 Apps for Business licenses (which primarily focus on productivity software, not the OS). Inclusion of Azure Virtual Desktop Licensing: Windows 11 Enterprise E3 (and higher) subscriptions implicitly include the rights to use Azure Virtual Desktop (formerly Windows Virtual Desktop), making it a cost-effective choice for this specific deployment scenario. Minimizes Additional Costs: Since the users already have Microsoft 365 Apps for Business licenses, and Windows 11 Enterprise E3 covers both the OS and AVD rights, no additional licenses (beyond what’s already licensed or the chosen Windows 11 Enterprise E3 for the AVD scenario) are needed for the planned configuration.",
+   "Why Other Options are Less Suitable:",
+   "B. Microsoft Entra ID P2: This is an identity and access management solution, not relevant to licensing Windows 11 or AVD for user desktops. Users likely already have some form of identity licensing covered within their Microsoft 365 subscriptions.",
+   "C. Microsoft 365 F3: Designed for frontline workers, this plan does not include Windows 11 Enterprise licensing necessary for the virtual desktops. It would add unnecessary costs for features not required for the AVD deployment’s primary need (Windows 11 licensing).",
+   "D. Remote Desktop Services client access licenses (RDS CALs): While RDS CALs are relevant for remote desktop scenarios, in the context of Azure Virtual Desktop, the licensing model is covered by Windows Enterprise subscriptions (like E3) for the AVD-specific rights, making RDS CALs unnecessary and an additional, unwarranted expense.",
+   "Microsoft Azure Virtual Desktop Licensing Windows 11 Enterprise E3 Subscription Overview"
+  ],
+  "refs": []
+ },
+ {
+  "id": 352,
+  "pdf": 199,
+  "domain": 1,
+  "type": "MCQ",
+  "case": null,
+  "series": false,
+  "stem": [
+   "You have an Azure subscription that contains an Azure Virtual Desktop session host named Host1 and a user named User1.\nYou need to assign Host1 as a personal desktop to User1.\nWhich cmdlet should you run?"
+  ],
+  "answer_area": [],
+  "options": [
+   {
+    "key": "A",
+    "text": "Update-AzWvdSessionHost"
+   },
+   {
+    "key": "B",
+    "text": "Set-AzWvdHostPool"
+   },
+   {
+    "key": "C",
+    "text": "Set-RdsSessionHost"
+   },
+   {
+    "key": "D",
+    "text": "Update-AzWvdHostPool"
+   }
+  ],
+  "answer": [
+   "A"
+  ],
+  "answer_imgs": [],
+  "answer_text": [],
+  "explanation": [
+   "Technical Justification for Correct Option (A)",
+   "To assign an Azure Virtual Desktop (AVD) session host as a personal desktop to a specific user, the most appropriate cmdlet is A. Update-AzWvdSessionHost. Here’s why: Option A (Update-AzWvdSessionHost) is the correct choice because it directly targets the session host, allowing for updates to its properties, including the assignment of a personal desktop to a user. This cmdlet enables specifying the User UPN (e.g., User1) to link the host (Host1) directly to the user, fulfilling the requirement efficiently. Option B (Set-AzWvdHostPool) is less suitable because it is used to update properties of the entire host pool, not individual session hosts. While it can affect how hosts within the pool behave, it does not allow for the granular action of assigning a specific host to a user for personal desktop use. Option C (Set-RdsSessionHost) is not appropriate in this Azure-specific context. This cmdlet is more aligned with on-premises Remote Desktop Services (RDS) configurations rather than Azure Virtual Desktop, which has its own set of Azure-specific cmdlets (AzWvd*). Option D (Update-AzWvdHostPool), similar to Option B, operates at the host pool level. It’s used for updating pool properties and does not support assigning individual hosts to users for personal desktop assignments.",
+   "Why A is Best:",
+   "Granularity: Updates a single session host. Direct Action: Allows specifying a user for personal desktop assignment. Context Relevance: Azure-specific cmdlet for AVD management.",
+   "Bullet Point Summary of Key Points:",
+   "Task Requirement: Assign a specific AVD session host (Host1) to a user (User1) as a personal desktop. Correct Cmdlet (A. Update-AzWvdSessionHost):",
+   "Operates on individual session hosts. Supports user assignment for personal desktops. Azure Virtual Desktop specific. Incorrect Options:",
+   "B & D: Operate at the host pool level, lacking granularity. C: On-premises RDS, not applicable to Azure Virtual Desktop.",
+   "Microsoft Documentation: Update-AzWvdSessionHost Microsoft Documentation: Azure Virtual Desktop - Assign a personal virtual desktop"
+  ],
+  "refs": []
+ },
+ {
+  "id": 353,
+  "pdf": 200,
+  "domain": 1,
+  "type": "MCQ",
+  "case": null,
+  "series": false,
+  "stem": [
+   "You have a hybrid Active Directory Domain Services (AD DS) and Microsoft Entra ID environment that contains 1,000 users.\nYou plan to deploy Azure Virtual Desktop. The session host virtual machines will be joined to the AD DS domain. Each session host will host five concurrent user sessions that run Microsoft 365 apps.\nYou need to select the image for the planned Azure Virtual Desktop deployment. The solution must minimize licensing costs.\nWhich image should you use for the deployment?"
+  ],
+  "answer_area": [],
+  "options": [
+   {
+    "key": "A",
+    "text": "Windows 11 Enterprise multi-session"
+   },
+   {
+    "key": "B",
+    "text": "Windows 11 Enterprise"
+   },
+   {
+    "key": "C",
+    "text": "Windows Server"
+   },
+   {
+    "key": "D",
+    "text": "Windows 11 Pro"
+   }
+  ],
+  "answer": [
+   "A"
+  ],
+  "answer_imgs": [],
+  "answer_text": [],
+  "explanation": [
+   "Technical Justification for Correct Answer: A. Windows 11 Enterprise multi-session",
+   "To minimize licensing costs for the Azure Virtual Desktop (AVD) deployment in a hybrid AD DS and Microsoft Entra ID environment with 1,000 users, where each session host will host five concurrent user sessions running Microsoft 365 apps, the choice of image is crucial. Here’s why Windows 11 Enterprise multi-session is the best option, and why other options are less suitable:",
+   "Why A. Windows 11 Enterprise multi-session is the Best Choice:",
+   "Licensing Cost Minimization: Windows 11 Enterprise multi-session is specifically designed for virtual desktop environments, allowing multiple concurrent user sessions on a single virtual machine (VM) with a single license. This aligns perfectly with the requirement of hosting five concurrent user sessions per host, significantly reducing licensing costs compared to single-session licenses. Compatibility with Microsoft 365 Apps: Windows 11 Enterprise multi-session is fully compatible with Microsoft 365 apps, ensuring that users can efficiently run their productivity software without compatibility issues. Integration with AD DS: Being part of the Windows Enterprise family, it seamlessly integrates with the existing AD DS domain, facilitating management and security policy enforcement. Why Other Options are Less Suitable:",
+   "B. Windows 11 Enterprise:",
+   "Single Session Limitation: Licensed for a single user session per VM, which would require five times more VMs (and thus, licenses) for the same workload, dramatically increasing licensing costs. Inefficient Resource Utilization: Does not leverage the multi-session capability, leading to underutilization of resources.",
+   "C. Windows Server:",
+   "Different Licensing Model: While Windows Server can handle multiple sessions, its licensing model (based on CALs - Client Access Licenses) for each accessing user/device can become costly at scale, especially for 1,000 users. Less Optimized for Desktop Workloads: Optimized more for server workloads than desktop virtualization, potentially leading to a less streamlined user experience for Microsoft 365 apps.",
+   "D. Windows 11 Pro:",
+   "Single Session Limitation: Similar to Windows 11 Enterprise, it’s limited to a single user session per VM, leading to increased costs and inefficient resource use. Lacks Enterprise Features: Missing out on enterprise-grade management and security features crucial for a scalable, secure AVD deployment.",
+   "Microsoft Azure Virtual Desktop Licensing Windows Client Licensing for Virtual Desktops"
+  ],
+  "refs": []
+ },
+ {
+  "id": 354,
+  "pdf": 201,
+  "domain": 2,
+  "type": "HOTSPOT",
+  "case": null,
+  "series": false,
+  "stem": [
+   "You have an Azure subscription that contains two users named User1 and User2 and an Azure Virtual Desktop host pool named Pool1. Pool1 has a RemoteApp application group named AG1. User1 is assigned the Desktop Virtualization Application Group Contributor role.\nYou need to ensure that User1 can assign users to AG1, and User2 can sign out disconnected users from Pool1. The solution must follow the principle of least privilege.\nWhich role should you assign to each user?"
+  ],
+  "answer_area": [
+   "img/q354-a1.webp"
+  ],
+  "options": [],
+  "answer": "",
+  "answer_imgs": [],
+  "answer_text": [
+   "User1: Desktop Virtualization Application Group Contributor",
+   "User2: Desktop Virtualization Contributor"
+  ],
+  "explanation": [],
+  "refs": []
+ },
+ {
+  "id": 355,
+  "pdf": 257,
+  "domain": 1,
+  "type": "HOTSPOT",
+  "case": null,
+  "series": false,
+  "stem": [
+   "You have an Azure subscription that contains an Azure Virtual Desktop host pool named Pool1 and a standard storage account named account1. Pool1 contains two session hosts and uses FSLogix profile containers. account1 contains an Azure Files share named share1 that stores the profile containers.\nUsers report that signing in to the session hosts is slow.\nYou need to reduce how long it takes to sign in to the session hosts. The solution must minimize administrative effort.\nWhat should you do?"
+  ],
+  "answer_area": [
+   "img/q355-a1.webp"
+  ],
+  "options": [],
+  "answer": "",
+  "answer_imgs": [
+   "img/q355-k1.webp"
+  ],
+  "answer_text": [
+   "In an Azure Files Premium share",
+   "Azure Files identity-based authentication"
+  ],
+  "explanation": [
+   "Recreate share1: Select \"In an Azure Files Premium share\".",
+   "Why: FSLogix profiles are essentially virtual disks mounted over the network. They require low-latency, high-IOPS storage. Azure Files Premium (backed by SSDs) is the industry standard for production VDI because it ensures that user profile loads—which happen every time a user signs in— are fast and reliable. Standard storage (HDD-based) often leads to significant performance bottlenecks, causing long wait times for users.",
+   "Configure: Select \"Azure Files identity-based authentication\".",
+   "Why: To access an Azure file share securely from your session hosts, the storage account must be joined to your identity provider (Active Directory Domain Services or Microsoft Entra Domain Services). This allows the system to manage access using standard NTFS permissions, ensuring that users can only access their own profile containers."
+  ],
+  "refs": []
+ },
+ {
+  "id": 356,
+  "pdf": 258,
+  "domain": 4,
+  "type": "MULTI",
+  "case": null,
+  "series": false,
+  "stem": [
+   "You have an Azure subscription named Sub1.\nSub1 has an Azure Virtual Desktop deployment that contains a host pool named Pool1. Pool1 contains five session hosts in the West Europe Azure region.\nYou plan to implement an active-active disaster recovery solution that meets the following requirements:",
+   "•Users must only be able to connect to the session hosts in either the West Europe or the North Europe Azure region.",
+   "•Users must have only a single workspace in the Remote Desktop client.\nWhich two actions should you perform to deploy the session hosts to the North Europe region? Each correct answer presents part of the solution."
+  ],
+  "answer_area": [],
+  "options": [
+   {
+    "key": "A",
+    "text": "Add a cross-region load balancer."
+   },
+   {
+    "key": "B",
+    "text": "Create five virtual machines in the North Europe region."
+   },
+   {
+    "key": "C",
+    "text": "Configure Azure Site Recovery to replicate the session hosts of Pool1."
+   },
+   {
+    "key": "D",
+    "text": "Create a new host pool named Pool2 and add the five virtual machines from the North Europe region as session hosts."
+   },
+   {
+    "key": "E",
+    "text": "From Pool1, add the five virtual machines from the North Europe region as additional session hosts."
+   }
+  ],
+  "answer": [
+   "B",
+   "E"
+  ],
+  "answer_imgs": [],
+  "answer_text": [],
+  "explanation": [
+   "Technical Justification for Correct Answer: B and E",
+   "Correct Actions:",
+   "B. Create five virtual machines in the North Europe region.",
+   "E. From Pool1, add the five virtual machines from the North Europe region as additional session hosts.",
+   "Justification and Explanation of Choices:",
+   "Why B is Correct:",
+   "Requirement Fulfillment: To have an active-active disaster recovery solution with session hosts in the North Europe region, the first step is to create the infrastructure (virtual machines) in that region. This action directly fulfills the geographical redundancy requirement. Technical Necessity: Before these VMs can be utilized within the Azure Virtual Desktop (AVD) setup, they must exist. Creating the VMs is a foundational step for any further configuration. Why E is Correct:",
+   "Single Workspace Requirement: Adding the new VMs to the existing Pool1 ensures that users only see a single workspace in the Remote Desktop client, fulfilling this critical requirement. If a new host pool (like in option D) were created, it would likely result in an additional workspace being visible to users, unless additional configuration was done to merge workspaces, which is not mentioned as an option. Active-Active Configuration: Integrating the new VMs into the existing pool facilitates an active-active setup where users can seamlessly connect to either region's session hosts, meeting the active-active disaster recovery objective without introducing unnecessary complexity (like a cross-region load balancer for this specific question's scope). Why Other Options are Less Suitable:",
+   "A. Add a cross-region load balancer:",
+   "Not Directly Addressing the Question's Core: While beneficial for load distribution and high availability, the question focuses on deploying session hosts to meet specific user connectivity and single workspace requirements. A load balancer does not directly contribute to deploying new session hosts or ensuring a single workspace. Additional Complexity: Introducing a cross-region load balancer might be beneficial for a complete solution but is not necessary for the immediate requirements outlined.",
+   "C. Configure Azure Site Recovery to replicate the session hosts of Pool1:",
+   "Passive DR Approach: Azure Site Recovery typically facilitates a passive disaster recovery setup, not an active-active solution as required. It replicates VMs for failover in case of disaster, not for simultaneous, active use across regions.",
+   "D. Create a new host pool named Pool2 and add the five virtual machines from the North Europe region as session hosts:",
+   "Violates Single Workspace Requirement: Users would likely see two separate workspaces (one for each pool), contradicting the requirement for a single workspace.",
+   "For further reading on deploying Azure Virtual Desktop and configuring host pools across regions:"
+  ],
+  "refs": [
+   "https://learn.microsoft.com/en-us/learn/modules/deploy-azure-virtual-desktop-high-availability/",
+   "https://docs.microsoft.com/en-us/azure/virtual-desktop/concept-host-pools"
+  ]
+ },
+ {
+  "id": 357,
+  "pdf": 335,
+  "domain": 1,
+  "type": "MCQ",
+  "case": null,
+  "series": false,
+  "stem": [
+   "You have an Azure Virtual Desktop deployment that contains a host pool.\nThe host pool contains 100 session hosts that run Windows 11 on general-purpose virtual machines.\nYou plan to implement Quality of Service (QoS) for the deployment.\nWhat should you do first?"
+  ],
+  "answer_area": [],
+  "options": [
+   {
+    "key": "A",
+    "text": "Configure a scaling plan."
+   },
+   {
+    "key": "B",
+    "text": "Switch to a compute optimized virtual machine."
+   },
+   {
+    "key": "C",
+    "text": "Implement RDP Shortpath."
+   },
+   {
+    "key": "D",
+    "text": "Switch to a high-performance computing (HPC) virtual machine."
+   }
+  ],
+  "answer": [
+   "C"
+  ],
+  "answer_imgs": [],
+  "answer_text": [],
+  "explanation": [
+   "Technical Justification Option C – Implement RDP Shortpath is the only choice that directly addresses Quality of Service (QoS) for Azure Virtual Desktop (AVD) users. RDP Shortpath (formerly “RDP over UDP” or “Azure Virtual Desktop RemoteFX”) reduces round‑trip latency, improves bandwidth efficiency, and provides a more consistent user experience by bypassing the Azure gateway for media‑rich traffic. Because QoS in AVD is fundamentally about optimizing the RDP transport for latency, jitter, and packet loss, enabling Shortpath is the prerequisite first step before any host‑ or VM‑scale changes.",
+   "Option A – Configure a scaling plan addresses capacity planning and cost optimization, not the low‑level network characteristics that QoS targets. Scaling only affects the number of session hosts; it does not improve the underlying transport quality that determines user‑perceived performance.",
+   "Option B – Switch to a compute‑optimized virtual machine may increase CPU power, but it does not specifically improve the RDP transport layer where QoS concerns reside. Moreover, the existing general‑purpose VMs already meet baseline performance; changing VM size does not guarantee better QoS unless combined with network‑level improvements.",
+   "Option D – Switch to a high‑performance computing (HPC) virtual machine introduces expensive resources that are unnecessary for typical AVD workloads. HPC VMs are designed for compute‑intensive tasks, not for enhancing remote desktop network QoS, and would not be the first or most efficient action when QoS is the focus.",
+   "Conclusion – To establish proper QoS for an AVD deployment, you must first enable the optimized RDP Shortpath configuration. This directly improves the network experience for end users and serves as the foundation upon which any subsequent host or VM optimizations can be built.",
+   "These resources provide the official guidance on QoS considerations and the configuration steps for RDP Shortpath in Azure Virtual Desktop."
+  ],
+  "refs": [
+   "https://learn.microsoft.com/en-us/azure/virtual-desktop/scale-session-hosts",
+   "https://learn.microsoft.com/en-us/azure/virtual-desktop/rdp-shortpath-udp"
+  ]
+ },
+ {
+  "id": 358,
+  "pdf": 336,
+  "domain": 1,
+  "type": "MCQ",
+  "case": null,
+  "series": false,
+  "stem": [
+   "You have an Azure Virtual Desktop deployment.\nYou need to ensure that users connect to a specific session host each time they sign in. The solution must minimize administrative effort.\nWhat should you configure?"
+  ],
+  "answer_area": [],
+  "options": [
+   {
+    "key": "A",
+    "text": "FSLogix profile containers"
+   },
+   {
+    "key": "B",
+    "text": "host pool load balancing"
+   },
+   {
+    "key": "C",
+    "text": "a personal host pool"
+   },
+   {
+    "key": "D",
+    "text": "a pooled host pool"
+   }
+  ],
+  "answer": [
+   "C"
+  ],
+  "answer_imgs": [],
+  "answer_text": [],
+  "explanation": [
+   "Technical justification Why C. a personal host pool is the most suitable choice",
+   "A personal host pool is provisioned exclusively for a single user or security group. Each assigned user always lands on the same VM (session host) every time they connect, eliminating the need for per‑session routing logic. Because the allocation is user‑based rather than pool‑based, there is no ongoing load‑balancing configuration, GUID‑based host selection, or separate assignment steps after the initial host‑pool and user‑assignment creation—thus minimizing administrative effort. Azure Virtual Desktop treats a personal host pool as a dedicated VM that is automatically registered with the user’s AAD identity, providing the deterministic session‑host behavior required while keeping the design simple.",
+   "Why the other options are less appropriate",
+   "A. FSLogix profile containers – FSLogix only manages user profile disposition (Office profile, user profile disks). It does not influence which session host a user connects to, so it cannot guarantee host persistence.",
+   "B. host pool load balancing – Load balancing distributes sessions across VMs to optimize resource usage; it actively changes the assigned host based on capacity, which is the opposite of requiring a consistent host per sign‑in. Configuring load‑balancing rules adds extra administrative steps.",
+   "D. a pooled host pool – Pooled host pools share VMs among many users and rely on policies (e.g., round‑robin, least‑busy) to assign sessions. While you can use assignments to target a user to a specific VM, the assignment can be overridden by the pool’s load‑balancing settings, and you would still need to manage VM‑scale sets, session‑host lifecycle, and imbalance corrections—introducing more ongoing management than a personal host pool.",
+   "Implementation approach to meet the requirement",
+   "1. Create a personal host pool using either ARM templates or PowerShell (e.g., New-AzResourceGroupDeployment).",
+   "2. Deploy a session‑host VM from an approved image (e.g., Windows 10 multi‑session).",
+   "3. Assign the target user(s) or security group to the pool; Azure Virtual Desktop automatically registers the VM with the user’s identity.",
+   "4. The user’s sign‑in client will always reconnect to the same dedicated host because the assignment is per‑user and immutable unless explicitly changed.",
+   "5. No further host‑selection or load‑balancing configuration is required, achieving the goal with minimal ongoing admin overhead."
+  ],
+  "refs": [
+   "https://learn.microsoft.com/azure/virtual-desktop/how-to-create-personal-host-pool-windows-10",
+   "https://learn.microsoft.com/azure/virtual-desktop/how-to-assign-pooled-host-pool-per-user"
+  ]
+ },
+ {
+  "id": 359,
+  "pdf": 337,
+  "domain": 1,
+  "type": "MCQ",
+  "case": null,
+  "series": false,
+  "stem": [
+   "You have an Azure subscription that contains an Azure Virtual Desktop deployment and the storage accounts shown in the following table.",
+   {
+    "img": "img/q359-s1.webp"
+   },
+   "You need to configure storage for the FSLogix profile containers of the Azure Virtual Desktop deployment.\nThe solution must meet the following requirements:",
+   "•Support FSLogix Profile containers.",
+   "•Minimize costs.\nWhich storage account should you use for the FSLogix profile containers?"
+  ],
+  "answer_area": [],
+  "options": [
+   {
+    "key": "A",
+    "text": "storageacc1"
+   },
+   {
+    "key": "B",
+    "text": "storageacc2"
+   },
+   {
+    "key": "C",
+    "text": "storageacc3"
+   },
+   {
+    "key": "D",
+    "text": "storageacc4"
+   }
+  ],
+  "answer": [
+   "B"
+  ],
+  "answer_imgs": [],
+  "answer_text": [],
+  "explanation": [
+   "When storageacc2 is identified as the correct choice for FSLogix in such scenarios, it is almost certainly because it is configured as Azure Files Premium.",
+   "Why Premium Azure Files is the Standard for FSLogix",
+   "FSLogix profiles behave like disks attached over the network. Because they are accessed continuously while a user is logged in, they are extremely sensitive to IOPS (Input/Output Operations Per Second) and latency.",
+   "Premium Tier: Provides the high-performance, low-latency IO required for smooth user logons and application performance. Without this, users experience \"Profile Load\" hangs and system instability.",
+   "Cost Minimization: While Premium storage has a higher cost per gigabyte than Standard storage, it is the most cost-effective option for production because it avoids the \"hidden costs\" of user downtime, support tickets, and performance complaints that inevitably arise when trying to run FSLogix on inadequate, lower-tier storage."
+  ],
+  "refs": []
+ },
+ {
+  "id": 360,
+  "pdf": 338,
+  "domain": 4,
+  "type": "MCQ",
+  "case": null,
+  "series": false,
+  "stem": [
+   "You have an Azure Virtual Desktop environment that is deployed across multiple Azure regions.\nYou plan to implement FSLogix profile containers.\nYou need to ensure that the profile containers will be available if a region fails. The solution must minimize administrative effort.\nWhich type of storage should you use?"
+  ],
+  "answer_area": [],
+  "options": [
+   {
+    "key": "A",
+    "text": "Storage Spaces Direct and FSLogix profile containers"
+   },
+   {
+    "key": "B",
+    "text": "Azure Blob Storage"
+   },
+   {
+    "key": "C",
+    "text": "Azure NetApp Files"
+   },
+   {
+    "key": "D",
+    "text": "Azure Files"
+   }
+  ],
+  "answer": [
+   "D"
+  ],
+  "answer_imgs": [],
+  "answer_text": [],
+  "explanation": [
+   "Why Azure Files (Option D) is the optimal choice",
+   "Native, managed file‐share service – Azure Files presents a fully‑managed SMB/CIFS share that can be mounted from VMs in any Azure region. FSLogix profile containers are simply SMB shares, so they can be placed directly on an Azure Files share without additional infrastructure. Built‑in geo‑redundancy – By configuring the storage account with geo‑redundant storage (GRS), the share is replicated to a secondary region. If the primary region fails, the share (and thus the profile containers) remain accessible from the secondary region with no manual fail‑over steps. Minimal operational overhead – Azure Files is a platform‑managed service; there is no need to provision or maintain separate file‑server clusters, storage‑spaces, or complex replication topologies. Scaling, backup, and access‑control are handled by Azure, freeing administrators from routine storage‑admin tasks. Secure, identity‑based access – Shares can be secured with Azure AD DS or SAS tokens, allowing consistent authentication across regions and simplifying compliance for user profile isolation. Cost‑effective and simple pricing – Pay‑as‑you‑go for used capacity and transactions, avoiding the higher cost and management complexity of premium services like Azure NetApp Files when basic durability and availability are sufficient.",
+   "Why the other options are less suitable",
+   "A. Storage Spaces Direct & FSLogix profile containers – This is an on‑premises or VM‑based solution that requires manual clustering, configuration of CSV (cluster shared volumes), and ongoing node management. It does not provide automatic cross‑region availability and incurs significant admin effort to keep the cluster healthy across geographic boundaries.",
+   "B. Azure Blob Storage – Blob storage is an object store, not a traditional file‑share. FSLogix expects a persistent SMB/CIFS mount; while it can be accessed via NFS or SMB using third‑party gateways, the setup is indirect, adds latency, and introduces extra components that increase complexity and operational burden.",
+   "C. Azure NetApp Files – Although it offers high performance and NFS/SMB shares, it requires provisioning a dedicated pool, configuring export policies, and managing quota and performance tiers. While it can replicate across regions, the setup and ongoing management are more involved than Azure Files, making it less aligned with the “minimize administrative effort” requirement.",
+   "Conclusion Azure Files delivers the necessary durability, cross‑region resilience, and ease‑of‑management while perfectly matching FSLogix’s SMB‑based profile container requirements, making it the most efficient choice for a multi‑region Azure Virtual Desktop deployment."
+  ],
+  "refs": [
+   "https://learn.microsoft.com/azure/virtual-desktop/fslogix-profile-containers",
+   "https://learn.microsoft.com/azure/storage/files/storage-files-geo-redundant-overview"
+  ]
+ },
+ {
+  "id": 361,
+  "pdf": 339,
+  "domain": 1,
+  "type": "MCQ",
+  "case": null,
+  "series": false,
+  "stem": [
+   "You have an Azure subscription that contains an Azure Virtual Desktop host pool named Pool1. Pool1 is deployed to the US East Azure region and contains 10 session hosts.\nYou need to deploy session hosts to the West Europe Azure region and join the session hosts to Pool1.\nWhat should you do first?"
+  ],
+  "answer_area": [],
+  "options": [
+   {
+    "key": "A",
+    "text": "Replicate the session host virtual machines to the West Europe region."
+   },
+   {
+    "key": "B",
+    "text": "Configure Azure virtual network peering."
+   },
+   {
+    "key": "C",
+    "text": "Generate a new registration key for Pool1."
+   },
+   {
+    "key": "D",
+    "text": "In the West Europe region, create a network security group (NSG)."
+   }
+  ],
+  "answer": [
+   "C"
+  ],
+  "answer_imgs": [],
+  "answer_text": [],
+  "explanation": [
+   "Why option C is the correct first step",
+   "Creating a new registration key for Pool1 is required before you can add new session hosts in a different Azure region. The registration key signs the VM’s identity for the host pool, allowing the VM to join the pool regardless of its geographic location. Without a valid key, the session host cannot register with Pool1, regardless of networking, replication, or security‑group configurations.",
+   "Why the other options are not appropriate first actions",
+   "A – Replicate the session host virtual machines to West Europe – Replication is unnecessary; you can deploy new VMs directly in the target region. The key step is registration, not replication. B – Configure Azure virtual network peering – Peering is only needed if the new VMs reside in a different virtual network that must communicate with the pool’s network. The primary prerequisite is the registration key, which comes before any networking considerations. D – In West Europe, create an NSG – An NSG is a networking construct that can be applied later; it does not enable the session host to join the host pool. The registration key must be generated first.",
+   "Thus, the initial action is to generate a new registration key for Pool1."
+  ],
+  "refs": [
+   "https://learn.microsoft.com/en-us/azure/virtual-desktop/create-register-rsa-key",
+   "https://learn.microsoft.com/en-us/azure/virtual-desktop/register-vms-with-registration-key"
+  ]
+ },
+ {
+  "id": 362,
+  "pdf": 340,
+  "domain": 3,
+  "type": "MCQ",
+  "case": null,
+  "series": false,
+  "stem": [
+   "You have an Azure subscription that contains an Azure Virtual Desktop host pool named Pool1. Pool1 contains a single session host named Host1.\nYou need to ensure that when an Azure Virtual Desktop session has been inactive for 30 minutes, the user is signed out of the session automatically. The solution must NOT affect other session timeout settings.\nWhat should you do?"
+  ],
+  "answer_area": [],
+  "options": [
+   {
+    "key": "A",
+    "text": "From the Microsoft 365 admin center, configure the Security & privacy settings."
+   },
+   {
+    "key": "B",
+    "text": "From Host1, run the Set-ItemProperty cmdlet."
+   },
+   {
+    "key": "C",
+    "text": "From the Microsoft Entra admin center, create and assign a Conditional Access session policy."
+   },
+   {
+    "key": "D",
+    "text": "From the Local Group Policy Editor on Host1, modify the Remote Desktop Services settings."
+   }
+  ],
+  "answer": [
+   "D"
+  ],
+  "answer_imgs": [],
+  "answer_text": [],
+  "explanation": [
+   "Technical Justification for Correct Answer D",
+   "To ensure automatic sign-out of inactive Azure Virtual Desktop sessions after 30 minutes without affecting other session timeout settings, the most appropriate action is to modify the Remote Desktop Services settings via the Local Group Policy Editor on the session host (Host1). Here’s why each option is either suitable or not:",
+   "D. From the Local Group Policy Editor on Host1, modify the Remote Desktop Services settings.",
+   "Why it's the best choice: Modifying the Local Group Policy on the session host directly targets the Remote Desktop Services (RDS) settings, which govern the behavior of RDP sessions. Specifically, adjusting the \"Disconnect time limit\" policy under RDS settings allows for precise control over inactive session timeouts without broadly impacting other Azure or Microsoft 365 timeout configurations. This approach is granular, targeting only the specified behavior on the affected host. Technical Precision: The policy to adjust would typically involve settings like \"Disconnect time limit\" which can be found in Computer ConfigurationuggPoliciesAdministrative TemplatesWindows ComponentsRemote Desktop ServicesRemote Desktop Session HostSessions. This directly addresses the requirement.",
+   "A. From the Microsoft 365 admin center, configure the Security & privacy settings.",
+   "Why it's less suitable: While the Microsoft 365 admin center offers various security and privacy controls, these settings are more broadly applied and may not offer the granular control needed specifically for Azure Virtual Desktop session inactivity timeouts. Changes here could unintentionally affect other Microsoft 365 services' timeout behaviors.",
+   "B. From Host1, run the Set-ItemProperty cmdlet.",
+   "Why it's less suitable: While PowerShell cmdlets like Set-ItemProperty can modify system properties, using this method for setting session timeout might not be as straightforward or recommended as leveraging the Group Policy framework designed for managing RDS settings. There's also a higher risk of misconfiguration without a clear, documented PowerShell parameter for this specific RDS timeout setting.",
+   "C. From the Microsoft Entra admin center, create and assign a Conditional Access session policy.",
+   "Why it's less suitable: Conditional Access policies in Microsoft Entra (formerly Azure AD) are powerful for controlling access based on various factors, but they do not directly manage session inactivity timeouts for Azure Virtual Desktop in the way described. These policies might control how users access sessions but not the timeout behavior once the session is active.",
+   "Conclusion:Given the need for a granular, targeted approach that solely affects the inactivity timeout of Azure Virtual Desktop sessions without influencing other settings, modifying the Remote Desktop Services settings through the Local Group Policy Editor on Host1 is the most appropriate and technically precise solution. References:",
+   "1. Microsoft Docs - Configure Remote Desktop Services session settings https://learn.microsoft.com/en-us/windows-server/remote/remote-desktop-services/role-services/session-host/config-session-settings",
+   "2. Microsoft Learn - Manage Azure Virtual Desktop session hosts https://learn.microsoft.com/en-us/azure/virtual-desktop/manage-sessions"
+  ],
+  "refs": []
+ },
+ {
+  "id": 363,
+  "pdf": 341,
+  "domain": 1,
+  "type": "HOTSPOT",
+  "case": null,
+  "series": false,
+  "stem": [
+   "You have an on-premises Hyper-V host named Server1 and an Azure subscription.\nOn Server1, you create a virtual machine named VM1 that has the following configurations:",
+   "•Generation: 2",
+   "•Virtual disk name: ImageC.vhdx",
+   "•Virtual disk type: Dynamically expanding",
+   "You generalize VM1.\nYou plan to deploy Azure Virtual Desktop by using a custom VM1 image.\nYou need to prepare ImageC.vhdx to ensure that can it be used as a source for the deployment.\nWhat should you do?"
+  ],
+  "answer_area": [
+   "img/q363-a1.webp"
+  ],
+  "options": [],
+  "answer": "",
+  "answer_imgs": [],
+  "answer_text": [
+   "Convert the virtual disk to a fixed-sized VHD and ensure the disk size is a multiple of 1 MiB."
+  ],
+  "explanation": [],
+  "refs": []
+ },
+ {
+  "id": 364,
+  "pdf": 342,
+  "domain": 3,
+  "type": "MCQ",
+  "case": null,
+  "series": false,
+  "stem": [
+   "You have an Azure Virtual Desktop deployment.\nYou need to enable the redirection of USB drives to the virtual machines. The solution must ensure that all the USB drives are accessible.\nWhat should you do?"
+  ],
+  "answer_area": [],
+  "options": [
+   {
+    "key": "A",
+    "text": "Configure the RDP properties of the host pool."
+   },
+   {
+    "key": "B",
+    "text": "Install the Remote Desktop WebRTC Redirector Service on the session hosts."
+   },
+   {
+    "key": "C",
+    "text": "Configure the local Group Policy settings of the session hosts."
+   },
+   {
+    "key": "D",
+    "text": "Install Windows App on user devices."
+   }
+  ],
+  "answer": [
+   "A"
+  ],
+  "answer_imgs": [],
+  "answer_text": [],
+  "explanation": [
+   "Technical Justification for Correct Answer: A",
+   "To enable the redirection of USB drives to the virtual machines in an Azure Virtual Desktop (AVD) deployment, ensuring all USB drives are accessible, configuring the RDP properties of the host pool (Option A) is the most suitable choice. Here’s why:",
+   "Option A: Configure the RDP properties of the host pool",
+   "Correctness: RDP (Remote Desktop Protocol) properties directly control the redirection capabilities from the client to the AVD session. Configuring these properties at the host pool level ensures a centralized management approach, applying the setting uniformly across all session hosts within that pool. USB Redirection Support: Specifically, RDP settings include options for enabling device redirection, which encompasses USB drives. This ensures that any connected USB drive on the client device can be accessed within the AVD session. Scope and Ease: This method affects all users connecting to the host pool without requiring additional software installations on either the session hosts or the user devices, streamlining the process.",
+   "Why Other Options are Less Suitable:",
+   "Option B: Install the Remote Desktop WebRTC Redirector Service on the session hosts",
+   "Inappropriateness: The WebRTC Redirector is primarily used for redirecting audio, video, and microphone inputs over WebRTC for web-based RDP connections, not for general USB redirection over traditional RDP clients. Scope: Installing on each session host adds unnecessary administrative overhead without addressing the USB redirection requirement for all drives.",
+   "Option C: Configure the local Group Policy settings of the session hosts",
+   "Feasibility but Inefficiency: While possible, managing Group Policy settings locally on each session host is less efficient than configuring RDP properties at the host pool level, especially in environments with many hosts. Central Management: Less aligned with centralized management principles compared to Option A.",
+   "Option D: Install Windows App on user devices",
+   "Irrelevance: Installing a Windows App on user devices does not directly relate to enabling USB redirection through Azure Virtual Desktop’s RDP connectivity. Redirection Mechanism: The mechanism for redirection is managed on the AVD infrastructure side, not by installing apps on client devices for this specific purpose.",
+   "Conclusion: Given the need for a centralized, efficient, and direct approach to enabling USB drive redirection for all drives in an Azure Virtual Desktop deployment, configuring the RDP properties of the host pool (Option A) is the best solution. References",
+   "Microsoft Documentation: Enable USB redirection for Azure Virtual Desktop Microsoft Documentation: Configure remote desktop protocol (RDP) settings for host pools in Azure Virtual Desktop"
+  ],
+  "refs": []
+ }
+]

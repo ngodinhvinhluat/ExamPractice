@@ -127,4 +127,18 @@ R = {
     "tags": L + "azure/azure-resource-manager/management/tag-resources",
     "wdac": L + "windows/security/application-security/application-control/app-control-for-business/appcontrol",
     "applocker": L + "windows/security/application-security/application-control/app-control-for-business/applocker/applocker-overview",
+    # Added with Q343-Q364
+    "cvm": L + "azure/confidential-computing/confidential-vm-faq",
+    "filesmi": L + "azure/storage/files/files-managed-identities",
+    "sproles": AVD + "service-principal-assign-roles",
+    "msixcim": AVD + "app-attach-create-msix-image",
+    "windowsapp": L + "windows-app/overview",
+    "webrds": L + "windows-server/remote/remote-desktop-services/remote-desktop-web-client",
+    "filesperf": L + "troubleshoot/azure/azure-storage/files/performance/files-troubleshoot-performance",
+    "smbperf": L + "azure/storage/files/smb-performance",
+    "bcdrarch": L + "azure/architecture/example-scenario/azure-virtual-desktop/azure-virtual-desktop-multi-region-bcdr",
+    "qos": AVD + "rdp-quality-of-service-qos",
+    "storageacct": L + "azure/storage/common/storage-account-overview",
+    "vhdprep": L + "azure/virtual-machines/windows/prepare-for-upload-vhd-image",
+    "drives": AVD + "redirection-configure-drives-storage",
 }

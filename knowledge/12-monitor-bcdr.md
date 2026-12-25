@@ -76,10 +76,10 @@ Các quy tắc đi kèm:
 
 ## 3. Khôi phục thảm họa (DR) cho AVD
 
-Một host pool chỉ nằm trong **một region**, không trải máy ra nhiều region được (Q312). Vì vậy muốn chịu được sự cố mất cả region, phải chuẩn bị **một host pool ở region thứ hai** cùng mọi thứ nó cần. Có ba mô hình:
+Thông thường **mỗi region có một host pool riêng** (Q312). Một host pool vẫn chứa được session host ở nhiều region, nhưng với pool Pooled thì không ép được người dùng vào region gần họ. Vì vậy muốn chịu được sự cố mất cả region, phải chuẩn bị **một host pool ở region thứ hai** cùng mọi thứ nó cần. Có ba mô hình:
 
 - **Active-passive**: host pool dự phòng ở region 2 được tạo sẵn (hoặc tạo khi cần) nhưng không phục vụ người dùng. Khi có sự cố, admin chuyển người dùng sang **thủ công**. Rẻ và đủ cho đa số trường hợp. Đáp án khi đề nói "manual failover", "test mỗi 6 tháng", "minimize cost" (Q203, Q274).
-- **Active-active**: cả hai region cùng phục vụ người dùng. Không gián đoạn nhưng chi phí cao.
+- **Active-active**: cả hai region cùng phục vụ người dùng. Không gián đoạn nhưng chi phí cao. Thường dùng hai host pool, khi đó người dùng thấy mục trùng trong client và Learn khuyên tách workspace. Nếu đề yêu cầu active-active mà **chỉ một workspace** thì thêm VM ở region 2 vào **cùng host pool** (Q356).
 - **Azure Site Recovery**: sao chép **nguyên máy ảo** sang region khác (cần tạo Recovery Services vault trước). Hợp với **personal host pool**, nơi mỗi máy có dữ liệu riêng (Q198, Q215).
 
 ![Active-passive: region DR có sẵn host pool, profile và image. Chuyển đổi thủ công khi cần.](diagrams/dr-active-passive.svg)
@@ -94,7 +94,7 @@ Một host pool dự phòng chỉ dùng được khi những thứ nó phụ thu
 + Active-passive với host pool ở region thứ hai
 - Active-active
 - Một host pool chứa host ở hai region
-= Một host pool không được trải nhiều region (Q203, Q274, Q312).
+= Trộn hai region trong một pool là active-active, tốn chi phí và không tách được phần dự phòng (Q203, Q274, Q312).
 ? Personal host pool, VM có dữ liệu riêng. DR bằng gì?
 + Azure Site Recovery
 - FSLogix Cloud Cache
@@ -141,7 +141,7 @@ Các câu dưới đây được rút gọn từ câu thật trong đề, giữ 
 + Tạo thêm host pool ở West US (active-passive)
 - Dùng Azure Site Recovery cho session host
 - Thêm host ở West US vào chính host pool East US
-= Pool dự phòng ở region khác cho failover nhanh nhất. Một host pool không được trải nhiều region.
+= Pool dự phòng ở region khác cho failover nhanh nhất. Trộn hai region trong một pool thì không tách được phần dự phòng.
 ? Azure Advisor báo "No validation environment enabled". Bật lên để kiểm tra được gì?
 @ 205
 + Cập nhật dịch vụ AVD trước khi tới các pool production
@@ -191,4 +191,10 @@ Các câu dưới đây được rút gọn từ câu thật trong đề, giữ 
 - Storage account mới
 + Recovery Services vault
 = Azure Files backup dùng **Recovery Services vault**.
+? DR active-active giữa West Europe và North Europe, người dùng **chỉ thấy một workspace**. Làm gì?
+@ 356
++ Tạo VM ở North Europe rồi thêm vào Pool1
+- Dùng Site Recovery sao chép session host
+- Đặt load balancer liên region trước Pool1
+= Dùng chung một host pool thì người dùng chỉ thấy một workspace. Site Recovery là active-passive.
 <!-- /quiz -->

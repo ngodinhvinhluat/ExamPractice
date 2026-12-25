@@ -64,11 +64,11 @@ Với host Entra-joined, mặc định client phải chạy trên thiết bị c
 | **Xác thực lại sau N giờ** | **Session: Sign-in frequency** (Q24, Q95, Q96, Q168, Q336). Target resources (tên cũ Cloud apps) chọn **Azure Virtual Desktop** |
 | Thiết bị phải **compliant** | Grant: Require device to be marked as compliant, cùng mục Grant với MFA (Q110) |
 | Chỉ cho phép từ văn phòng hoặc quốc gia nhất định | **Named locations** + Conditions: Locations (Q108, Q142) |
-| Chỉ áp dụng khi dùng **trình duyệt** | Conditions: **Client apps → Browser** (Q101, Q117) |
+| Chỉ áp dụng khi dùng **trình duyệt** | Conditions: **Client apps → Browser** (Q101, Q117, Q345) |
 | Bắt **passwordless/phishing-resistant** | Grant: **Require authentication strength** (Q115) |
 
 Trong Target resources có hai ứng dụng liên quan tới AVD, đừng nhầm:
-- **Azure Virtual Desktop** (9cdead84-…): dùng khi người dùng tải feed và kết nối. Bắt MFA cho AVD thì chọn ứng dụng này.
+- **Azure Virtual Desktop** (9cdead84-…): dùng khi người dùng tải feed và kết nối. Bắt MFA cho AVD thì chọn ứng dụng này. Nếu đề không cho chọn từng ứng dụng thì **All resources** (tên cũ *All cloud apps*) cũng bao gồm nó (Q345).
 - **Microsoft Remote Desktop / Windows Cloud Login**: dùng khi xác thực vào session host lúc đã bật **SSO** (Q84).
 
 ![Sign-in frequency là khoảng thời gian không phải xác thực lại. Lần đầu và sau khi hết hạn thì bị hỏi.](diagrams/ca-timeline.svg)

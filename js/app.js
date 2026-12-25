@@ -472,6 +472,7 @@
       if (cfg.source === "wrong" && !wrong.has(q.id)) return false;
       if (cfg.source === "hard" && !isHard(q.id)) return false;
       if (cfg.source === "book" && !isBook(q.id)) return false;
+      if (cfg.source === "v2" && !q.pdf) return false;
       if (kw) {
         if (/^#?\d+$/.test(kw)) return q.id === +kw.replace("#", "");
         const txt = [...q.stem, ...q.options.map((o) => o.text)].filter((s) => typeof s === "string").join(" ").toLowerCase();
@@ -528,7 +529,7 @@
         </div><div class="row small" style="margin-top:6px"><a href="#" id="allTypes">Chọn tất cả loại</a></div></fieldset>
         <div class="grid g2">
           <fieldset><legend>Nguồn câu hỏi</legend><div class="chips">
-            ${[["all", "Tất cả"], ["new", "Chưa làm"], ["wrong", `Câu sai (${wrongIds().length})`], ["hard", `Câu hay sai (${hardIds().length})`], ["book", `Đánh dấu ⭐ (${P.bookmarks.length})`]].map(([k, v]) => `<label class="chip"><input type="radio" name="source" value="${k}" ${cfg.source === k ? "checked" : ""}>${v}</label>`).join("")}
+            ${[["all", "Tất cả"], ["new", "Chưa làm"], ["wrong", `Câu sai (${wrongIds().length})`], ["hard", `Câu hay sai (${hardIds().length})`], ["book", `Đánh dấu ⭐ (${P.bookmarks.length})`], ["v2", `Câu mới thêm (${cnt((q) => q.pdf)})`]].map(([k, v]) => `<label class="chip"><input type="radio" name="source" value="${k}" ${cfg.source === k ? "checked" : ""}>${v}</label>`).join("")}
           </div></fieldset>
           <fieldset><legend>Case study</legend><div class="chips">
             ${[["include", "Gồm cả case"], ["exclude", "Bỏ case"], ["only", "Chỉ case study"]].map(([k, v]) => `<label class="chip"><input type="radio" name="cases" value="${k}" ${cfg.cases === k ? "checked" : ""}>${v}</label>`).join("")}
@@ -630,6 +631,7 @@
           <div class="badges">
             <span class="badge acc">Câu ${S.idx + 1}/${S.ids.length}</span>
             <span class="badge">Q${q.id}</span>
+            ${q.pdf ? `<span class="badge acc" title="Câu chỉ có trong bản đề 365 câu, số ở đó là Q${q.pdf}">🆕 Bản đề mới</span>` : ""}
             <span class="badge">D${q.domain}: ${DOMAIN_SHORT[q.domain]}</span>
             <span class="badge">${TYPES[q.type]}</span>
             ${q.case ? `<button class="badge acc" data-case="${q.case}">📄 Case: ${q.case}</button>` : ""}
@@ -696,7 +698,7 @@
         : g.ok ? `<div class="verdict ok">✓ Chính xác</div>` : `<div class="verdict bad">✗ Chưa đúng: ${g.right}/${g.total} ${q.ix.kind === "pick" ? "mục đúng đã chọn" : "ô đúng"}. Xem đáp án đúng ở trên.</div>`;
       return `<div class="reveal">${verdict}
         ${r === "w" && answered(q, a) ? compareHtml(q, a) : ""}
-        <details class="orig"><summary>Xem hình đáp án gốc</summary>${imgs(q.answer_imgs, "đáp án")}</details>
+        ${(q.answer_imgs || []).length ? `<details class="orig"><summary>Xem hình đáp án gốc</summary>${imgs(q.answer_imgs, "đáp án")}</details>` : ""}
         ${solHtml(q)}
       </div>`;
     }
