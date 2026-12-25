@@ -21,9 +21,7 @@ X(249, """Host join domain và hybrid, nên dùng Group Policy:
 
 X(250, """Để kiểm tra VM có dùng **quyền license Windows** (LicenseType = Windows_Client): theo đáp án, xem **Properties của Host1 trên Azure portal**, mục *Licensing / Azure Hybrid Benefit*.
 
-Tài liệu AVD cũng hướng dẫn dùng `Get-AzVM ... | Select LicenseType`.
-- License trong Entra admin center là license của **người dùng**.
-- Get-WindowsDeveloperLicense dành cho developer license của ứng dụng UWP.""", ["license"])
+Tài liệu AVD cũng hướng dẫn dùng `Get-AzVM ... | Select LicenseType`.""", ["license"])
 
 X(251, """Trên Template1, chọn **Capture** → tạo image **generalized** (sau khi Sysprep) và lưu vào **Gallery1**. Portal tạo image definition/version trong gallery ngay trong luồng capture.
 
@@ -72,10 +70,7 @@ X(259, """Kết nối VNet1 với mạng on-prem bằng VPN site-to-site cần:
 
 VNet-to-VNet dùng giữa hai VNet. Không cần public IP cho từng session host hay public load balancer.""", ["netconn"])
 
-X(260, """Một image dùng để tạo **nhiều** session host phải được **generalize (Sysprep)**, để mỗi VM có SID và tên riêng.
-
-- FSLogix agent và registry có thể giữ trong image (khuyến nghị cài sẵn).
-- Subnet và resource group của VM nguồn không ảnh hưởng.""", ["sysprep", "customimage"])
+X(260, """Một image dùng để tạo **nhiều** session host phải được **generalize (Sysprep)**, để mỗi VM có SID và tên riêng.""", ["sysprep", "customimage"])
 
 X(261, """Kết nối tới session host **Microsoft Entra joined** từ máy **không cùng Entra join** (Device1 registered, Device3 Android) khi chưa bật SSO: thêm **custom RDP property `targetisaadjoined:i:1`** vào Pool1. Một lần sửa áp dụng cho mọi thiết bị. Hoặc bật SSO (`enablerdsaadauth:i:1`).
 
@@ -102,35 +97,21 @@ X(264, """**Per-user access pricing** được bật ở cấp **Azure subscript
 
 Không cấu hình theo user, host, pool hay app group.""", ["license"])
 
-X(265, """Triển khai **ARM template** bằng PowerShell: **`New-AzResourceGroupDeployment -ResourceGroupName RG -TemplateFile AVD.json`**.
-
-- New-AzWvdHostPool chỉ tạo host pool.
-- New-AzWvdRegistrationInfo tạo token.
-- New-AzResource tạo từng tài nguyên riêng.""", ["hostpool"])
+X(265, """Triển khai **ARM template** bằng PowerShell: **`New-AzResourceGroupDeployment -ResourceGroupName RG -TemplateFile AVD.json`**.""", ["hostpool"])
 
 X(266, """Azure VM Image Builder là resource provider **Microsoft.VirtualMachineImages**. Phải **đăng ký provider** này trước, cùng với Microsoft.Compute, Microsoft.Storage, Microsoft.KeyVault, Microsoft.Network nếu chưa có.
 
 Sau đó tạo managed identity và image template. Gallery là nơi lưu kết quả, có thể tạo sau.""", ["imagebuilder"])
 
-X(267, """Trước khi dùng **Private Link** cho AVD, Microsoft yêu cầu **re-register resource provider Microsoft.DesktopVirtualization** trên subscription. Sau đó mới tạo private endpoint (connection) cho Pool1.
+X(267, """Trước khi dùng **Private Link** cho AVD, Microsoft yêu cầu **re-register resource provider Microsoft.DesktopVirtualization** trên subscription. Sau đó mới tạo private endpoint (connection) cho Pool1.""", ["privatelink"])
 
-- Tắt public access là bước sau, tùy chọn.
-- Shortpath và service endpoint không liên quan.""", ["privatelink"])
-
-X(268, """Thông báo "*your account is not configured to sign in*" trên session host **Microsoft Entra joined**: người dùng thiếu role đăng nhập VM. Gán **Virtual Machine User Login** (ở cấp resource group/VM) theo least privilege.
-
-- Virtual Machine Administrator Login cấp quyền admin, vượt mức cần.
-- Các role Contributor không cấp quyền đăng nhập.""", ["entrajoin"])
+X(268, """Thông báo "*your account is not configured to sign in*" trên session host **Microsoft Entra joined**: người dùng thiếu role đăng nhập VM. Gán **Virtual Machine User Login** (ở cấp resource group/VM) theo least privilege.""", ["entrajoin"])
 
 X(269, """**MSIX app attach** (bản cũ) dựa trên Kerberos để session host truy cập share chứa image. Đáp án gốc: chỉ hỗ trợ **AD DS**.
 
 Tài liệu Microsoft cho thấy MSIX app attach hỗ trợ cả **AD DS và Microsoft Entra Domain Services**. Bản **app attach** mới hỗ trợ thêm session host Microsoft Entra joined (với Azure Files + Entra Kerberos).""", ["msix"], warn="Đáp án phụ thuộc phiên bản tài liệu. Microsoft Learn ghi MSIX app attach hỗ trợ AD DS và Microsoft Entra Domain Services (lựa chọn C), còn app attach mới hỗ trợ cả Entra ID. Đáp án B là của file gốc.")
 
-X(270, """**`Get-MpComputerStatus`** (module Defender) cho biết trạng thái Microsoft Defender Antivirus: AMServiceEnabled, RealTimeProtectionEnabled, phiên bản signature…
-
-- Get-DscConfigurationStatus dành cho DSC.
-- Get-KdsConfiguration dành cho KDS (gMSA).
-- Get-BCStatus dành cho BranchCache.""", ["security"])
+X(270, """**`Get-MpComputerStatus`** (module Defender) cho biết trạng thái Microsoft Defender Antivirus: AMServiceEnabled, RealTimeProtectionEnabled, phiên bản signature…""", ["security"])
 
 X(271, """Thêm VM có sẵn vào host pool:
 
@@ -143,15 +124,9 @@ X(272, """Storage Spaces Direct với **mirror 3 chiều** (mặc định cho cl
 
 Đáp án gốc (4) dựa trên lý luận "mất tối đa một nửa số node mà cluster vẫn giữ quorum". Nhưng dữ liệu chỉ có 3 bản sao, nên nếu mất 3 node cùng lúc có thể mất cả 3 bản sao của một phần dữ liệu.""", ["s2d"], warn="Theo tài liệu Storage Spaces Direct (fault tolerance), mirror 3 chiều chịu được tối đa 2 lỗi đồng thời. File gốc chọn 4 (C). Web chấm theo A (2).", ans=["A"])
 
-X(273, """Session host **Microsoft Entra joined**, tenant hybrid. Azure Files cho FSLogix cần bật **Microsoft Entra Kerberos** cho storage account/share. Session host nhận Kerberos ticket từ Entra ID để mount SMB, còn quyền NTFS dựa trên SID của user hybrid.
+X(273, """Session host **Microsoft Entra joined**, tenant hybrid. Azure Files cho FSLogix cần bật **Microsoft Entra Kerberos** cho storage account/share. Session host nhận Kerberos ticket từ Entra ID để mount SMB, còn quyền NTFS dựa trên SID của user hybrid.""", ["fileskerb"])
 
-- Entra Domain Services dành cho host join managed domain.
-- Security profile (Maximum security/compatibility) chỉ chọn giao thức và mã hóa SMB.""", ["fileskerb"])
-
-X(274, """Yêu cầu: **failover/failback có kiểm soát mỗi 6 tháng**, ít chi phí và công quản trị → **active-passive**. Môi trường West US được chuẩn bị sẵn (host pool, image, profile replicate) nhưng chỉ bật khi diễn tập hoặc có sự cố.
-
-- Active-active tốn chi phí chạy song song.
-- Azure Backup không cung cấp failover giữa region.""", ["bcdr"])
+X(274, """Yêu cầu: **failover/failback có kiểm soát mỗi 6 tháng**, ít chi phí và công quản trị → **active-passive**. Môi trường West US được chuẩn bị sẵn (host pool, image, profile replicate) nhưng chỉ bật khi diễn tập hoặc có sự cố.""", ["bcdr"])
 
 X(275, """Khi tạo host pool/session host bằng **Azure portal**, tab Virtual Machines có tùy chọn **"Confirm I have an eligible Windows license with multi-tenant hosting rights"**. Tùy chọn này đặt LicenseType = Windows_Client cho cả 20 VM.
 

@@ -98,6 +98,21 @@
   const learnTitle = (u) => {
     try { const seg = new URL(u).pathname.split("/").filter(Boolean).slice(1); return seg.join(" › ").replace(/-/g, " "); } catch (e) { return u; }
   };
+  // "Vì sao các đáp án khác sai": every wrong choice with its reason, grouped by box for Hotspot questions
+  function whyListHtml(q) {
+    if (!(q.no || []).length) return "";
+    let html = "", box = null;
+    for (const [k, why] of q.no) {
+      const i = k.indexOf("|"), b = i < 0 ? "" : k.slice(0, i);
+      if (b !== box) {
+        html += `${box === null ? "" : "</ul>"}${b !== "" && q.ix.items.length > 1 ? `<div class="wn-box">${esc(q.ix.items[+b].label)}</div>` : ""}<ul class="wn">`;
+        box = b;
+      }
+      const name = i < 0 ? `<b>${k}.</b> ${esc(q.options.find((o) => o.key === k).text)}` : esc(k.slice(i + 1));
+      html += `<li><div class="wn-c">${name}</div><div>${inl(why)}</div></li>`;
+    }
+    return `<div class="label">${hasIx(q) && q.no.every(([k]) => k[0] === "|") ? "Vì sao không dùng các lựa chọn còn lại" : "Vì sao các đáp án khác sai"}</div>${html}</ul>`;
+  }
   function solHtml(q) {
     const orig = q.explanation.length ? blocks(q.explanation) : '<p class="muted">Tài liệu gốc không có giải thích cho câu này.</p>';
     const oldRefs = (q.refs || []).filter((u) => !(q.solRefs || []).includes(u));
@@ -107,7 +122,7 @@
     const warn = q.warn ? `<div class="sol-warn"><strong>⚠ Lưu ý về đáp án:</strong> ${inl(q.warn)}${q.origAnswer ? ` <span class="muted">(Đáp án gốc: ${esc(q.origAnswer.join(", "))})</span>` : ""}</div>` : "";
     const topics = (q.topics || []).filter((t) => KN_BY.has(t));
     const kn = topics.length ? `<div class="label">Kiến thức liên quan <span class="muted small">(bấm để mở ngay bên cạnh)</span></div><div class="kn-links">${topics.map((t) => `<button class="chip" data-kn="${t}" data-knq="${q.id}">📘 ${esc(KN_BY.get(t).title)}</button>`).join("")}</div>` : "";
-    return `${kwListHtml(q)}<div class="label">Lời giải</div>${warn}<div class="sol">${md(q.sol)}</div>${kn}${refList}
+    return `${kwListHtml(q)}<div class="label">Lời giải</div>${warn}<div class="sol">${md(q.sol)}</div>${whyListHtml(q)}${kn}${refList}
       <details class="orig"><summary>Giải thích gốc (tiếng Anh)</summary><div class="expl">${orig}</div></details>`;
   }
   const imgs = (arr, alt) => (arr || []).map((s) => `<img class="zoom" src="${esc(s)}" alt="${alt}">`).join("");
@@ -186,8 +201,8 @@
     }
     return [A1.join(" "), B1.join(" ")];
   }
-  // the solution's own bullet about one option ("- C: ..." or "- B/D: ..."), if there is one
-  const whyNot = (q, k) => (String(q.sol || "").match(/^- .+$/gm) || []).map((l) => l.match(/^- \*{0,2}([A-H](?:\s*[\/,]\s*[A-H])*)\*{0,2}\s*:\*{0,2}\s*(.+)$/)).find((m) => m && m[1].includes(k))?.[2] || "";
+  // why a wrong choice is wrong (q.no from knowledge/why-not.md); an item dragged to the wrong slot has no entry of its own
+  const whyNot = (q, k) => { const no = q.no || [], t = "|" + k.slice(k.indexOf("|") + 1); return (no.find((x) => x[0] === k) || (k.includes("|") && no.find((x) => x[0] === t)) || [])[1] || ""; };
   function compareHtml(q, a) {
     const picks = wrongPicks(q, a), id = q.id;
     const times = (k) => { const n = pickCount(id, k); return n > 1 ? ` <span class="pill bad">đã chọn ${n} lần</span>` : ""; };
@@ -197,9 +212,10 @@
       const pick = q.ix.kind === "pick", resp = a.resp || [];
       rows = picks.map((k) => {
         const i = k.indexOf("|"), val = k.slice(i + 1);
-        if (pick) return row("bad", `Chọn thừa${times(k)}`, esc(val));
+        const why = whyNot(q, k), body = esc(val) + (why ? `<div class="cmp-why">${inl(why)}</div>` : "");
+        if (pick) return row("bad", `Chọn thừa${times(k)}`, body);
         const it = ixSlots(q.ix)[+k.slice(0, i)];
-        return `<div class="cmp-box"><div class="cmp-l">${esc(it.label)}</div>${row("bad", `Bạn chọn${times(k)}`, esc(val))}${row("ok", "Đáp án đúng", esc(it.answer))}</div>`;
+        return `<div class="cmp-box"><div class="cmp-l">${esc(it.label)}</div>${row("bad", `Bạn chọn${times(k)}`, body)}${row("ok", "Đáp án đúng", esc(it.answer))}</div>`;
       }).join("");
       if (pick) rows += q.ix.answer.filter((o) => !resp.includes(o)).map((o) => row("ok", "Còn thiếu", esc(o))).join("");
     } else {
@@ -2255,7 +2271,7 @@
       if (st.s === "book" && !isBook(q.id)) return false;
       if (kw) {
         if (/^\d+$/.test(kw)) return String(q.id).startsWith(kw);
-        return [...q.stem, ...q.options.map((o) => o.text), ...q.explanation, q.sol || ""].filter((x) => typeof x === "string").join(" ").toLowerCase().includes(kw);
+        return [...q.stem, ...q.options.map((o) => o.text), ...q.explanation, q.sol || "", ...(q.no || []).map((x) => x[1])].filter((x) => typeof x === "string").join(" ").toLowerCase().includes(kw);
       }
       return true;
     });
