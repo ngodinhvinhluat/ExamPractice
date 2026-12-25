@@ -17,6 +17,7 @@ from knowledge import load_cards, load_knowledge  # noqa: E402
 from glossary import load_glossary  # noqa: E402
 from sequences import PROCS  # noqa: E402
 from identity_lab import IDLAB  # noqa: E402
+from control_lab import CTLLAB  # noqa: E402
 from cases_bi import CASES as CASES_BI  # noqa: E402
 from translations import load_vi  # noqa: E402
 from keywords import load_keywords, missing as kw_missing  # noqa: E402
@@ -119,6 +120,9 @@ for p in PROCS:
 for s_ in IDLAB["scen"] + IDLAB["ca"] + IDLAB["presets"] + IDLAB["drill"]:
     for i in s_.get("qids", s_.get("q", [])):
         assert i in QIDS, (s_.get("id", s_.get("label")), i)
+for s_ in CTLLAB["presets"] + CTLLAB["sort"] + CTLLAB["drill"]:
+    for i in s_.get("qids", s_.get("q", [])):
+        assert i in QIDS, (s_.get("id", s_.get("label")), i)
 SEQ_Q = sorted({q["id"] for q in qs if is_seq(q)} | {i for p in PROCS for i in p["qids"]})
 
 data = {
@@ -132,6 +136,7 @@ data = {
     "glossary": load_glossary(root / "knowledge" / "glossary.md", qs),
     "seq": {"procs": PROCS, "qids": SEQ_Q},
     "idlab": IDLAB,
+    "ctllab": CTLLAB,
     "questions": qs,
 }
 (root / "data").mkdir(exist_ok=True)

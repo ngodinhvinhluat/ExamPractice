@@ -259,7 +259,7 @@
     clearInterval(timerH);
     const h = location.hash.replace(/^#\/?/, "");
     const [view, arg] = h.split("/");
-    $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.nav === (view || "home") || (view === "quiz" && S && a.dataset.nav === S.mode) || (view === "vocab" && a.dataset.nav === "study") || (view === "idlab" && a.dataset.nav === "lab")));
+    $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.nav === (view || "home") || (view === "quiz" && S && a.dataset.nav === S.mode) || (view === "vocab" && a.dataset.nav === "study") || ((view === "idlab" || view === "ctllab") && a.dataset.nav === "lab")));
     hideVpop(); hideKwPop(); hideSelBtn(); rebuildGL();
     window.scrollTo(0, 0);
     if (view !== "quiz") hideKn();
@@ -271,6 +271,7 @@
     if (view === "learn") return viewLearn(arg);
     if (view === "lab") return viewLab(arg);
     if (view === "idlab") return viewIdLab(arg);
+    if (view === "ctllab") return viewCtlLab(arg);
     if (view === "vocab") return viewVocab(arg ? decodeURIComponent(arg) : "");
     return viewHome();
   }
@@ -307,6 +308,7 @@
         <button class="btn lg" data-q="exam50">Thi thử 50 câu · 100 phút</button>
         <a class="btn lg" href="#/lab">Lab thứ tự &amp; quy trình</a>
         ${DATA.idlab ? `<a class="btn lg" href="#/idlab">Lab danh tính &amp; join domain</a>` : ""}
+        ${DATA.ctllab ? `<a class="btn lg" href="#/ctllab">Lab RDP, NSG, Policy hay CA?</a>` : ""}
         <a class="btn lg" href="#/cards">Thẻ nhớ${CARDS.length && cardStats(CARDS).due ? ` (${cardStats(CARDS).due} đến hạn)` : ""}</a>
         ${GL.length ? `<a class="btn lg ghost" href="#/vocab">Từ vựng</a>` : ""}
         <a class="btn lg ghost" href="#/browse">Tra cứu câu hỏi</a>
@@ -1175,7 +1177,7 @@
     const todo = SEQ.procs.filter((p) => labStat(p.id)?.best !== 100);
     app.innerHTML = `
       <h1>Lab: Thứ tự &amp; quy trình</h1>
-      ${DATA.idlab ? `<p class="small">Xem thêm: <a href="#/idlab">Lab danh tính, join domain &amp; Conditional Access</a></p>` : ""}
+      ${DATA.idlab ? `<p class="small">Xem thêm: <a href="#/idlab">Lab danh tính, join domain &amp; Conditional Access</a>${DATA.ctllab ? ` · <a href="#/ctllab">Lab phân biệt RDP Properties, NSG, Policy &amp; Conditional Access</a>` : ""}</p>` : ""}
       <p class="muted">Các câu "Which actions should you perform in sequence?" và "What should you do first?" chỉ dễ khi bạn nhớ quy trình. Mỗi bài lab là một quy trình hay ra trong đề: kéo các bước vào đúng thứ tự, có cả những bước gây nhiễu không thuộc quy trình. Sau khi kiểm tra, mỗi bước đều có lý do vì sao nó đứng ở đó.</p>
       <div class="card row">
         <div><b>${done}/${SEQ.procs.length}</b> quy trình đã làm đúng hoàn toàn<div class="bar" style="margin-top:6px;width:220px"><span class="ok" style="width:${pct(done, SEQ.procs.length)}%"></span></div></div>
@@ -1333,7 +1335,7 @@
   const idStat = () => (P.idlab = P.idlab || { scen: {}, ca: {} });
   let IDS = null; // scenario/CA drill state
   const qChips = (ids) => ids.map((i) => `<button class="badge acc idq" data-idq="${i}" title="Mở câu Q${i}">Q${i}</button>`).join(" ");
-  const bindQChips = (root = app) => $$("[data-idq]", root).forEach((b) => (b.onclick = () => studyFrom([+b.dataset.idq], 0, "Lab danh tính")));
+  const bindQChips = (root = app, label = "Lab danh tính") => $$("[data-idq]", root).forEach((b) => (b.onclick = () => studyFrom([+b.dataset.idq], 0, label)));
 
   function viewIdLab(arg) {
     if (!IDL) return go("");
@@ -1524,18 +1526,20 @@
     bindQChips(el);
   }
 
-  /* exam-style drill: same choices, different join type */
+  /* exam-style drill, shared by the labs. cfg: items, st (id -> best %), intro, badge(d), chip(d), label, after(d), onSave() */
   let DR = null;
   const drVi = () => prefs.idVi !== false;
-  function drStart(id) {
-    const d = IDL.drill.find((x) => x.id === id) || IDL.drill[0];
-    DR = { id: d.id, checked: false, resp: d.kind === "order" ? d.steps.map(() => null) : d.rows.map(() => ""), pool: null, rowOrder: null };
+  function drStart(items, id) {
+    const d = items.find((x) => x.id === id) || items[0];
+    DR = { id: d.id, checked: false, resp: d.kind === "order" ? d.steps.map(() => null) : d.kind === "mcq" ? [""] : d.rows.map(() => ""), pool: null, rowOrder: null };
     if (d.kind === "order") DR.pool = shuffle([...d.steps.map((_, i) => "s" + i), ...d.wrong.map((_, i) => "w" + i)]);
+    if (d.kind === "mcq") DR.pool = shuffle(d.opts.map((_, i) => String(i)));
     if (d.kind === "select") DR.opts = d.rows.map((r) => shuffle(r.opts));
   }
   const drTxt = (d, k) => (k[0] === "s" ? d.steps[+k.slice(1)] : d.wrong[+k.slice(1)]);
   function drGrade(d) {
     if (d.kind === "order") return DR.resp.map((k, i) => !!k && k[0] === "s" && d.steps[+k.slice(1)].after.every((a) => DR.resp.slice(0, i).includes("s" + a)));
+    if (d.kind === "mcq") return [DR.resp[0] === "0"];
     if (d.kind === "select") return d.rows.map((r, i) => r.ans.includes(DR.resp[i]));
     return d.rows.map((r, i) => r.ans === DR.resp[i]);
   }
@@ -1543,11 +1547,22 @@
     : `<table class="id-table drill-tbl"><thead><tr>${b.table[0].map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${b.table.slice(1).map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`)).join("");
   function idDrillView(el) {
     const st = idStat(); st.drill = st.drill || {};
-    if (!DR || !IDL.drill.some((x) => x.id === DR.id)) drStart(IDL.drill.find((x) => !st.drill[x.id])?.id || IDL.drill[0].id);
-    const d = IDL.drill.find((x) => x.id === DR.id), idx = IDL.drill.indexOf(d);
-    const g = DR.checked ? drGrade(d) : null, nOk = g ? g.filter(Boolean).length : 0, all = g && nOk === g.length;
-    const fams = [...new Set(IDL.drill.map((x) => x.fam))];
     const JB = { adds: "AD DS", entrads: "Entra DS", entra: "Entra joined", mix: "nhiều kiểu" };
+    drillView(el, {
+      items: IDL.drill, st: st.drill, label: "Lab danh tính", badge: (d) => JB[d.join], chip: (d) => d.chip || JB[d.join],
+      intro: "Câu hỏi viết bằng tiếng Anh như đề thật. Các câu trong cùng một nhóm dùng <b>chung một bộ lựa chọn</b>, chỉ khác kiểu join của session host. Làm hết một nhóm để thấy chi tiết nào trong đề làm đáp án đổi.",
+      after: (d) => (d.fam.startsWith("FSLogix") ? `<div class="card"><div class="label">Bảng ghi nhớ</div><table class="id-table"><tr><th>Session host</th><th>Storage (Azure Files)</th></tr>
+        <tr><td>Join AD DS on-prem</td><td>Join storage vào cùng domain (AD DS authentication)</td></tr>
+        <tr><td>Join Entra Domain Services</td><td>Identity source Microsoft Entra Domain Services</td></tr>
+        <tr><td>Microsoft Entra joined</td><td>Microsoft Entra Kerberos + bật Kerberos ticket retrieval trên host</td></tr></table></div>` : ""),
+    });
+  }
+  function drillView(el, cfg) {
+    const { items, st } = cfg;
+    if (!DR || !items.some((x) => x.id === DR.id)) drStart(items, items.find((x) => !st[x.id])?.id || items[0].id);
+    const d = items.find((x) => x.id === DR.id), idx = items.indexOf(d);
+    const g = DR.checked ? drGrade(d) : null, nOk = g ? g.filter(Boolean).length : 0, all = g && nOk === g.length;
+    const fams = [...new Set(items.map((x) => x.fam))];
     let area = "";
     if (d.kind === "order") {
       const used = new Set(DR.resp.filter(Boolean));
@@ -1558,6 +1573,9 @@
             : g[i] ? `<div class="lab-why ok">✓ ${esc(drTxt(d, k).why)}</div>` : `<div class="lab-why bad">✗ Có trong quy trình nhưng đặt quá sớm.</div>`;
           return `<div class="dd-row"><span class="dd-label">Step ${i + 1}</span><div class="dd-slot${k ? " filled" : ""}${g ? (g[i] ? " right" : " wrong") : ""}" data-ds="${i}">${k ? esc(drTxt(d, k).t) : '<span class="muted">Bấm một action để đặt vào đây</span>'}</div>${why}</div>`; }).join("")}
         </div></div>`;
+    } else if (d.kind === "mcq") {
+      area = `<div class="lab-opts">${DR.pool.map((k, n) => { const on = DR.resp[0] === k, [text, why] = d.opts[+k];
+        return `<button class="opt${g ? (k === "0" ? " right" : on ? " wrong" : "") : on ? " sel" : ""}" data-dm="${k}" aria-pressed="${on}" ${g ? "disabled" : ""}><span class="k">${"ABCD"[n]}</span><span>${esc(text)}${g ? `<span class="small dm-why">${inl(why)}</span>` : ""}</span></button>`; }).join("")}</div>`;
     } else if (d.kind === "select") {
       area = `<div class="label">Answer area</div><div class="ix">${d.rows.map((r, i) => `<div class="ix-row${g ? (g[i] ? " right" : " wrong") : ""}"><div class="ix-label">${esc(r.label)}</div>
         <select data-dr="${i}" ${g ? "disabled" : ""}><option value="">— Chọn —</option>${DR.opts[i].map((o) => `<option ${DR.resp[i] === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>
@@ -1568,45 +1586,43 @@
           ${["Yes", "No"].map((v) => `<td class="c"><label class="yn-opt${g && r.ans === v ? " key" : ""}"><input type="radio" name="dyn${i}" value="${v}" data-dyn="${i}" ${DR.resp[i] === v ? "checked" : ""} ${g ? "disabled" : ""}><span class="sr">${v}</span></label></td>`).join("")}</tr>`).join("")}</table></div>`;
     }
     const ready = DR.resp.every(Boolean);
-    const next = IDL.drill[(idx + 1) % IDL.drill.length];
+    const next = items[(idx + 1) % items.length];
     el.innerHTML = `
-      <p class="muted">Câu hỏi viết bằng tiếng Anh như đề thật. Các câu trong cùng một nhóm dùng <b>chung một bộ lựa chọn</b>, chỉ khác kiểu join của session host. Làm hết một nhóm để thấy chi tiết nào trong đề làm đáp án đổi.</p>
+      <p class="muted">${cfg.intro}</p>
       <div class="card drill-nav">${fams.map((f) => `<div class="drill-fam"><span class="small"><b>${esc(f)}</b></span>
-        ${IDL.drill.filter((x) => x.fam === f).map((x) => `<button class="chip${x.id === d.id ? " on" : ""}" data-dg="${x.id}">${st.drill[x.id] === 100 ? "✓ " : st.drill[x.id] != null ? `${st.drill[x.id]}% ` : ""}${esc(x.chip || JB[x.join])}</button>`).join("")}</div>`).join("")}</div>
+        ${items.filter((x) => x.fam === f).map((x) => `<button class="chip${x.id === d.id ? " on" : ""}" data-dg="${x.id}">${st[x.id] === 100 ? "✓ " : st[x.id] != null ? `${st[x.id]}% ` : ""}${esc(cfg.chip(x))}</button>`).join("")}</div>`).join("")}</div>
       <div class="card qcard drill-card">
-        <div class="row small muted"><span>${idx + 1}/${IDL.drill.length} · ${esc(d.fam)} · <span class="badge">${esc(JB[d.join])}</span></span><span class="spacer"></span>
+        <div class="row small muted"><span>${idx + 1}/${items.length} · ${esc(d.fam)}${cfg.badge ? ` · <span class="badge">${esc(cfg.badge(d))}</span>` : ""}</span><span class="spacer"></span>
           <label class="chip"><input type="checkbox" id="drVi" ${drVi() ? "checked" : ""}> Gợi ý tiếng Việt</label></div>
         <div class="stem">${drStem(d)}</div>
         ${drVi() ? `<p class="tr">${esc(d.vi)}</p>` : ""}
         ${area}
-        ${g ? `<div class="card lab-score ${all ? "ok" : "bad"}"><b>${all ? "Chính xác!" : `Đúng ${nOk}/${g.length}`}</b> ${esc(d.why)}<div class="small" style="margin-top:6px">Câu trong đề: ${qChips(d.qids)}</div></div>` : ""}
+        ${g ? `<div class="card lab-score ${all ? "ok" : "bad"}"><b>${all ? "Chính xác!" : d.kind === "mcq" ? "Chưa đúng." : `Đúng ${nOk}/${g.length}`}</b> ${esc(d.why)}${d.qids.length ? `<div class="small" style="margin-top:6px">Câu trong đề: ${qChips(d.qids)}</div>` : ""}</div>` : ""}
         <div class="row" style="margin-top:12px">
           ${g ? `<button class="btn" id="drAgain">Làm lại câu này</button>` : `<button class="btn primary" id="drCheck" ${ready ? "" : "disabled"}>Kiểm tra</button>${d.kind === "order" ? `<button class="btn ghost" id="drClear">Xóa answer area</button>` : ""}`}
           <span class="spacer"></span>
           <button class="btn ${g ? "primary" : ""}" id="drNext">Câu tiếp →</button>
         </div>
       </div>
-      ${d.fam.startsWith("FSLogix") && g ? `<div class="card"><div class="label">Bảng ghi nhớ</div><table class="id-table"><tr><th>Session host</th><th>Storage (Azure Files)</th></tr>
-        <tr><td>Join AD DS on-prem</td><td>Join storage vào cùng domain (AD DS authentication)</td></tr>
-        <tr><td>Join Entra Domain Services</td><td>Identity source Microsoft Entra Domain Services</td></tr>
-        <tr><td>Microsoft Entra joined</td><td>Microsoft Entra Kerberos + bật Kerberos ticket retrieval trên host</td></tr></table></div>` : ""}`;
-    const re = () => { const y = window.scrollY; idDrillView(el); window.scrollTo(0, y); };
-    $$("[data-dg]", el).forEach((b) => (b.onclick = () => { drStart(b.dataset.dg); re(); }));
+      ${g && cfg.after ? cfg.after(d) : ""}`;
+    const re = () => { const y = window.scrollY; drillView(el, cfg); window.scrollTo(0, y); };
+    $$("[data-dg]", el).forEach((b) => (b.onclick = () => { drStart(items, b.dataset.dg); re(); }));
     $("#drVi").onchange = (e) => { prefs.idVi = e.target.checked; savePrefs(); re(); };
-    $("#drNext").onclick = () => { drStart(next.id); re(); };
-    if ($("#drAgain")) $("#drAgain").onclick = () => { drStart(d.id); re(); };
+    $("#drNext").onclick = () => { drStart(items, next.id); re(); };
+    if ($("#drAgain")) $("#drAgain").onclick = () => { drStart(items, d.id); re(); };
     if ($("#drClear")) $("#drClear").onclick = () => { DR.resp = DR.resp.map(() => null); re(); };
     if ($("#drCheck")) $("#drCheck").onclick = () => {
       DR.checked = true;
       const gg = drGrade(d), p = Math.round((100 * gg.filter(Boolean).length) / gg.length);
-      st.drill[d.id] = Math.max(st.drill[d.id] || 0, p); saveP(); re();
+      st[d.id] = Math.max(st[d.id] || 0, p); saveP(); if (cfg.onSave) cfg.onSave(); re();
     };
-    if (g) return bindQChips(el);
+    if (g) return bindQChips(el, cfg.label);
     $$("[data-dk]", el).forEach((it) => {
       it.onclick = () => { if (it.classList.contains("used")) return; const e = DR.resp.indexOf(null); if (e >= 0) { DR.resp[e] = it.dataset.dk; re(); } };
       it.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); it.click(); } };
     });
     $$("[data-ds]", el).forEach((s) => (s.onclick = () => { const i = +s.dataset.ds; if (DR.resp[i]) { DR.resp[i] = null; re(); } }));
+    $$("[data-dm]", el).forEach((o) => (o.onclick = () => { DR.resp[0] = o.dataset.dm; re(); }));
     $$("[data-dr]", el).forEach((s) => (s.onchange = () => { DR.resp[+s.dataset.dr] = s.value; re(); }));
     $$("[data-dyn]", el).forEach((r) => (r.onchange = () => { DR.resp[+r.dataset.dyn] = r.value; re(); }));
   }
@@ -1650,6 +1666,183 @@
     });
     bindQChips(el);
   }
+
+  /* ---------- lab: RDP Properties, NSG, Policy hay Conditional Access ---------- */
+  const CTL = DATA.ctllab || null;
+  const CTL_TOOL = CTL ? Object.fromEntries(CTL.tools.map((t) => [t.id, t])) : {};
+  const CTL_TABS = [["map", "1. Năm công cụ"], ["sim", "2. Mô phỏng kết nối"], ["sort", "3. Phân loại nhanh"], ["drill", "4. Luyện kiểu đề"]];
+  const CTL_LABEL = "RDP, NSG, Policy hay CA";
+  const ctlStat = () => { const s = (P.ctl = P.ctl || {}); s.sort = s.sort || {}; s.drill = s.drill || {}; s.miss = s.miss || {}; return s; };
+  const ctlTag = (id) => `<span class="ctl-tag ${id}">${CTL_TOOL[id].icon} ${esc(CTL_TOOL[id].name)}</span>`;
+
+  function viewCtlLab(arg) {
+    if (!CTL) return go("");
+    const tab = CTL_TABS.some(([k]) => k === arg) ? arg : "map";
+    const st = ctlStat();
+    const allQ = [...new Set([...CTL.sort.flatMap((x) => x.q), ...CTL.drill.flatMap((d) => d.qids)])].sort((a, b) => a - b);
+    app.innerHTML = `
+      <h1>Lab: RDP Properties, NSG, Policy hay Conditional Access?</h1>
+      <p class="muted">Đề hay đưa cả bốn thứ này vào cùng một câu rồi hỏi "What should you use?". Lab giúp bạn nhận ra mỗi yêu cầu thuộc tầng nào: đăng nhập, kết nối, Windows trên host, mạng, hay tài nguyên Azure.</p>
+      <div class="card row">
+        <div id="ctlHead"></div>
+        <span class="spacer"></span>
+        <button class="btn" id="ctlAllQ">Luyện ${allQ.length} câu liên quan trong đề</button>
+      </div>
+      <div class="seg id-tabs" role="tablist">${CTL_TABS.map(([k, v]) => `<button role="tab" aria-selected="${tab === k}" class="${tab === k ? "on" : ""}" data-ctt="${k}">${v}</button>`).join("")}</div>
+      <div id="ctlBody"></div>`;
+    $$("[data-ctt]").forEach((b) => (b.onclick = () => go("ctllab/" + b.dataset.ctt)));
+    $("#ctlAllQ").onclick = () => studyFrom(allQ, 0, CTL_LABEL);
+    ctlHead();
+    const body = $("#ctlBody");
+    if (tab === "map") ctlMap(body);
+    else if (tab === "sim") ctlSimView(body);
+    else if (tab === "sort") ctlSortView(body);
+    else drillView(body, {
+      items: CTL.drill, st: st.drill, label: CTL_LABEL, chip: (d) => d.chip, onSave: ctlHead,
+      intro: "Câu hỏi viết bằng tiếng Anh như đề thật. Trong mỗi nhóm, bối cảnh và lựa chọn gần giống nhau, chỉ yêu cầu đổi. Làm hết một nhóm để thấy cụm từ nào làm đáp án đổi.",
+    });
+  }
+
+  function ctlHead() {
+    const st = ctlStat(), nS = CTL.sort.filter((x) => st.sort[x.id]).length, nD = CTL.drill.filter((d) => st.drill[d.id] === 100).length;
+    $("#ctlHead").innerHTML = `<b>${nS}/${CTL.sort.length}</b> yêu cầu phân loại đúng · <b>${nD}/${CTL.drill.length}</b> câu kiểu đề đúng hết
+      <div class="bar" style="margin-top:6px;width:220px"><span class="ok" style="width:${pct(nS + nD, CTL.sort.length + CTL.drill.length)}%"></span></div>`;
+  }
+
+  function ctlMap(el) {
+    const node = (id, title, sub) => `<div class="id-node ctl-b ${id}"><span class="small">${CTL_TOOL[id].icon} ${esc(CTL_TOOL[id].name)}</span><b>${title}</b><span class="small muted">${sub}</span></div>`;
+    el.innerHTML = `
+      <div class="card">
+        <div class="label">Một kết nối AVD đi qua những đâu</div>
+        <div class="ctl-path">
+          ${node("ca", "① Đăng nhập", "ai, từ đâu, thiết bị nào")}<b class="ctl-ar">→</b>
+          ${node("rdp", "② Kết nối RDP", "clipboard, ổ đĩa, hiển thị")}<b class="ctl-ar">→</b>
+          ${node("gpo", "③ Windows trên host", "thời gian phiên, ứng dụng")}<b class="ctl-ar">→</b>
+          ${node("net", "④ Mạng của host", "ra Internet, tới server khác")}
+        </div>
+        <p class="small muted">${ctlTag("azp")} đứng ngoài đường đi này: nó quản việc tạo và cấu hình tài nguyên Azure, không quản người dùng hay phiên.</p>
+      </div>
+      <div class="kn-grid id-cards ctl-cards">${CTL.tools.map((t) => `<div class="card id-card ctl-b ${t.id}">
+        <h3>${t.icon} ${esc(t.name)}</h3>
+        <p class="lab-tip"><b>${esc(t.ask)}</b></p>
+        <p class="small"><b>Cấu hình ở:</b> ${esc(t.where)}<br><b>Có tác dụng:</b> ${esc(t.when)}</p>
+        <ul>${t.can.map((c) => `<li>${inl(c)}</li>`).join("")}</ul>
+        <p class="small ctl-no"><b>Không làm được:</b> ${inl(t.cannot)}</p>
+        <div class="label">Từ khóa trong đề</div>
+        <div class="id-keys">${t.keys.map((k) => `<code>${esc(k)}</code>`).join(" ")}</div>
+      </div>`).join("")}</div>
+      <h2 class="section-title">Sáu cặp dễ nhầm nhất</h2>
+      <div class="ctl-pairs">${CTL.pairs.map(([a, ta, b, tb, how]) => `<div class="card">
+        <div class="ctl-pair"><div><p>${esc(a)}</p>${ctlTag(ta)}</div><div><p>${esc(b)}</p>${ctlTag(tb)}</div></div>
+        <p class="small">${inl(how)}</p></div>`).join("")}</div>
+      <p class="row"><a class="btn primary" href="#/ctllab/sim">Sang bước 2: mô phỏng kết nối →</a> <a class="btn ghost" href="#/learn/security-ux">Đọc bài Bảo mật và trải nghiệm phiên</a></p>`;
+  }
+
+  /* connection simulator: which control stops which action */
+  const CTL_SIM = {
+    loc: ["Người dùng đang ở", null, [["office", "Văn phòng"], ["home", "Nhà"]]],
+    ca: ["Conditional Access", "ca", [["none", "Không có chính sách"], ["mfa", "Grant: Require MFA"], ["loc", "Block mọi nơi trừ named location văn phòng"], ["freq", "Session: Sign-in frequency 8 giờ"]]],
+    rdp: ["RDP Properties", "rdp", [["on", "redirectclipboard:i:1 (cho phép)"], ["off", "redirectclipboard:i:0 (tắt)"]]],
+    pol: ["Policy trên host (GPO / Intune)", "gpo", [["none", "Không có chính sách"], ["idle", "Ngắt phiên rảnh sau 15 phút"], ["limit", "Giới hạn phiên 8 giờ"], ["oneway", "Chặn clipboard từ phiên ra máy"], ["screen", "Screen capture protection"]]],
+    nsg: ["NSG trên subnet của host", "net", [["none", "Rule mặc định"], ["inhome", "Deny inbound từ IP nhà"], ["outnet", "Outbound: Allow service tag của AVD, Deny Internet"], ["outall", "Outbound: Deny Internet, không có Allow"]]],
+  };
+  const ctlDefault = () => ({ loc: "home", ca: "none", rdp: "on", pol: "none", nsg: "none" });
+  function ctlSim(s) {
+    const out = [];
+    const add = (title, ok, by, text) => out.push({ title, ok, by, text }); // by = control that decided, or null
+    if (s.ca === "loc" && s.loc === "home") {
+      add("Đăng nhập AVD", false, "ca", "IP nhà không thuộc named location nên bị chặn ngay lúc đăng nhập.");
+      return out;
+    }
+    add("Đăng nhập AVD", true, s.ca === "none" ? null : "ca", { none: "Không có chính sách nào, chỉ cần tài khoản và mật khẩu.", mfa: "Phải qua MFA rồi mới vào được.", loc: "Văn phòng nằm trong named location nên được vào.", freq: "Vào được. Sau 8 giờ, lần kết nối mới sẽ phải xác thực lại." }[s.ca]);
+    if (s.nsg === "outall") {
+      add("Mở phiên trên session host", false, "net", "Host phải gọi ra dịch vụ AVD. Deny hết outbound mà quên service tag thì host không còn sẵn sàng nhận phiên.");
+      return out;
+    }
+    add("Mở phiên trên session host", true, null, s.nsg === "inhome" ? "Rule Deny inbound từ IP nhà không có tác dụng: client và host đều gọi ra gateway của Microsoft, không có gói tin nào đi thẳng từ nhà vào subnet." : "Client và host gặp nhau ở gateway của Microsoft, không cần mở cổng inbound.");
+    const noClip = s.rdp === "off";
+    add("Copy chữ từ phiên ra máy mình", !noClip && s.pol !== "oneway", noClip ? "rdp" : s.pol === "oneway" ? "gpo" : null, noClip ? "Clipboard redirection đã tắt ở host pool." : s.pol === "oneway" ? "Policy trên host chặn chiều server → client." : "Clipboard được chuyển hướng cả hai chiều.");
+    add("Dán chữ từ máy mình vào phiên", !noClip, noClip ? "rdp" : null, noClip ? "RDP Properties tắt là tắt cả hai chiều." : s.pol === "oneway" ? "Policy chỉ chặn chiều đi ra, chiều đi vào vẫn dùng được." : "Clipboard được chuyển hướng cả hai chiều.");
+    add("Mở một trang web trong phiên", s.nsg !== "outnet", s.nsg === "outnet" ? "net" : null, s.nsg === "outnet" ? "Trang web nằm ngoài các service tag được Allow nên rơi vào rule Deny Internet. Phiên AVD vẫn chạy." : "Host ra Internet theo rule outbound mặc định.");
+    add("Chụp màn hình phiên trên máy mình", s.pol !== "screen", s.pol === "screen" ? "gpo" : null, s.pol === "screen" ? "Nội dung phiên bị che trong ảnh chụp." : "Không có gì ngăn, kể cả khi đã tắt clipboard.");
+    add("Rời máy 30 phút, phiên vẫn còn", s.pol !== "idle", s.pol === "idle" ? "gpo" : null, s.pol === "idle" ? "Session Time Limits ngắt phiên rảnh sau 15 phút." : "Không có idle timeout nên phiên vẫn mở.");
+    add("Làm việc liên tục 9 giờ", s.pol !== "limit", s.pol === "limit" ? "gpo" : null, s.pol === "limit" ? "Session Time Limits ngắt phiên ở giờ thứ 8." : s.ca === "freq" ? "Sign-in frequency 8 giờ không ngắt phiên đang mở, chỉ hỏi lại khi phải kết nối lại." : "Không có giới hạn thời lượng phiên.");
+    return out;
+  }
+  let CSIM = null; // { s, pre }
+  function ctlSimView(el) {
+    CSIM = CSIM || { s: ctlDefault(), pre: null };
+    const res = ctlSim(CSIM.s), p = CSIM.pre == null ? null : CTL.presets[CSIM.pre];
+    const re = () => { const y = window.scrollY; ctlSimView(el); window.scrollTo(0, y); };
+    el.innerHTML = `
+      <p class="muted">Bật từng công cụ và xem hành động nào của người dùng bị chặn, do công cụ nào. Thử bật NSG chặn IP nhà để thấy vì sao nó không thay được Conditional Access.</p>
+      <div class="card"><div class="label">Thử một giải pháp trong đề</div>
+        <div class="row" style="flex-wrap:wrap;gap:6px">${CTL.presets.map((x, i) => `<button class="chip${CSIM.pre === i ? " on" : ""}" data-cp="${i}">${esc(x.label)}</button>`).join("")}
+          <button class="chip" data-cp="reset">↺ Mặc định</button></div>
+        ${p ? `<div class="lab-score ctl-note ${p.ok ? "ok" : "bad"}"><b>Yêu cầu: ${esc(p.goal)}</b><br>${p.ok ? "✓ Đạt." : "✗ Không đạt."} ${esc(p.note)}<div class="small">Câu trong đề: ${qChips(p.q)}</div></div>` : ""}</div>
+      <div class="id-sim">
+        <div class="card id-sim-in">${Object.entries(CTL_SIM).map(([k, [label, , opts]]) => `<label class="id-f"><span class="label">${esc(label)}</span>
+          <select data-cs="${k}">${opts.map(([v, t]) => `<option value="${v}" ${CSIM.s[k] === v ? "selected" : ""}>${esc(t)}</option>`).join("")}</select></label>`).join("")}</div>
+        <div class="card id-sim-out"><div class="label">Người dùng làm được gì</div>
+          <ol class="id-steps" style="margin-top:0">${res.map((r) => `<li class="${r.ok ? "ok" : "bad"}"><span class="id-ic">${r.ok ? "✓" : "✗"}</span><div><b>${esc(r.title)}</b>${r.ok ? "" : ` · bị chặn`} ${r.by ? ctlTag(r.by) : ""}<div class="small">${esc(r.text)}</div></div></li>`).join("")}</ol>
+          ${res.length < 3 ? `<p class="small muted">Chưa vào được phiên nên các hành động sau không xảy ra.</p>` : ""}</div>
+      </div>
+      <p class="row"><a class="btn primary" href="#/ctllab/sort">Sang bước 3: phân loại nhanh →</a></p>`;
+    $$("[data-cs]", el).forEach((x) => (x.onchange = () => { CSIM.s[x.dataset.cs] = x.value; CSIM.pre = null; re(); }));
+    $$("[data-cp]", el).forEach((b) => (b.onclick = () => {
+      const i = b.dataset.cp;
+      CSIM = i === "reset" ? { s: ctlDefault(), pre: null } : { s: Object.assign(ctlDefault(), CTL.presets[+i].s), pre: +i };
+      re();
+    }));
+    bindQChips(el, CTL_LABEL);
+  }
+
+  /* one requirement at a time, five buttons */
+  let CSORT = null; // { ids, i, pick, log: [[id, picked]] }
+  function ctlSortStart(ids) { CSORT = { ids: shuffle([...ids]), i: 0, pick: null, log: [] }; }
+  function ctlSortView(el) {
+    const st = ctlStat(), all = CTL.sort.map((x) => x.id), todo = all.filter((id) => !st.sort[id]);
+    if (!CSORT) ctlSortStart(todo.length ? todo : all);
+    const re = () => { const y = window.scrollY; ctlSortView(el); window.scrollTo(0, y); };
+    const by = (id) => CTL.sort.find((x) => x.id === id);
+    if (CSORT.i >= CSORT.ids.length) {
+      const bad = CSORT.log.filter(([id, p]) => by(id).tool !== p);
+      const pairs = Object.entries(st.miss).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      el.innerHTML = `
+        <div class="card lab-score ${bad.length ? "bad" : "ok"}"><b>Đúng ${CSORT.log.length - bad.length}/${CSORT.log.length} yêu cầu</b></div>
+        ${pairs.length ? `<div class="card"><div class="label">Bạn hay nhầm nhất (tính cả các lượt trước)</div>${pairs.map(([k, n]) => { const [r, w] = k.split(">"); return `<p>Đáp án là ${ctlTag(r)} nhưng chọn ${ctlTag(w)} · ${n} lần</p>`; }).join("")}</div>` : ""}
+        ${bad.map(([id, p]) => { const x = by(id); return `<div class="card"><p><b>${ctlMark(x)}</b></p><p class="small">Bạn chọn ${ctlTag(p)} Đúng là ${ctlTag(x.tool)}</p><p class="small">${inl(x.why)}</p></div>`; }).join("")}
+        <div class="row">${bad.length ? `<button class="btn primary" id="csBad">Làm lại ${bad.length} yêu cầu sai</button>` : ""}
+          <button class="btn" id="csAll">Làm lại cả ${all.length} yêu cầu</button><span class="spacer"></span>
+          <a class="btn ${bad.length ? "" : "primary"}" href="#/ctllab/drill">Sang bước 4: luyện kiểu đề →</a></div>`;
+      if ($("#csBad")) $("#csBad").onclick = () => { ctlSortStart(bad.map(([id]) => id)); re(); };
+      $("#csAll").onclick = () => { ctlSortStart(all); re(); };
+      return;
+    }
+    const x = by(CSORT.ids[CSORT.i]), pk = CSORT.pick, ok = pk === x.tool;
+    el.innerHTML = `
+      <p class="muted">Đọc yêu cầu tiếng Anh và chọn công cụ. Sau khi chọn, cụm từ quyết định được tô vàng.</p>
+      <div class="card ctl-sort">
+        <div class="row small muted"><span>${CSORT.i + 1}/${CSORT.ids.length}</span><span class="spacer"></span>
+          <label class="chip"><input type="checkbox" id="csVi" ${drVi() ? "checked" : ""}> Gợi ý tiếng Việt</label></div>
+        <p class="ctl-req">${pk ? ctlMark(x) : esc(x.en)}</p>
+        ${drVi() || pk ? `<p class="tr">${esc(x.vi)}</p>` : ""}
+        <div class="ctl-btns">${CTL.tools.map((t) => `<button class="opt${pk ? (t.id === x.tool ? " right" : t.id === pk ? " wrong" : "") : ""}" data-ct="${t.id}" ${pk ? "disabled" : ""}><span>${t.icon}</span><span>${esc(t.name)}</span></button>`).join("")}</div>
+        ${pk ? `<div class="lab-why ${ok ? "ok" : "bad"}">${ok ? "✓ Đúng." : `✗ Đúng là ${esc(CTL_TOOL[x.tool].name)}.`} ${inl(x.why)}</div>
+          <div class="row small">${x.q.length ? `Câu trong đề: ${qChips(x.q)}` : `<span class="muted">Yêu cầu tự soạn, không có trong đề.</span>`}<span class="spacer"></span>
+          <button class="btn primary" id="csNext">${CSORT.i + 1 < CSORT.ids.length ? "Tiếp →" : "Xem kết quả →"}</button></div>` : ""}
+      </div>`;
+    $("#csVi").onchange = (e) => { prefs.idVi = e.target.checked; savePrefs(); re(); };
+    if (pk) { $("#csNext").onclick = () => { CSORT.i++; CSORT.pick = null; re(); }; $("#csNext").focus({ preventScroll: true }); return bindQChips(el, CTL_LABEL); }
+    $$("[data-ct]", el).forEach((b) => (b.onclick = () => {
+      const p = (CSORT.pick = b.dataset.ct);
+      CSORT.log.push([x.id, p]);
+      if (p === x.tool) st.sort[x.id] = Date.now();
+      else { delete st.sort[x.id]; const k = x.tool + ">" + p; st.miss[k] = (st.miss[k] || 0) + 1; }
+      saveP(); ctlHead(); re();
+    }));
+  }
+  const ctlMark = (x) => { const i = x.en.indexOf(x.kw); return `${esc(x.en.slice(0, i))}<mark class="kw">${esc(x.kw)}</mark>${esc(x.en.slice(i + x.kw.length))}`; };
 
   /* ---------- knowledge widgets ---------- */
   const WIDGETS = {
