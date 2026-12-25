@@ -146,11 +146,11 @@ data = {
     "knowledge": TOPICS,
     "cards": load_cards(root / "knowledge" / "cards.md", {t["id"] for t in TOPICS}),
     "casesBi": CASES_BI,
+    "learnq": LEARN,
     "vi": load_vi(Path(__file__).resolve().parent / "translations"),
     "glossary": load_glossary(root / "knowledge" / "glossary.md", qs),
     "seq": {"procs": PROCS, "qids": SEQ_Q},
     "idlab": IDLAB,
-    "learnq": LEARN,
     "questions": qs,
 }
 (root / "data").mkdir(exist_ok=True)
