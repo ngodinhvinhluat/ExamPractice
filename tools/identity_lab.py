@@ -308,3 +308,182 @@ for c in CA:
         opts = dict((i, o) for i, _, o in CA_SLOTS)[k]
         assert all(x in opts for x in v), (c["id"], k, v)
 assert len({s["id"] for s in SCEN}) == len(SCEN)
+
+
+# ------------------------------------------------------------------ exam-style drill ("Luyện kiểu đề")
+# Same answer choices, different join type: the point is to learn which detail of the stem
+# changes the answer (Q288 vs Q160 vs Q164). English follows the exam wording; vi = short hint.
+#   kind "order":  steps [{t, why, after}] + wrong [{t, why}]  (after = indexes that must come first)
+#   kind "select": rows [{label, opts, ans: [accepted], why}]
+#   kind "yn":     rows [{t, ans: "Yes"|"No", why}]
+DRILL = []
+
+JOIN_EN = {
+    "adds": "Pool1 contains session hosts that are joined to an Active Directory Domain Services (AD DS) domain named contoso.com. Contoso.com syncs with a Microsoft Entra tenant.",
+    "entrads": "Pool1 contains session hosts that are joined to a Microsoft Entra Domain Services managed domain named aadds.contoso.com.",
+    "entra": "You have a hybrid Microsoft Entra tenant. Pool1 contains session hosts that are Microsoft Entra joined.",
+}
+JOIN_VI = {"adds": "host join AD DS", "entrads": "host join Entra Domain Services", "entra": "host Microsoft Entra joined"}
+cap = lambda t: t[:1].upper() + t[1:]
+
+A_AUTH = {
+    "adds": ("Join storage1 to contoso.com by running Join-AzStorageAccount (AD DS authentication).",
+             "Host join AD DS nên storage phải join cùng domain AD DS."),
+    "entrads": ("Enable the Microsoft Entra Domain Services identity source for storage1.",
+                "Host join managed domain nên storage dùng identity source Entra Domain Services (Q288)."),
+    "entra": ("Enable Microsoft Entra Kerberos authentication for storage1.",
+              "Host Entra joined không có domain: storage dùng Entra Kerberos, host lấy ticket từ Entra ID (Q160, Q273)."),
+}
+A_ROLE = ("Assign the Storage File Data SMB Share Contributor role to the users.",
+          "Quyền cấp share để user đọc ghi profile của mình.")
+A_NTFS = ("Configure NTFS permissions on share1.", "Quyền cấp thư mục (Modify cho user, Full control cho admin).")
+A_TICKET = ("Enable Kerberos ticket retrieval (CloudKerberosTicketRetrievalEnabled) on the session hosts.",
+            "Chỉ host Entra joined cần: bật để Windows xin được Kerberos ticket từ Entra ID.")
+A_REG = ("Configure the FSLogix registry settings (Enabled and VHDLocations) on the session hosts.",
+         "Bước cuối: chỉ cho FSLogix đường dẫn share sau khi quyền đã xong.")
+A_WRONG = [
+    ("Assign the Storage File Data SMB Share Reader role to the users.", "Reader chỉ đọc, profile cần ghi (Q288)."),
+    ("Assign the Storage File Data SMB Share Elevated Contributor role to the users.", "Elevated Contributor cho phép sửa quyền NTFS: dành cho admin, quá quyền với user (Q137)."),
+    ("Generate a shared access signature (SAS) for storage1.", "FSLogix xác thực bằng danh tính của user, không dùng SAS hay access key (Q164)."),
+]
+for j in ("adds", "entrads", "entra"):
+    others = [(A_AUTH[k][0], f"Đây là cách cho {JOIN_VI[k]}, không khớp với {JOIN_VI[j]}.") for k in A_AUTH if k != j]
+    steps = [{"t": A_AUTH[j][0], "why": A_AUTH[j][1], "after": []},
+             {"t": A_ROLE[0], "why": A_ROLE[1], "after": [0]},
+             {"t": A_NTFS[0], "why": A_NTFS[1], "after": [1]}]
+    if j == "entra":
+        steps.append({"t": A_TICKET[0], "why": A_TICKET[1], "after": [0]})
+    steps.append({"t": A_REG[0], "why": A_REG[1], "after": list(range(1, len(steps)))})
+    wrong = [{"t": t, "why": w} for t, w in others + A_WRONG]
+    if j != "entra":
+        wrong.append({"t": A_TICKET[0], "why": f"Chỉ cần cho host Entra joined. {cap(JOIN_VI[j])} lấy ticket từ domain controller."})
+    DRILL.append({
+        "id": f"fs-order-{j}", "fam": "FSLogix trên Azure Files: thứ tự cấu hình", "join": j, "kind": "order",
+        "stem": ["You have an Azure Virtual Desktop deployment that contains a host pool named Pool1.", JOIN_EN[j],
+                 "You have a storage account named storage1 that contains an Azure Files share named share1.",
+                 "You need to configure FSLogix profile containers for the users of Pool1 and store the containers on share1.",
+                 f"Which {len(steps)} actions should you perform in sequence?"],
+        "vi": f"{cap(JOIN_VI[j])}. Cấu hình storage cho FSLogix theo thứ tự. Câu này giống hệt hai câu kia trong nhóm, chỉ khác kiểu join.",
+        "steps": steps, "wrong": wrong,
+        "why": "Nhớ một khung chung: (1) bật xác thực khớp với nơi host join → (2) role share-level Contributor → (3) NTFS → (4) registry FSLogix. Chỉ bước (1) đổi theo kiểu join, host Entra joined thêm bước bật Kerberos ticket retrieval.",
+        "qids": {"adds": [164, 137, 334], "entrads": [288, 114, 187], "entra": [160, 273]}[j]})
+
+# select version (Q137 / Q164 layout): one dropdown for storage1, one for the role
+for j in ("adds", "entrads", "entra"):
+    DRILL.append({
+        "id": f"fs-select-{j}", "fam": "FSLogix trên Azure Files: chọn cấu hình", "join": j, "kind": "select",
+        "stem": ["You have an Azure Virtual Desktop host pool named Pool1.", JOIN_EN[j],
+                 "You create a storage account named storage1 that contains a file share named share1.",
+                 "You need to use FSLogix profile containers in share1 for a group named Group1. The solution must use the principle of least privilege.",
+                 "What should you include in the solution?"],
+        "vi": f"{cap(JOIN_VI[j])}. Chọn cách xác thực cho storage1 và role cho Group1, ít quyền nhất.",
+        "rows": [
+            {"label": "For storage1:", "opts": [A_AUTH[k][0] for k in ("adds", "entrads", "entra")] + ["Generate a shared access signature (SAS) for storage1."],
+             "ans": [A_AUTH[j][0]], "why": A_AUTH[j][1]},
+            {"label": "To Group1, assign the role of:", "opts": ["Storage File Data SMB Share Reader", "Storage File Data SMB Share Contributor",
+                                                                  "Storage File Data SMB Share Elevated Contributor", "Storage Blob Data Contributor"],
+             "ans": ["Storage File Data SMB Share Contributor"], "why": "Contributor đủ đọc ghi. Reader thiếu quyền ghi, Elevated thừa quyền, Blob không phải SMB."}],
+        "why": "Cách xác thực của storage luôn đi theo nơi session host join.",
+        "qids": {"adds": [137, 164], "entrads": [187, 114], "entra": [273, 170]}[j]})
+
+# Q103 / Q111 layout: user table, Yes/No per user
+USERS_TBL = [["Name", "Type", "Source"],
+             ["User1", "Member", "Synced from contoso.com (on-premises AD DS)"],
+             ["User2", "Member", "Cloud only (changed password after Entra Domain Services was enabled)"],
+             ["User3", "Guest", "Microsoft Entra tenant fabrikam.com"]]
+YN = {
+    "adds": [("Yes", "User1 có tài khoản trong AD DS nên đăng nhập được."), ("No", "Cloud-only không có tài khoản trong AD DS."), ("No", "Guest không có tài khoản trong AD DS.")],
+    "entrads": [("Yes", "User1 đồng bộ AD DS → Entra ID → managed domain."), ("Yes", "Cloud-only đã đổi mật khẩu nên có password hash trong managed domain."),
+                ("No", "Guest không có password hash trong managed domain.")],
+    "entra": [("Yes", "Host Entra joined nhận user hybrid."), ("Yes", "Host Entra joined nhận user cloud-only."),
+              ("Yes", "Guest (external identity) đăng nhập được host Entra joined khi bật SSO (Q111).")],
+}
+for j in ("adds", "entrads", "entra"):
+    DRILL.append({
+        "id": f"signin-{j}", "fam": "Ai đăng nhập được session host?", "join": j, "kind": "yn",
+        "stem": ["You have a Microsoft Entra tenant named contoso.onmicrosoft.com that contains the users shown in the following table.", {"table": USERS_TBL},
+                 "You have an Azure Virtual Desktop host pool named Pool1. " + JOIN_EN[j].replace("Pool1 contains", "Pool1 contains").replace("You have a hybrid Microsoft Entra tenant. ", ""),
+                 "All the users are assigned to the application group of Pool1. Pool1 has single sign-on (SSO) enabled and the users have the Virtual Machine User Login role." if j == "entra" else "All the users are assigned to the application group of Pool1.",
+                 "For each of the following statements, select Yes if the statement is true. Otherwise, select No."],
+        "vi": f"{cap(JOIN_VI[j])}. Xét từng user: nguồn tài khoản có khớp với nơi host join không.",
+        "rows": [{"t": f"User{i + 1} can sign in to the session hosts in Pool1.", "ans": a, "why": w} for i, (a, w) in enumerate(YN[j])],
+        "why": "Hai câu hỏi luôn đi cùng nhau: host join vào đâu, và tài khoản sinh ra ở đâu.",
+        "qids": {"adds": [103, 111], "entrads": [40], "entra": [111, 268]}[j]})
+
+DRILL.append({
+    "id": "fslogix-users-entra", "fam": "Ai đăng nhập được session host?", "join": "entra", "chip": "FSLogix + Entra Kerberos", "kind": "yn",
+    "stem": ["You have a Microsoft Entra tenant that syncs with an on-premises AD DS domain named corp.contoso.com.",
+             {"table": [["Name", "Source"], ["User1", "AD DS only, not synced"], ["User2", "Synced from corp.contoso.com"], ["User3", "Cloud only"]]},
+             "You have an Azure Virtual Desktop deployment that contains Microsoft Entra joined session hosts.",
+             "You create a storage account named storage1 that has a file share named share1 and Microsoft Entra Kerberos enabled.",
+             "You need to implement FSLogix profile containers on share1. For each of the following statements, select Yes if the statement is true. Otherwise, select No."],
+    "vi": "Host Entra joined, Azure Files bật Entra Kerberos. Ai dùng được FSLogix theo đáp án đề?",
+    "rows": [{"t": "User1 can use an FSLogix profile container on share1.", "ans": "No", "why": "Chưa đồng bộ nên không có trong Entra ID, không đăng nhập AVD được."},
+             {"t": "User2 can use an FSLogix profile container on share1.", "ans": "Yes", "why": "User hybrid có SID của AD để gán NTFS."},
+             {"t": "User3 can use an FSLogix profile container on share1.", "ans": "No", "why": "Đáp án đề: Entra Kerberos cho Azure Files cần user hybrid. Tài liệu mới có hỗ trợ cloud-only, nhưng đi thi chọn No."}],
+    "why": "Q113: đáp án là User2 only.", "qids": [113, 90, 174]})
+
+# Q68-Q75 / Q135 / Q138-Q147 layout: one setting, four pools with different join types
+POOLS_TBL = [["Host pool", "Session hosts"],
+             ["Pool1", "Joined to the on-premises AD DS domain contoso.com"],
+             ["Pool2", "Joined to the Microsoft Entra Domain Services managed domain aadds.contoso.com"],
+             ["Pool3", "Microsoft Entra joined and enrolled in Microsoft Intune"],
+             ["Pool4", "Microsoft Entra hybrid joined to contoso.com and enrolled in Microsoft Intune"]]
+WHERE = ["A Group Policy Object (GPO) in contoso.com", "The AADDC Computers GPO in aadds.contoso.com",
+         "A configuration profile in Microsoft Intune", "The RDP Properties of the host pool", "A compliance policy in Microsoft Intune"]
+WHERE_ANS = [[WHERE[0]], [WHERE[1]], [WHERE[2]], [WHERE[0], WHERE[2]]]
+WHERE_WHY = ["Host join AD on-prem: GPO của chính domain đó (Q135).",
+             "Host join managed domain: sửa GPO AADDC Computers (hoặc AADDC Users) từ máy đã join. GPO của contoso.com không áp vào đây (Q147).",
+             "Host Entra joined không có GPO: dùng Intune configuration profile.",
+             "Hybrid joined nhận cả GPO của contoso.com lẫn Intune configuration profile (Q138, Q139)."]
+for sid, chip, what, vi, qids in [
+        ("where-idle", "Idle timeout", "configure a time limit for idle Remote Desktop Services sessions", "giới hạn thời gian phiên rảnh (idle timeout)", [68, 69, 70, 75, 135]),
+        ("where-edge", "Bảo mật Edge", "configure the security settings of Microsoft Edge", "thiết lập bảo mật Microsoft Edge", [138, 139, 140, 147]),
+        ("where-admin", "Local Administrators", "add each user to the local Administrators group of the session host they sign in to", "thêm user vào nhóm Administrators cục bộ", [76])]:
+    DRILL.append({
+        "id": sid, "fam": "Cấu hình ở đâu: GPO hay Intune?", "join": "mix", "chip": chip, "kind": "select",
+        "stem": ["You have an Azure Virtual Desktop deployment that contains the host pools shown in the following table.", {"table": POOLS_TBL},
+                 f"You need to {what} for each host pool.", "What should you use for each host pool?"],
+        "vi": f"Cùng một việc ({vi}), bốn pool với bốn kiểu join khác nhau. RDP Properties và compliance policy không cấu hình được thiết lập Windows.",
+        "rows": [{"label": f"Pool{i + 1}:", "opts": WHERE, "ans": WHERE_ANS[i], "why": WHERE_WHY[i]} for i in range(4)],
+        "why": "Thiết lập bên trong Windows đi theo nơi máy được quản lý: domain nào thì GPO domain đó, Entra joined thì Intune.",
+        "qids": qids})
+
+DRILL.append({
+    "id": "fix-signin", "fam": "Sửa lỗi đăng nhập và join", "join": "mix", "chip": "7 lỗi hay gặp", "kind": "select",
+    "stem": ["You have an Azure Virtual Desktop deployment.", "You need to resolve each of the following issues.", "What should you do for each issue?"],
+    "vi": "Mỗi dòng là một tình huống trong đề. Nhìn kiểu join trong dòng để chọn.",
+    "rows": [
+        {"label": "Microsoft Entra joined hosts. Users on Linux and macOS devices cannot sign in:",
+         "opts": ["Add the targetisaadjoined:i:1 custom RDP property to the host pool.", "Assign the Virtual Machine User Login role.", "Add the users to AAD DC Administrators.", "Modify the DNS settings of the virtual network."],
+         "ans": ["Add the targetisaadjoined:i:1 custom RDP property to the host pool."], "why": "Thiết bị không join cùng tenant cần targetisaadjoined:i:1 (Q289, Q261, Q300)."},
+        {"label": "Microsoft Entra joined hosts. Users see \"your account is not configured to sign in\":",
+         "opts": ["Add the targetisaadjoined:i:1 custom RDP property to the host pool.", "Assign the Virtual Machine User Login role.", "Assign the Desktop Virtualization User role.", "Change the user passwords."],
+         "ans": ["Assign the Virtual Machine User Login role."], "why": "Host Entra joined cần role VM User Login (Q268)."},
+        {"label": "New Entra Domain Services managed domain. New session hosts cannot join the domain:",
+         "opts": ["Modify the DNS settings of the virtual network.", "Add a custom domain name to the tenant.", "Implement Microsoft Entra Connect cloud sync.", "Assign the Virtual Machine User Login role."],
+         "ans": ["Modify the DNS settings of the virtual network."], "why": "VNet phải trỏ DNS về 2 DC của managed domain (Q2)."},
+        {"label": "Entra Domain Services. Admin1 cannot join session hosts to the managed domain:",
+         "opts": ["Add Admin1 to the AAD DC Administrators group.", "Assign the Cloud device administrator role to Admin1.", "Assign the Domain Admins role to Admin1.", "Assign a Microsoft 365 E3 license to Admin1."],
+         "ans": ["Add Admin1 to the AAD DC Administrators group."], "why": "Entra DS không có Domain Admins. Nhóm có quyền là AAD DC Administrators (Q40)."},
+        {"label": "Entra Domain Services. An existing cloud-only user cannot sign in to the session hosts:",
+         "opts": ["Change the user password.", "Assign the Virtual Machine User Login role.", "Add the user to AAD DC Administrators.", "Sync the user by using Microsoft Entra Connect."],
+         "ans": ["Change the user password."], "why": "Đổi mật khẩu để sinh password hash trong managed domain (Q40)."},
+        {"label": "Hosts joined to on-premises contoso.com. You must manage security updates by using Microsoft Endpoint Manager:",
+         "opts": ["Configure the session hosts as hybrid Azure AD-joined.", "Change the host pool type to Pooled.", "Create Windows 10 Enterprise multi-session images.", "Join the session hosts to Entra Domain Services."],
+         "ans": ["Configure the session hosts as hybrid Azure AD-joined."], "why": "Máy join AD on-prem chỉ enroll Intune được khi hybrid joined (Q151, Q208)."},
+        {"label": "Hosts joined to on-premises AD in three Azure regions. Sign-in is slow:",
+         "opts": ["Deploy writable domain controllers on Azure VMs and create an AD site in each region.", "Deploy read-only domain controllers (RODCs) in each region.", "Create an Entra Domain Services managed domain in each region.", "Join the session hosts to Microsoft Entra ID."],
+         "ans": ["Deploy writable domain controllers on Azure VMs and create an AD site in each region."], "why": "DC ghi được + AD site để host tìm DC gần nhất. RODC không join được (Q321, Q333)."}],
+    "why": "Mỗi lỗi gắn với một tầng: thiết bị (RDP property), quyền Azure (role), mạng (DNS), domain (AAD DC Administrators, password hash).",
+    "qids": [289, 268, 2, 40, 151, 208, 321]})
+
+IDLAB["drill"] = DRILL
+for d in DRILL:
+    if d["kind"] == "order":
+        for i, s in enumerate(d["steps"]):
+            assert all(0 <= a < i for a in s["after"]), (d["id"], i)
+    if d["kind"] == "select":
+        for r in d["rows"]:
+            assert all(a in r["opts"] for a in r["ans"]), (d["id"], r["label"])
+assert len({d["id"] for d in DRILL}) == len(DRILL)

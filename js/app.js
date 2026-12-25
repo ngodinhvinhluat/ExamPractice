@@ -1329,7 +1329,7 @@
 
   /* ---------- lab: danh tính & join domain ---------- */
   const IDL = DATA.idlab || null;
-  const ID_TABS = [["concepts", "1. Ba khái niệm"], ["sim", "2. Mô phỏng đăng nhập"], ["scen", "3. Tình huống trong đề"], ["ca", "4. Dựng Conditional Access"]];
+  const ID_TABS = [["concepts", "1. Ba khái niệm"], ["sim", "2. Mô phỏng đăng nhập"], ["scen", "3. Tình huống trong đề"], ["ca", "4. Dựng Conditional Access"], ["drill", "5. Luyện kiểu đề"]];
   const idStat = () => (P.idlab = P.idlab || { scen: {}, ca: {} });
   let IDS = null; // scenario/CA drill state
   const qChips = (ids) => ids.map((i) => `<button class="badge acc idq" data-idq="${i}" title="Mở câu Q${i}">Q${i}</button>`).join(" ");
@@ -1339,14 +1339,15 @@
     if (!IDL) return go("");
     const tab = ID_TABS.some(([k]) => k === arg) ? arg : "concepts";
     const st = idStat();
-    const nS = IDL.scen.filter((s) => st.scen[s.id]).length, nC = IDL.ca.filter((c) => st.ca[c.id]).length;
-    const allQ = [...new Set([...IDL.scen.flatMap((s) => s.qids), ...IDL.ca.flatMap((c) => c.qids)])].sort((a, b) => a - b);
+    const DRL = IDL.drill || [];
+    const nS = IDL.scen.filter((s) => st.scen[s.id]).length, nC = IDL.ca.filter((c) => st.ca[c.id]).length, nD = DRL.filter((d) => (st.drill || {})[d.id] === 100).length;
+    const allQ = [...new Set([...IDL.scen.flatMap((s) => s.qids), ...IDL.ca.flatMap((c) => c.qids), ...DRL.flatMap((d) => d.qids)])].sort((a, b) => a - b);
     app.innerHTML = `
       <h1>Lab: Danh tính, join domain &amp; Conditional Access</h1>
-      <p class="muted">Ba cái tên AD DS, Microsoft Entra ID và Entra Domain Services xuất hiện trong rất nhiều câu. Lab đi theo bốn bước: hiểu từng khái niệm, tự bật tắt cấu hình để xem ai đăng nhập được, luyện các tình huống lấy từ đề, rồi tự dựng chính sách Conditional Access.</p>
+      <p class="muted">Ba cái tên AD DS, Microsoft Entra ID và Entra Domain Services xuất hiện trong rất nhiều câu. Lab đi theo bốn bước: hiểu từng khái niệm, tự bật tắt cấu hình để xem ai đăng nhập được, luyện các tình huống lấy từ đề, tự dựng chính sách Conditional Access, và cuối cùng làm câu kiểu đề bằng tiếng Anh.</p>
       <div class="card row">
-        <div><b>${nS}/${IDL.scen.length}</b> tình huống đúng · <b>${nC}/${IDL.ca.length}</b> chính sách CA đúng
-          <div class="bar" style="margin-top:6px;width:220px"><span class="ok" style="width:${pct(nS + nC, IDL.scen.length + IDL.ca.length)}%"></span></div></div>
+        <div><b>${nS}/${IDL.scen.length}</b> tình huống đúng · <b>${nC}/${IDL.ca.length}</b> chính sách CA đúng · <b>${nD}/${DRL.length}</b> câu kiểu đề đúng hết
+          <div class="bar" style="margin-top:6px;width:220px"><span class="ok" style="width:${pct(nS + nC + nD, IDL.scen.length + IDL.ca.length + DRL.length)}%"></span></div></div>
         <span class="spacer"></span>
         <button class="btn" id="idAllQ">Luyện ${allQ.length} câu liên quan trong đề</button>
       </div>
@@ -1354,7 +1355,7 @@
       <div id="idBody"></div>`;
     $$("[data-idt]").forEach((b) => (b.onclick = () => go("idlab/" + b.dataset.idt)));
     $("#idAllQ").onclick = () => studyFrom(allQ, 0, "Danh tính & join domain");
-    ({ concepts: idConcepts, sim: idSimView, scen: idScenView, ca: idCaView })[tab]($("#idBody"));
+    ({ concepts: idConcepts, sim: idSimView, scen: idScenView, ca: idCaView, drill: idDrillView })[tab]($("#idBody"));
   }
 
   function idConcepts(el) {
@@ -1523,6 +1524,93 @@
     bindQChips(el);
   }
 
+  /* exam-style drill: same choices, different join type */
+  let DR = null;
+  const drVi = () => prefs.idVi !== false;
+  function drStart(id) {
+    const d = IDL.drill.find((x) => x.id === id) || IDL.drill[0];
+    DR = { id: d.id, checked: false, resp: d.kind === "order" ? d.steps.map(() => null) : d.rows.map(() => ""), pool: null, rowOrder: null };
+    if (d.kind === "order") DR.pool = shuffle([...d.steps.map((_, i) => "s" + i), ...d.wrong.map((_, i) => "w" + i)]);
+    if (d.kind === "select") DR.opts = d.rows.map((r) => shuffle(r.opts));
+  }
+  const drTxt = (d, k) => (k[0] === "s" ? d.steps[+k.slice(1)] : d.wrong[+k.slice(1)]);
+  function drGrade(d) {
+    if (d.kind === "order") return DR.resp.map((k, i) => !!k && k[0] === "s" && d.steps[+k.slice(1)].after.every((a) => DR.resp.slice(0, i).includes("s" + a)));
+    if (d.kind === "select") return d.rows.map((r, i) => r.ans.includes(DR.resp[i]));
+    return d.rows.map((r, i) => r.ans === DR.resp[i]);
+  }
+  const drStem = (d) => d.stem.map((b) => (typeof b === "string" ? `<p>${esc(b)}</p>`
+    : `<table class="id-table drill-tbl"><thead><tr>${b.table[0].map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${b.table.slice(1).map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`)).join("");
+  function idDrillView(el) {
+    const st = idStat(); st.drill = st.drill || {};
+    if (!DR || !IDL.drill.some((x) => x.id === DR.id)) drStart(IDL.drill.find((x) => !st.drill[x.id])?.id || IDL.drill[0].id);
+    const d = IDL.drill.find((x) => x.id === DR.id), idx = IDL.drill.indexOf(d);
+    const g = DR.checked ? drGrade(d) : null, nOk = g ? g.filter(Boolean).length : 0, all = g && nOk === g.length;
+    const fams = [...new Set(IDL.drill.map((x) => x.fam))];
+    const JB = { adds: "AD DS", entrads: "Entra DS", entra: "Entra joined", mix: "nhiều kiểu" };
+    let area = "";
+    if (d.kind === "order") {
+      const used = new Set(DR.resp.filter(Boolean));
+      area = `<div class="dd lab-dd${g ? " locked" : ""}">
+        <div class="dd-pool"><div class="label">Actions</div>${DR.pool.map((k) => `<div class="dd-item${used.has(k) ? " used" : ""}${g && k[0] === "w" && !used.has(k) ? " trap" : ""}" ${g ? "" : 'tabindex="0"'} data-dk="${k}">${esc(drTxt(d, k).t)}</div>`).join("")}</div>
+        <div class="dd-area"><div class="label">Answer area</div>${DR.resp.map((k, i) => {
+          const why = !g ? "" : !k ? `<div class="lab-why bad">Bỏ trống.</div>` : k[0] === "w" ? `<div class="lab-why bad">✗ ${esc(drTxt(d, k).why)}</div>`
+            : g[i] ? `<div class="lab-why ok">✓ ${esc(drTxt(d, k).why)}</div>` : `<div class="lab-why bad">✗ Có trong quy trình nhưng đặt quá sớm.</div>`;
+          return `<div class="dd-row"><span class="dd-label">Step ${i + 1}</span><div class="dd-slot${k ? " filled" : ""}${g ? (g[i] ? " right" : " wrong") : ""}" data-ds="${i}">${k ? esc(drTxt(d, k).t) : '<span class="muted">Bấm một action để đặt vào đây</span>'}</div>${why}</div>`; }).join("")}
+        </div></div>`;
+    } else if (d.kind === "select") {
+      area = `<div class="label">Answer area</div><div class="ix">${d.rows.map((r, i) => `<div class="ix-row${g ? (g[i] ? " right" : " wrong") : ""}"><div class="ix-label">${esc(r.label)}</div>
+        <select data-dr="${i}" ${g ? "disabled" : ""}><option value="">— Chọn —</option>${DR.opts[i].map((o) => `<option ${DR.resp[i] === o ? "selected" : ""}>${esc(o)}</option>`).join("")}</select>
+        ${g ? `<div class="lab-why ${g[i] ? "ok" : "bad"}">${g[i] ? "✓" : `✗ Đúng: ${esc(r.ans.join(" hoặc "))}.`} ${esc(r.why)}</div>` : ""}</div>`).join("")}</div>`;
+    } else {
+      area = `<div class="label">Answer area</div><div class="ix"><table class="yn"><tr><th>Statements</th><th>Yes</th><th>No</th></tr>
+        ${d.rows.map((r, i) => `<tr class="${g ? (g[i] ? "right" : "wrong") : ""}"><td>${esc(r.t)}${g ? `<div class="lab-why ${g[i] ? "ok" : "bad"}">${g[i] ? "✓" : `✗ Đúng là ${r.ans}.`} ${esc(r.why)}</div>` : ""}</td>
+          ${["Yes", "No"].map((v) => `<td class="c"><label class="yn-opt${g && r.ans === v ? " key" : ""}"><input type="radio" name="dyn${i}" value="${v}" data-dyn="${i}" ${DR.resp[i] === v ? "checked" : ""} ${g ? "disabled" : ""}><span class="sr">${v}</span></label></td>`).join("")}</tr>`).join("")}</table></div>`;
+    }
+    const ready = DR.resp.every(Boolean);
+    const next = IDL.drill[(idx + 1) % IDL.drill.length];
+    el.innerHTML = `
+      <p class="muted">Câu hỏi viết bằng tiếng Anh như đề thật. Các câu trong cùng một nhóm dùng <b>chung một bộ lựa chọn</b>, chỉ khác kiểu join của session host. Làm hết một nhóm để thấy chi tiết nào trong đề làm đáp án đổi.</p>
+      <div class="card drill-nav">${fams.map((f) => `<div class="drill-fam"><span class="small"><b>${esc(f)}</b></span>
+        ${IDL.drill.filter((x) => x.fam === f).map((x) => `<button class="chip${x.id === d.id ? " on" : ""}" data-dg="${x.id}">${st.drill[x.id] === 100 ? "✓ " : st.drill[x.id] != null ? `${st.drill[x.id]}% ` : ""}${esc(x.chip || JB[x.join])}</button>`).join("")}</div>`).join("")}</div>
+      <div class="card qcard drill-card">
+        <div class="row small muted"><span>${idx + 1}/${IDL.drill.length} · ${esc(d.fam)} · <span class="badge">${esc(JB[d.join])}</span></span><span class="spacer"></span>
+          <label class="chip"><input type="checkbox" id="drVi" ${drVi() ? "checked" : ""}> Gợi ý tiếng Việt</label></div>
+        <div class="stem">${drStem(d)}</div>
+        ${drVi() ? `<p class="tr">${esc(d.vi)}</p>` : ""}
+        ${area}
+        ${g ? `<div class="card lab-score ${all ? "ok" : "bad"}"><b>${all ? "Chính xác!" : `Đúng ${nOk}/${g.length}`}</b> ${esc(d.why)}<div class="small" style="margin-top:6px">Câu trong đề: ${qChips(d.qids)}</div></div>` : ""}
+        <div class="row" style="margin-top:12px">
+          ${g ? `<button class="btn" id="drAgain">Làm lại câu này</button>` : `<button class="btn primary" id="drCheck" ${ready ? "" : "disabled"}>Kiểm tra</button>${d.kind === "order" ? `<button class="btn ghost" id="drClear">Xóa answer area</button>` : ""}`}
+          <span class="spacer"></span>
+          <button class="btn ${g ? "primary" : ""}" id="drNext">Câu tiếp →</button>
+        </div>
+      </div>
+      ${d.fam.startsWith("FSLogix") && g ? `<div class="card"><div class="label">Bảng ghi nhớ</div><table class="id-table"><tr><th>Session host</th><th>Storage (Azure Files)</th></tr>
+        <tr><td>Join AD DS on-prem</td><td>Join storage vào cùng domain (AD DS authentication)</td></tr>
+        <tr><td>Join Entra Domain Services</td><td>Identity source Microsoft Entra Domain Services</td></tr>
+        <tr><td>Microsoft Entra joined</td><td>Microsoft Entra Kerberos + bật Kerberos ticket retrieval trên host</td></tr></table></div>` : ""}`;
+    const re = () => { const y = window.scrollY; idDrillView(el); window.scrollTo(0, y); };
+    $$("[data-dg]", el).forEach((b) => (b.onclick = () => { drStart(b.dataset.dg); re(); }));
+    $("#drVi").onchange = (e) => { prefs.idVi = e.target.checked; savePrefs(); re(); };
+    $("#drNext").onclick = () => { drStart(next.id); re(); };
+    if ($("#drAgain")) $("#drAgain").onclick = () => { drStart(d.id); re(); };
+    if ($("#drClear")) $("#drClear").onclick = () => { DR.resp = DR.resp.map(() => null); re(); };
+    if ($("#drCheck")) $("#drCheck").onclick = () => {
+      DR.checked = true;
+      const gg = drGrade(d), p = Math.round((100 * gg.filter(Boolean).length) / gg.length);
+      st.drill[d.id] = Math.max(st.drill[d.id] || 0, p); saveP(); re();
+    };
+    if (g) return bindQChips(el);
+    $$("[data-dk]", el).forEach((it) => {
+      it.onclick = () => { if (it.classList.contains("used")) return; const e = DR.resp.indexOf(null); if (e >= 0) { DR.resp[e] = it.dataset.dk; re(); } };
+      it.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); it.click(); } };
+    });
+    $$("[data-ds]", el).forEach((s) => (s.onclick = () => { const i = +s.dataset.ds; if (DR.resp[i]) { DR.resp[i] = null; re(); } }));
+    $$("[data-dr]", el).forEach((s) => (s.onchange = () => { DR.resp[+s.dataset.dr] = s.value; re(); }));
+    $$("[data-dyn]", el).forEach((r) => (r.onchange = () => { DR.resp[+r.dataset.dyn] = r.value; re(); }));
+  }
+
   function idCaView(el) {
     const st = idStat();
     if (!IDS || IDS.kind !== "ca") IDS = { kind: "ca", resp: {}, checked: {} };
@@ -1545,7 +1633,8 @@
           ${chk ? `<div class="lab-why ${IDL.caSlots.every((sl) => c.ans[sl.id].includes(r[sl.id])) ? "ok" : "bad"}">${esc(c.why)}</div>
             <div class="row small">Câu trong đề: ${qChips(c.qids)} <span class="spacer"></span><button class="btn" data-caredo>Làm lại</button></div>`
             : `<button class="btn primary" data-cacheck ${IDL.caSlots.every((sl) => r[sl.id]) ? "" : "disabled"}>Kiểm tra</button>`}
-        </div>`; }).join("")}`;
+        </div>`; }).join("")}
+      <p class="row"><a class="btn primary" href="#/idlab/drill">Sang bước 5: luyện kiểu đề →</a></p>`;
     $$(".id-ca", el).forEach((card) => {
       const c = IDL.ca.find((x) => x.id === card.dataset.ca), r = IDS.resp[c.id];
       const re = () => { const y = window.scrollY; idCaView(el); window.scrollTo(0, y); };

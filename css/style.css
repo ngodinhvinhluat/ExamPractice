@@ -627,3 +627,10 @@ mark.kw[data-n]:hover, mark.kw[data-n]:focus-visible { outline: 2px solid var(--
 .id-fixed { padding: 7px 8px; border: 1px dashed var(--border); border-radius: 8px; color: var(--muted); }
 .id-ca-legend { background: var(--accent-soft); }
 .g3 { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.drill-nav { display: flex; flex-direction: column; gap: 8px; }
+.drill-fam { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.drill-fam > span { min-width: 220px; }
+.drill-nav .chip.on { border-color: var(--accent); background: var(--accent-soft); }
+.drill-tbl { margin: 6px 0 12px; }
+.drill-card .ix-row .lab-why, .drill-card table.yn .lab-why { margin-top: 6px; }
+.drill-card .ix-row .lab-why { grid-column: 1 / -1; }
