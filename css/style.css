@@ -458,6 +458,32 @@ tr.kp-hit td { background: var(--warn-soft); }
 }
 @media (min-width: 1100px) and (max-width: 1499px) { body.kp-on:has(.kn-panel.wide) .wrap { margin-right: 52vw; } .kn-panel.wide { --kpw: 52vw; } }
 
+/* Microsoft Learn next to the question */
+.kn-panel.ld { --kpw: 400px; }
+.ld-status { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 10px; font-size: .9rem; color: var(--muted); border-bottom: 1px solid var(--border); }
+.ld-status #ldTxt { flex: 1; }
+.ld-status .btn, .ld .kp-head .btn { padding: 3px 10px; font-size: .85rem; }
+.ld-status.run { background: var(--accent-soft); color: var(--text); }
+.ld-status.slow { background: var(--bad-soft); color: var(--text); }
+.ld .btn[hidden] { display: none; }
+.ld .kp-body > p:first-child { margin-top: 0; }
+.ld-search { display: flex; gap: 8px; padding: 8px 10px; }
+.ld-search input { flex: 1; min-width: 0; max-width: none; font: inherit; font-size: 16px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; }
+.kp-body .ld-search { padding: 6px 0; }
+.ld-res:not(:empty) { border-radius: 8px; padding: 8px 10px; background: var(--surface-2); }
+.ld-res.ok { background: var(--ok-soft); } .ld-res.bad { background: var(--bad-soft); } .ld-res.warn { background: var(--warn-soft); }
+@media (min-width: 1100px) {
+  body.ld-on .wrap { max-width: none; margin-right: 400px; }
+  body.ld-split .wrap { margin-right: 50vw; }
+  body.ld-split .kn-panel.ld { --kpw: 50vw; }
+  body.ld-on .quiz { grid-template-columns: minmax(0, 1fr); }
+  body.ld-on .pal-grid { grid-template-columns: repeat(10, 1fr); max-height: 200px; }
+}
+@media (max-width: 1099px) {
+  .kn-panel.ld { top: auto; width: 100vw; max-height: 50vh; border-left: 0; border-top: 1px solid var(--border); }
+  body.ld-on .wrap { padding-bottom: 52vh; }
+}
+
 /* flashcards */
 .fcard { max-width: 720px; margin: 0 auto; min-height: 240px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; box-shadow: var(--shadow); padding: 20px 24px; display: flex; flex-direction: column; gap: 14px; cursor: pointer; }
 .fcard.flip { cursor: default; border-color: var(--accent); }

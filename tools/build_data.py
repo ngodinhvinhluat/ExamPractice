@@ -22,6 +22,7 @@ from cases_bi import CASES as CASES_BI  # noqa: E402
 from translations import load_vi  # noqa: E402
 from keywords import load_keywords, missing as kw_missing  # noqa: E402
 from why_not import check as why_check, load_why  # noqa: E402
+from learn_queries import Q as LEARN_Q  # noqa: E402
 
 src = Path(sys.argv[1] if len(sys.argv) > 1 else "../az-140-md")
 root = Path(__file__).resolve().parent.parent
@@ -134,6 +135,14 @@ for s_ in CTLLAB["presets"] + CTLLAB["sort"] + CTLLAB["drill"]:
         assert i in QIDS, (s_.get("id", s_.get("label")), i)
 SEQ_Q = sorted({q["id"] for q in qs if is_seq(q)} | {i for p in PROCS for i in p["qids"]})
 
+LEARN = {}
+for k, u in REFS.items():
+    if k in LEARN_Q:
+        LEARN[u] = LEARN.get(u) or LEARN_Q[k]
+no_query = sorted({u for q in qs for u in q.get("solRefs", [])} - set(LEARN))
+if no_query:
+    sys.exit(f"learn_queries.py: no search phrase for {no_query}")
+
 data = {
     "domains": DOMAINS,
     "weights": WEIGHTS,
@@ -141,6 +150,7 @@ data = {
     "knowledge": TOPICS,
     "cards": load_cards(root / "knowledge" / "cards.md", {t["id"] for t in TOPICS}),
     "casesBi": CASES_BI,
+    "learnq": {u: t for u, t in LEARN.items() if t},
     "vi": load_vi(Path(__file__).resolve().parent / "translations"),
     "glossary": load_glossary(root / "knowledge" / "glossary.md", qs),
     "seq": {"procs": PROCS, "qids": SEQ_Q},
