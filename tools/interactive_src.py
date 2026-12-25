@@ -61,7 +61,7 @@ ST = ["Premium block blobs", "Premium file shares", "Premium page blobs", "Stand
 S(21, [("Share1:", ST, 1), ("Share2:", ST, 4)])
 O(22, ["Create a capacity pool.", "Create a new NFS volume.", "Create a new SMB volume.", "Configure an Active Directory connection to the Azure AD tenant.",
        "Create a new Azure NetApp Files account.", "Configure an Active Directory connection to the on-premises domain."],
-  ["Create a new Azure NetApp Files account.", "Create a capacity pool.", "Configure an Active Directory connection to the Azure AD tenant.", "Create a new SMB volume."])
+  ["Create a new Azure NetApp Files account.", "Create a capacity pool.", "Configure an Active Directory connection to the on-premises domain.", "Create a new SMB volume."])
 D(23, ["A-Series", "B-Series", "E-Series", "F-Series", "N-Series"], [("HostPool1:", "F-Series"), ("HostPool2:", "E-Series"), ("HostPool3:", "N-Series")], reuse=True)
 S(24, [("Set Cloud apps or actions to include:", ["Azure Windows VM Sign-in", "litware.com", "Windows Virtual Desktop"], 2),
        ("Set Session controls to include:", ["Persistent browser session", "Sign-in frequency", "Use app enforced restrictions"], 1)])
@@ -118,7 +118,7 @@ O(82, ["Change Bastion1 to the Standard SKU.", "On Bastion1, enable Kerberos aut
        "On Host1, enable just-in-time (JIT) VM access.", "On Device1, run the az network bastion rdp command."],
   ["Change Bastion1 to the Standard SKU.", "On Bastion1, select Native Client Support.", "On Device1, run the az network bastion rdp command."])
 S(83, [("VHD and VHDX antivirus exclusions will be enabled for [answer choice].", ["the Cloud Cache folder only", "storageacct1 and storageacct2 only",
-                                                                                  "the Cloud Cache folder, storageacct1, and storageacct2"], 1),
+                                                                                  "the Cloud Cache folder, storageacct1, and storageacct2"], 2),
        ("Antivirus exclusions for the Microsoft Teams caching folder will be enabled for the [answer choice].",
         ["Cache folder only", "Media-stack folder and Cache folder", "Media-stack folder, Cache folder, and all text files"], 2)])
 D(84, ["Azure Virtual Desktop", "Azure Windows VM Sign-in", "Microsoft Remote Desktop", "Office 365", "Windows Virtual Desktop Client"],
@@ -136,7 +136,7 @@ S(95, [("Set Target resources to include:", ["Azure Windows VM Sign-in", "litwar
 YN(97, [("User1 can sign in to the deployment by using number matching.", "Y"), ("User2 can sign in to the deployment by using number matching.", "N"),
         ("User3 can sign in to the deployment by using number matching.", "Y")])
 US = ["User3 only", "User1 and User3 only", "User1, User2, and User3 only", "User1, User2, and User4 only", "User1, User2, User3 and User4"]
-S(99, [("Host1:", US, 4), ("Host2:", US, 0)])
+S(99, [("Host1:", US, 4), ("Host2:", US, 3)])
 S(100, [("Use:", ["A FIDO2 security key", "Certificate-based authentication", "Microsoft Authenticator", "Temporary Access Pass", "Third-party software OATH tokens"], 2),
         ("Configure from:", ["Each session host", "Pool1", "The Microsoft Entra admin center"], 2)])
 S(101, [("Target resources:", ["Authentication context", "Cloud apps", "User actions"], 1), ("Conditions:", ["Client apps", "Sign-in risk level", "User risk level"], 0),
@@ -314,7 +314,7 @@ D(312, ["Azure File Sync", "Azure Front Door", "FSLogix Cloud Cache", "One host 
         "Two host pools that each contains session hosts in the East US Azure region",
         "One host pool that contains session hosts in the East US Azure region and one host pool that contains session hosts in the West US Azure region"],
   [("Design:", "One host pool that contains session hosts in the East US Azure region and one host pool that contains session hosts in the West US Azure region"),
-   ("Service:", "Azure File Sync")])
+   ("Service:", "FSLogix Cloud Cache")])
 S(314, [("Host pool type:", ["Automatic", "Direct", "Personal", "Pooled"], 3), ("Load balancing algorithm type:", ["Automatic", "Breadth-first", "Depth-first"], 2)])
 S(317, [("Convert the virtual disk to:", ["Dynamically expanding VHD", "Fixed-size VHD", "Fixed-size VHDX"], 1),
         ("Store the virtual disk by using:", ["Azure Blob Storage", "Azure Container Registry", "Azure Files"], 0)])

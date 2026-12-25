@@ -16,9 +16,12 @@ Không cần gán public IP hay mở cổng 3389.""", ["security"])
 X(83, """Script tạo danh sách loại trừ Defender theo khuyến nghị FSLogix:
 - Các driver FSLogix.
 - File `*.VHD/*.VHDX` trong `%TEMP%` và `%Windir%\\TEMP`.
-- File trên share của **storageacct1 và storageacct2**. Với `$cloudcache = $true`, cả hai vị trí Cloud Cache đều được thêm.
+- File trên share của **storageacct1 và storageacct2**.
+- Vì `$Cloudcache = $true`, khối `If` cuối script thêm file VHD/VHDX trong `FSLogix\\Cache` và `FSLogix\\Proxy`, tức **thư mục Cloud Cache** trên session host.
 
-Thư mục Teams được loại trừ gồm `*.txt` trong `%appdata%\\Microsoft\\Teams`, thư mục **Media-stack** và **meeting-addin\\Cache**. Vì vậy loại trừ áp dụng cho **Media-stack, Cache và mọi file text**.""", ["fscloudcache", "fslogix"])
+Vậy ô đầu gồm **thư mục Cloud Cache, storageacct1 và storageacct2**.
+
+Thư mục Teams được loại trừ gồm `*.txt` trong `%appdata%\\Microsoft\\Teams`, thư mục **Media-stack** và **meeting-addin\\Cache**. Vì vậy loại trừ áp dụng cho **Media-stack, Cache và mọi file text**.""", ["fscloudcache", "fslogix"], warn="File gốc chọn \"storageacct1 and storageacct2 only\". Nhưng script đặt `$Cloudcache = $true`, nên khối `If` cuối script thêm cả thư mục Cache và Proxy của Cloud Cache. Web chấm theo \"the Cloud Cache folder, storageacct1, and storageacct2\".")
 
 X(84, """Hai app khác nhau trong Conditional Access:
 
@@ -33,10 +36,7 @@ X(85, """Khi JIT đã bật cho VM, có thể gửi yêu cầu truy cập từ:
 
 Các mục như Networking hay Run command không dùng để yêu cầu JIT.""", ["defender"])
 
-X(86, """**Screen capture protection** được bật bằng **chính sách trên session host**: Administrative Template của AVD (`terminalserver-avd.admx`) → *Enable screen capture protection*, triển khai bằng **Group Policy** hoặc Intune.
-
-- RDP Properties (clipboard, video encoding) không bật được tính năng này.
-- Không có VM extension cho screen capture protection.""", ["screencap"])
+X(86, """**Screen capture protection** được bật bằng **chính sách trên session host**: Administrative Template của AVD (`terminalserver-avd.admx`) → *Enable screen capture protection*, triển khai bằng **Group Policy** hoặc Intune.""", ["screencap"])
 
 X(87, """Policy WDAC được viết ở dạng XML, nhưng Windows chỉ áp dụng dạng **nhị phân**:
 
@@ -103,9 +103,9 @@ MSIX và automation task không liên quan.""", ["security", "defender"])
 X(99, """Watermarking (dấu QR) chỉ được áp dụng khi kết nối qua **dịch vụ AVD** bằng client có hỗ trợ: Windows App/Remote Desktop client, web client, iOS, macOS… Client không hỗ trợ sẽ bị từ chối kết nối qua AVD.
 
 - **Host1** có public IP: ngoài AVD, người dùng còn RDP trực tiếp được, kể cả User3 dùng mstsc.
-- **Host2** không có public IP: chỉ vào được qua AVD.
+- **Host2** không có public IP: chỉ vào được qua AVD, nên phải dùng client hỗ trợ watermarking. **User1** (Edge), **User2** (Remote Desktop client) và **User4** (client iOS) vào được. **User3** dùng mstsc thì không.
 
-Đáp án theo file gốc: Host1: User1–User4, Host2: User3. Lưu ý lý luận chính thức: mstsc (Remote Desktop Connection) không hỗ trợ watermark khi đi qua AVD.""", ["watermark", "clients"], warn="Đáp án gốc cho Host2 (\"User3 only\") khó khớp với tài liệu. Theo Microsoft Learn, mstsc không hỗ trợ watermarking, còn Edge, Remote Desktop client và iOS thì có. Nên đọc kỹ tài liệu watermarking.")
+→ Host1: **cả bốn người**. Host2: **User1, User2 và User4**.""", ["watermark", "clients"], warn="File gốc chọn \"User3 only\" cho Host2. Theo Microsoft Learn thì ngược lại: mstsc không hỗ trợ watermarking khi đi qua AVD, còn Edge, Remote Desktop client và client iOS đều hỗ trợ. Web chấm theo \"User1, User2, and User4 only\".")
 
 X(100, """**Number matching** là tính năng của **Microsoft Authenticator** (push notification). Nó được cấu hình trong **Microsoft Entra admin center** → Protection → Authentication methods → Microsoft Authenticator. Hiện tại number matching đã bật mặc định cho mọi push.
 
@@ -136,10 +136,7 @@ X(104, """Screen capture protection được bật bằng chính sách AVD trên
 
 Đáp án của file gốc là **thêm extension cho từng session host**, ví dụ Custom Script Extension đặt registry hàng loạt, ít công hơn đăng nhập từng máy sửa local policy.""", ["screencap"], warn="Microsoft Learn chỉ mô tả bật screen capture protection bằng Group Policy hoặc Intune, không có extension riêng. Đáp án C là của file gốc. Nếu đề thi có lựa chọn GPO domain/Intune thì nên chọn lựa chọn đó.")
 
-X(105, """**Azure Bastion** cho phép quản trị viên RDP/SSH vào VM **ngay trong Azure portal** qua TLS 443, VM không cần public IP và không mở cổng 3389 ra Internet.
-
-- Azure Firewall và Defender for Cloud không cung cấp kết nối qua portal.
-- Conditional Access chỉ kiểm soát đăng nhập.""", ["security"])
+X(105, """**Azure Bastion** cho phép quản trị viên RDP/SSH vào VM **ngay trong Azure portal** qua TLS 443, VM không cần public IP và không mở cổng 3389 ra Internet.""", ["security"])
 
 X(106, """Cả hai GPO đặt *Set time limit for active Remote Desktop Services sessions* ở cả nhánh Computer và User. Với các policy Remote Desktop Services, **cấu hình Computer Configuration được ưu tiên** hơn User Configuration khi trùng.
 
@@ -155,18 +152,11 @@ X(107, """Cần **cả hai** điều kiện:
 - **User2** (Group2, mà Group2 là thành viên của Group1): có desktop qua Group2 và app attach qua nhóm lồng Group1 → **Yes**.
 - **User3**: được gán trực tiếp cả hai → **Yes**.""", ["msix", "appgroups"])
 
-X(108, """Giới hạn **vị trí** người dùng truy cập dịch vụ (Seattle, Vancouver) → **Conditional Access** với **Named locations** (dải IP public của hai văn phòng): Block mọi location trừ hai named location này.
-
-- NSG/Azure Firewall không áp dụng được, vì lưu lượng tới AVD đi qua gateway của Microsoft chứ không vào thẳng VNet.
-- RDP Shortpath chỉ tối ưu đường truyền.""", ["ca", "cadevice"])
+X(108, """Giới hạn **vị trí** người dùng truy cập dịch vụ (Seattle, Vancouver) → **Conditional Access** với **Named locations** (dải IP public của hai văn phòng): Block mọi location trừ hai named location này.""", ["ca", "cadevice"])
 
 X(109, """Trên cả hai host: *FSLogix Profile Include list* = Group1 (User1, User2); *Exclude list* = Group2, mà Group2 chứa Group3 (User1, User2). Với FSLogix, **Exclude thắng Include**, nên User1 bị loại khỏi profile container và mỗi lần nhận profile cục bộ mới.
 
-Để chỉ sửa cho User1 (ít ảnh hưởng nhất): **gỡ User1 khỏi Group3**.
-
-- D (gỡ Group3 khỏi Group2) làm thay đổi cả User2.
-- A không có tác dụng vì exclude vẫn thắng.
-- B ảnh hưởng mọi thành viên.""", ["fsexclude", "fsreg"])
+Để chỉ sửa cho User1 (ít ảnh hưởng nhất): **gỡ User1 khỏi Group3**.""", ["fsexclude", "fsreg"])
 
 X(110, """Cả hai yêu cầu đều là **Grant controls** của Conditional Access: chọn *Require multifactor authentication* **và** *Require device to be marked as compliant*, với tùy chọn *Require all the selected controls*.
 

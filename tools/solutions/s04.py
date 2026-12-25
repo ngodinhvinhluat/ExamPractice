@@ -2,17 +2,9 @@
 
 X(121, """Tên hiển thị của RemoteApp trong client là thuộc tính **FriendlyName** của **application** (đối tượng `Microsoft.DesktopVirtualization/applicationGroups/applications`). Lệnh sửa:
 
-`Update-AzWvdApplication -ResourceGroupName RG -GroupName <AppGroup> -Name AppVersion1 -FriendlyName "Sales Contact Application"`
+`Update-AzWvdApplication -ResourceGroupName RG -GroupName <AppGroup> -Name AppVersion1 -FriendlyName "Sales Contact Application"`""", ["publishapps"])
 
-- Update-AzWvdApplicationGroup đổi thuộc tính của cả app group.
-- Register-AzWvdApplicationGroup gắn app group vào workspace.
-- New-AzADApplication tạo app registration Entra.""", ["publishapps"])
-
-X(122, """Chặn copy/paste giữa RemoteApp và máy cục bộ = tắt **clipboard redirection** trong **RDP Properties của Pool1** (Device redirection → Clipboard = *Clipboard on local computer isn't available in remote session*, tức `redirectclipboard:i:0`).
-
-- AppLocker kiểm soát việc chạy ứng dụng.
-- Lock chỉ chống xóa/sửa tài nguyên Azure.
-- Reader role không liên quan.""", ["rdp"])
+X(122, """Chặn copy/paste giữa RemoteApp và máy cục bộ = tắt **clipboard redirection** trong **RDP Properties của Pool1** (Device redirection → Clipboard = *Clipboard on local computer isn't available in remote session*, tức `redirectclipboard:i:0`).""", ["rdp"])
 
 X(123, """Người dùng chỉ thấy app trong client khi app group **vừa được gán cho họ vừa được đăng ký vào một workspace**.
 
@@ -35,24 +27,15 @@ X(125, """FSLogix Application Masking áp dụng **trên máy chạy ứng dụn
 
 Máy client Windows 10 của người dùng hay profile container không phải nơi đặt rule.""", ["fsapprule"])
 
-X(126, """Client Remote Desktop (MSRDC) cho Windows có lệnh **`msrdcw.exe /reset [/f]`**. Lệnh này xóa cấu hình, **gỡ subscribe mọi workspace** và đưa client về mặc định.
-
-- `mstsc` là Remote Desktop Connection cũ.
-- `resetengine` và `resetpluginhost` không phải lệnh của client.""", ["remoteapptrouble", "clients"])
+X(126, """Client Remote Desktop (MSRDC) cho Windows có lệnh **`msrdcw.exe /reset [/f]`**. Lệnh này xóa cấu hình, **gỡ subscribe mọi workspace** và đưa client về mặc định.""", ["remoteapptrouble", "clients"])
 
 X(127, """GPO chỉ chứa **User Configuration** nhưng được link vào OU chứa **computer** (WVDHostsOU). Mặc định, phần user của GPO chỉ áp dụng cho user nằm trong OU được link, mà user lại ở CorpUsers.
 
 Bật **Group Policy loopback processing** (Merge hoặc Replace) trong một GPO áp dụng cho session host. Khi đó user settings của GPO link vào OU máy sẽ áp dụng cho mọi người đăng nhập vào các máy đó. Đây là cấu hình chuẩn cho RDS/AVD.""", ["optimize"])
 
-X(128, """Người dùng **không cài được ứng dụng**, nên dùng **web client** của AVD qua trình duyệt HTML5 như **Microsoft Edge**. Edge có sẵn trên Windows 10, và người dùng truy cập `https://windows.cloud.microsoft` (trước là `https://client.wvd.microsoft.com/arm/webclient`).
+X(128, """Người dùng **không cài được ứng dụng**, nên dùng **web client** của AVD qua trình duyệt HTML5 như **Microsoft Edge**. Edge có sẵn trên Windows 10, và người dùng truy cập `https://windows.cloud.microsoft` (trước là `https://client.wvd.microsoft.com/arm/webclient`).""", ["webclient"])
 
-- RemoteApp and Desktop Connection (RADC) và Remote Desktop Connection (mstsc) không hỗ trợ AVD (ARM).
-- Remote Desktop Manager là phần mềm bên thứ ba phải cài.""", ["webclient"])
-
-X(129, """Quyền **mở phiên AVD** được cấp bằng cách **gán user/group vào application group** (role Desktop Virtualization User trên app group). Chỉ những ai được gán mới thấy và kết nối được desktop/app.
-
-- Role scoped vào host pool hay session host là role quản trị, không cấp quyền kết nối.
-- Thêm vào nhóm local Remote Desktop Users là việc AVD tự xử lý và không giới hạn được ai thấy tài nguyên.""", ["appgroups", "rbac"])
+X(129, """Quyền **mở phiên AVD** được cấp bằng cách **gán user/group vào application group** (role Desktop Virtualization User trên app group). Chỉ những ai được gán mới thấy và kết nối được desktop/app.""", ["appgroups", "rbac"])
 
 X(130, """Session host chỉ có IP private. Quản trị viên RDP **từ Azure portal** → dùng **Azure Bastion**: dịch vụ PaaS trong VNet, kết nối qua HTTPS 443 tới portal.
 
@@ -172,11 +155,7 @@ X(152, """Thông số trong exhibit: pooled, **Max session limit 10**, **Depth-f
 - Số phiên đồng thời tối đa = 5 × 10 = **50**.
 - Depth-first dồn phiên vào host có nhiều phiên nhất (chưa đầy). Vì vậy 5 phiên đầu đều vào **cùng một session host**.""", ["lb"])
 
-X(153, """FSLogix Profile Container lưu profile tại đường dẫn trong registry **`VHDLocations`** (`HKLM\\SOFTWARE\\FSLogix\\Profiles`), ví dụ `\\\\storage.file.core.windows.net\\profiles`.
-
-- CCDLocations dùng cho Cloud Cache, phức tạp hơn.
-- ProfileDirSDDL đặt quyền thư mục.
-- FlipFlopProfileDirectoryName đổi thứ tự tên thư mục (username_SID).""", ["fsreg", "fsfiles"])
+X(153, """FSLogix Profile Container lưu profile tại đường dẫn trong registry **`VHDLocations`** (`HKLM\\SOFTWARE\\FSLogix\\Profiles`), ví dụ `\\\\storage.file.core.windows.net\\profiles`.""", ["fsreg", "fsfiles"])
 
 X(154, """Session host dùng **ephemeral OS disk**, nên mọi thay đổi trên ổ OS mất khi reimage/deallocate.
 
