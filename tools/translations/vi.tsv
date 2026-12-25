@@ -2042,3 +2042,125 @@ Modify the replication settings of storage1.	Sửa thiết lập replication (sa
 Implement Azure Site Recovery.	Triển khai Azure Site Recovery.
 Configure Cloud Cache.	Cấu hình Cloud Cache.
 Virtual machine auto-shutdown	Tự tắt máy ảo (auto-shutdown)
+You have an Azure subscription that contains an Azure Virtual Desktop session host named VM1.	Bạn có một Azure subscription chứa một session host Azure Virtual Desktop tên VM1.
+You plan to deploy an app named App1 that will process Personally Identifiable Information (PII) data.	Bạn định triển khai một ứng dụng tên App1 xử lý dữ liệu nhận dạng cá nhân (PII).
+You need to ensure that App1 is deployed to a confidential virtual machine.	Bạn cần đảm bảo App1 được triển khai lên một confidential VM (máy ảo bảo mật bằng phần cứng).
+On VM1, enable Azure Disk Encryption for the operating system disk.	Trên VM1, bật Azure Disk Encryption cho đĩa hệ điều hành.
+Install App1 on the operating system disk.	Cài App1 lên đĩa hệ điều hành.
+Deploy a new virtual machine and install App1.	Triển khai một máy ảo mới và cài App1.
+On VM1, enable File Integrity Monitoring (FIM) and install App1.	Trên VM1, bật File Integrity Monitoring (FIM) và cài App1.
+On VM1, attach a new data disk and enable BitLocker Drive Encryption (BitLocker).	Trên VM1, gắn một đĩa dữ liệu mới và bật BitLocker Drive Encryption (BitLocker).
+Install App1 on the new disk.	Cài App1 lên đĩa mới.
+You have an Azure subscription that contains a storage account named account1.	Bạn có một Azure subscription chứa một storage account tên account1.
+You plan to deploy an Azure Virtual Desktop host pool that will contain multiple session hosts and use FSLogix profile containers.	Bạn định triển khai một host pool Azure Virtual Desktop có nhiều session host và dùng FSLogix profile container.
+The profile containers will be stored in account1.	Các profile container sẽ được lưu trong account1.
+You need to provide the session hosts with access to account1.	Bạn cần cho các session host truy cập được account1.
+The solution must minimize the number of permissions granted to each session host.	Giải pháp phải giảm tối đa số quyền cấp cho mỗi session host.
+a Microsoft Entra user account	một tài khoản người dùng Microsoft Entra
+a shared access signature (SAS)	một shared access signature (SAS)
+a managed identity	một managed identity
+an access key	một access key
+Which two Azure Virtual Desktop features require you to assign Azure role-based access control (Azure RBAC) roles to the Azure Virtual Desktop service principal?	Hai tính năng nào của Azure Virtual Desktop yêu cầu bạn gán role Azure RBAC cho service principal của Azure Virtual Desktop?
+device redirection	chuyển hướng thiết bị
+You have an Azure Virtual Desktop deployment that contains Windows 11 session hosts.	Bạn có một hệ thống Azure Virtual Desktop gồm các session host Windows 11.
+You have an MSIX package named App1.	Bạn có một gói MSIX tên App1.
+You need to use app attach to deploy an MSIX image based on App1.	Bạn cần dùng app attach để triển khai một image MSIX tạo từ App1.
+The solution must optimize performance.	Giải pháp phải tối ưu hiệu năng.
+Which command should you run, and which image format should you use?	Bạn nên chạy lệnh nào và dùng định dạng image nào?
+From which device types can the users connect to Azure Virtual Desktop resources by using the Windows app and the Remote Desktop web client?	Người dùng có thể kết nối tới tài nguyên Azure Virtual Desktop từ những loại thiết bị nào khi dùng Windows App và Remote Desktop web client?
+Windows app:	Windows App:
+You have an Azure subscription that contains an Azure Virtual Desktop host pool named Pool1 and a user named User1.	Bạn có một Azure subscription chứa một host pool Azure Virtual Desktop tên Pool1 và một người dùng tên User1.
+The deployment uses FSLogix profile containers stored in Azure Files.	Hệ thống dùng FSLogix profile container lưu trong Azure Files.
+The image for all the session hosts has an app named App1 installed.	Image của mọi session host đã cài sẵn một ứng dụng tên App1.
+You need to ensure that User1 can only launch App1 when the user connects to Host1.	Bạn cần đảm bảo User1 chỉ mở được App1 khi kết nối vào Host1.
+•Use FSLogix application masking.	•Dùng FSLogix application masking (ẩn ứng dụng).
+•Minimize administrative effort.	•Giảm tối đa công sức quản trị.
+On Host2, create an Application Rule Set that masks App1.	Trên Host2, tạo một Application Rule Set ẩn App1.
+On Host1, create an Application Rule Set that masks App1.	Trên Host1, tạo một Application Rule Set ẩn App1.
+Configure FSLogix profile container exclusions.	Cấu hình các mục loại trừ cho FSLogix profile container.
+You have an Azure Virtual Desktop host pool named Pool1 that contains 10 session hosts.	Bạn có một host pool Azure Virtual Desktop tên Pool1 gồm 10 session host.
+You have an app named App1 that uses the registry and creates files while being installed.	Bạn có một ứng dụng tên App1, khi cài đặt có dùng registry và tạo ra các file.
+You plan to deploy App1 to Pool1.	Bạn định triển khai App1 lên Pool1.
+You need to create an App Attach package for App1.	Bạn cần tạo một gói App Attach cho App1.
+What should you use to create the package?	Bạn nên dùng gì để tạo gói?
+the Microsoft Win32 Content Prep Tool	công cụ Microsoft Win32 Content Prep Tool
+the Windows Package Manager	Windows Package Manager (winget)
+the MSIX Packaging Tool Environment	MSIX Packaging Tool Environment (máy ảo có sẵn công cụ đóng gói MSIX)
+You have a Microsoft 365 subscription that contains 200 users.	Bạn có một Microsoft 365 subscription gồm 200 người dùng.
+Each user is assigned a Microsoft 365 Apps for business license.	Mỗi người dùng được gán một license Microsoft 365 Apps for business.
+You plan to deploy an Azure Virtual Desktop personal host pool to support 50 users.	Bạn định triển khai một personal host pool Azure Virtual Desktop cho 50 người dùng.
+The planned deployment will have the following configurations:	Hệ thống dự kiến có các cấu hình sau:
+•A dedicated virtual machine will be assigned to each user.	•Mỗi người dùng được gán một máy ảo riêng.
+•Each virtual machine will run Windows 11 and have Microsoft 365 apps installed.	•Mỗi máy ảo chạy Windows 11 và cài sẵn các ứng dụng Microsoft 365.
+You need to recommend a licensing solution for the deployment.	Bạn cần đề xuất phương án license cho hệ thống.
+Which type of license should you include in the recommendation?	Bạn nên đưa loại license nào vào đề xuất?
+Remote Desktop Services client access licenses (RDS CALs)	Remote Desktop Services client access license (RDS CAL)
+You have an Azure subscription that contains an Azure Virtual Desktop session host named Host1 and a user named User1.	Bạn có một Azure subscription chứa một session host Azure Virtual Desktop tên Host1 và một người dùng tên User1.
+You need to assign Host1 as a personal desktop to User1.	Bạn cần gán Host1 làm personal desktop (máy riêng) cho User1.
+Which cmdlet should you run?	Bạn nên chạy cmdlet nào?
+You have a hybrid Active Directory Domain Services (AD DS) and Microsoft Entra ID environment that contains 1,000 users.	Bạn có một môi trường hybrid gồm Active Directory Domain Services (AD DS) và Microsoft Entra ID với 1.000 người dùng.
+The session host virtual machines will be joined to the AD DS domain.	Các máy ảo session host sẽ join vào domain AD DS.
+Each session host will host five concurrent user sessions that run Microsoft 365 apps.	Mỗi session host sẽ chạy năm phiên người dùng đồng thời, dùng các ứng dụng Microsoft 365.
+You need to select the image for the planned Azure Virtual Desktop deployment.	Bạn cần chọn image cho hệ thống Azure Virtual Desktop dự kiến.
+The solution must minimize licensing costs.	Giải pháp phải giảm tối đa chi phí license.
+Which image should you use for the deployment?	Bạn nên dùng image nào để triển khai?
+You have an Azure subscription that contains two users named User1 and User2 and an Azure Virtual Desktop host pool named Pool1.	Bạn có một Azure subscription chứa hai người dùng tên User1 và User2 cùng một host pool Azure Virtual Desktop tên Pool1.
+Pool1 has a RemoteApp application group named AG1.	Pool1 có một application group kiểu RemoteApp tên AG1.
+User1 is assigned the Desktop Virtualization Application Group Contributor role.	User1 được gán role Desktop Virtualization Application Group Contributor.
+You need to ensure that User1 can assign users to AG1, and User2 can sign out disconnected users from Pool1.	Bạn cần đảm bảo User1 gán được người dùng vào AG1, và User2 đăng xuất được các người dùng đã ngắt kết nối khỏi Pool1.
+Which role should you assign to each user?	Bạn nên gán role nào cho mỗi người dùng?
+You have an Azure subscription that contains an Azure Virtual Desktop host pool named Pool1 and a standard storage account named account1.	Bạn có một Azure subscription chứa một host pool Azure Virtual Desktop tên Pool1 và một storage account loại standard tên account1.
+Pool1 contains two session hosts and uses FSLogix profile containers. account1 contains an Azure Files share named share1 that stores the profile containers.	Pool1 có hai session host và dùng FSLogix profile container. account1 có một share Azure Files tên share1 để lưu các profile container.
+Users report that signing in to the session hosts is slow.	Người dùng báo đăng nhập vào session host bị chậm.
+You need to reduce how long it takes to sign in to the session hosts.	Bạn cần giảm thời gian đăng nhập vào các session host.
+Recreate share1:	Tạo lại share1:
+Pool1 contains five session hosts in the West Europe Azure region.	Pool1 có năm session host ở region Azure West Europe.
+You plan to implement an active-active disaster recovery solution that meets the following requirements:	Bạn định triển khai một giải pháp khôi phục thảm họa kiểu active-active đáp ứng các yêu cầu sau:
+•Users must only be able to connect to the session hosts in either the West Europe or the North Europe Azure region.	•Người dùng chỉ được kết nối tới các session host ở region West Europe hoặc North Europe.
+•Users must have only a single workspace in the Remote Desktop client.	•Người dùng chỉ có một workspace duy nhất trong Remote Desktop client.
+Which two actions should you perform to deploy the session hosts to the North Europe region?	Bạn nên làm hai việc nào để triển khai session host sang region North Europe?
+Add a cross-region load balancer.	Thêm một load balancer liên region.
+Create five virtual machines in the North Europe region.	Tạo năm máy ảo ở region North Europe.
+Configure Azure Site Recovery to replicate the session hosts of Pool1.	Cấu hình Azure Site Recovery để sao chép các session host của Pool1.
+Create a new host pool named Pool2 and add the five virtual machines from the North Europe region as session hosts.	Tạo một host pool mới tên Pool2 và thêm năm máy ảo ở region North Europe làm session host.
+From Pool1, add the five virtual machines from the North Europe region as additional session hosts.	Từ Pool1, thêm năm máy ảo ở region North Europe làm session host bổ sung.
+The host pool contains 100 session hosts that run Windows 11 on general-purpose virtual machines.	Host pool có 100 session host chạy Windows 11 trên các máy ảo dòng general-purpose (đa dụng).
+Switch to a compute optimized virtual machine.	Đổi sang máy ảo tối ưu cho tính toán (compute optimized).
+You need to ensure that users connect to a specific session host each time they sign in.	Bạn cần đảm bảo mỗi lần đăng nhập, người dùng đều kết nối vào đúng một session host cố định.
+host pool load balancing	load balancing của host pool
+a personal host pool	một personal host pool
+a pooled host pool	một pooled host pool
+You need to configure storage for the FSLogix profile containers of the Azure Virtual Desktop deployment.	Bạn cần cấu hình nơi lưu trữ cho các FSLogix profile container của hệ thống Azure Virtual Desktop.
+•Support FSLogix Profile containers.	•Hỗ trợ FSLogix profile container.
+Which storage account should you use for the FSLogix profile containers?	Bạn nên dùng storage account nào cho các FSLogix profile container?
+You have an Azure Virtual Desktop environment that is deployed across multiple Azure regions.	Bạn có một môi trường Azure Virtual Desktop triển khai trên nhiều region Azure.
+You plan to implement FSLogix profile containers.	Bạn định triển khai FSLogix profile container.
+You need to ensure that the profile containers will be available if a region fails.	Bạn cần đảm bảo các profile container vẫn dùng được nếu một region gặp sự cố.
+Which type of storage should you use?	Bạn nên dùng loại lưu trữ nào?
+Storage Spaces Direct and FSLogix profile containers	Storage Spaces Direct và FSLogix profile container
+Pool1 is deployed to the US East Azure region and contains 10 session hosts.	Pool1 được triển khai ở region US East và có 10 session host.
+You need to deploy session hosts to the West Europe Azure region and join the session hosts to Pool1.	Bạn cần triển khai session host ở region West Europe và đưa chúng vào Pool1.
+Replicate the session host virtual machines to the West Europe region.	Sao chép các máy ảo session host sang region West Europe.
+Configure Azure virtual network peering.	Cấu hình Azure virtual network peering.
+Generate a new registration key for Pool1.	Tạo một registration key mới cho Pool1.
+In the West Europe region, create a network security group (NSG).	Ở region West Europe, tạo một network security group (NSG).
+Pool1 contains a single session host named Host1.	Pool1 có một session host duy nhất tên Host1.
+You need to ensure that when an Azure Virtual Desktop session has been inactive for 30 minutes, the user is signed out of the session automatically.	Bạn cần đảm bảo khi một phiên Azure Virtual Desktop không hoạt động trong 30 phút, người dùng tự động bị đăng xuất khỏi phiên.
+The solution must NOT affect other session timeout settings.	Giải pháp KHÔNG được ảnh hưởng tới các cài đặt thời gian chờ khác của phiên.
+From the Microsoft 365 admin center, configure the Security & privacy settings.	Từ Microsoft 365 admin center, cấu hình phần Security & privacy.
+From Host1, run the Set-ItemProperty cmdlet.	Từ Host1, chạy cmdlet Set-ItemProperty.
+From the Microsoft Entra admin center, create and assign a Conditional Access session policy.	Từ Microsoft Entra admin center, tạo và gán một session policy của Conditional Access.
+From the Local Group Policy Editor on Host1, modify the Remote Desktop Services settings.	Từ Local Group Policy Editor trên Host1, sửa các cài đặt Remote Desktop Services.
+You have an on-premises Hyper-V host named Server1 and an Azure subscription.	Bạn có một máy Hyper-V tại chỗ tên Server1 và một Azure subscription.
+On Server1, you create a virtual machine named VM1 that has the following configurations:	Trên Server1, bạn tạo một máy ảo tên VM1 có các cấu hình sau:
+You generalize VM1.	Bạn generalize (tổng quát hóa) VM1.
+You plan to deploy Azure Virtual Desktop by using a custom VM1 image.	Bạn định triển khai Azure Virtual Desktop bằng image tùy chỉnh tạo từ VM1.
+You need to prepare ImageC.vhdx to ensure that can it be used as a source for the deployment.	Bạn cần chuẩn bị ImageC.vhdx để có thể dùng nó làm nguồn cho việc triển khai.
+Convert ImageC.vhdx to:	Chuyển ImageC.vhdx sang:
+Upload the virtual disk to:	Upload đĩa ảo lên:
+You need to enable the redirection of USB drives to the virtual machines.	Bạn cần bật chuyển hướng ổ USB vào các máy ảo.
+The solution must ensure that all the USB drives are accessible.	Giải pháp phải đảm bảo mọi ổ USB đều truy cập được.
+Configure the RDP properties of the host pool.	Cấu hình RDP Properties của host pool.
+Install the Remote Desktop WebRTC Redirector Service on the session hosts.	Cài Remote Desktop WebRTC Redirector Service trên các session host.
+Configure the local Group Policy settings of the session hosts.	Cấu hình Local Group Policy trên các session host.
+Install Windows App on user devices.	Cài Windows App trên thiết bị của người dùng.

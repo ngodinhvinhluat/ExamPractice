@@ -11,8 +11,8 @@ Cài mọi ứng dụng vào image thì mỗi lần cập nhật một ứng d�
 
 **Quy trình đóng gói và triển khai (Q136, Q175):**
 1. Tạo **chứng chỉ ký** (signing certificate). Session host phải tin chứng chỉ này.
-2. Dùng **MSIX Packaging Tool** chuyển bộ cài MSI/EXE thành **gói MSIX**, rồi ký bằng chứng chỉ.
-3. Dùng **msixmgr.exe** giải nén gói MSIX vào một **image VHDX, VHD hoặc CIM**.
+2. Dùng **MSIX Packaging Tool** chuyển bộ cài MSI/EXE thành **gói MSIX**, rồi ký bằng chứng chỉ. Công cụ này ghi lại file và registry mà bộ cài tạo ra (Q350).
+3. Dùng **msixmgr.exe** giải nén gói MSIX vào một **image VHDX, VHD hoặc CIM**. Muốn hiệu năng tốt nhất thì chọn **CIM**, nhất là trên Windows 11 (Q347).
 4. Upload image lên **SMB share** (Azure Files, Azure NetApp Files, file server). **Không dùng Blob** (Q179).
 5. Thêm package vào host pool và gán cho người dùng hoặc app group.
 
@@ -83,6 +83,7 @@ Với RemoteApp, mỗi nhóm được publish ứng dụng riêng. Nhưng khi ng
 
 - **Soạn rule** bằng **Rule Editor** trên máy quản trị (cài `FSLogixAppsSetup.exe`, `FSLogixAppsRuleEditorSetup.exe`, `FSLogixAppsJavaRuleEditorSetup.exe`). Session host chỉ cần `FSLogixAppsSetup.exe` (Q165).
 - **Triển khai**: copy file `.fxr` (rule) và `.fxa` (assignment, ai bị áp rule) vào **`C:\Program Files\FSLogix\Apps\Rules`** trên **mọi session host** (Q125, Q134).
+- **Chỉ ẩn trên một số máy**: rule có tác dụng trên máy chứa file rule. Muốn App1 chỉ mở được ở Host1 thì tạo rule ẩn App1 **trên Host2** (Q349).
 - **Thứ tự ưu tiên** khi nhiều assignment cùng áp: **user ưu tiên hơn group**. Group có *Applies = Yes* thắng *Everyone* (Q146).
 - Assignment dựa trên **SID của AD**, nên trên host Entra-joined chỉ người dùng hybrid dùng được (Q174).
 
@@ -101,7 +102,7 @@ Người dùng cần một client để kết nối. Mỗi loại client có gi�
 | Client | Ghi chú |
 |---|---|
 | **Windows App / Remote Desktop client (MSRDC)** | Đầy đủ tính năng: nhiều màn hình, camera, Teams, Shortpath. Cài cho mọi người dùng trên máy: `msiexec /i ... ALLUSERS=1` (Q149). Reset client: `msrdcw.exe /reset` (Q126). |
-| **Web client** (HTML5) | Chạy trên Edge, Chrome, Firefox, Safari trên Windows/macOS/Linux/ChromeOS. **Không có trên IE và không có trên điện thoại** (Q4, Q148). Dùng khi người dùng **không được cài ứng dụng** (Q128). |
+| **Web client** (HTML5) | Chạy trên Edge, Chrome, Firefox, Safari trên Windows/macOS/Linux/ChromeOS. **Không có trên IE và không có trên điện thoại** (Q4, Q148, Q348). Dùng khi người dùng **không được cài ứng dụng** (Q128). |
 | iOS/iPadOS, Android, macOS | Ứng dụng trên store. Tìm feed bằng email (email discovery) dựa vào bản ghi DNS **TXT `_msradc`** (Q1). |
 | **Remote Desktop Connection (mstsc)**, RADC | **Không** kết nối được AVD qua broker. Không hỗ trợ watermark (Q112). |
 | Hệ điều hành Windows của máy người dùng | Client cho Windows chạy trên **Windows 10/11** mọi edition, kể cả **Home**, và **Windows 10 IoT Enterprise**. **Windows 8.1** không còn được hỗ trợ (Q3, Q219). |
@@ -188,4 +189,16 @@ Các câu dưới đây được rút gọn từ câu thật trong đề, giữ 
 - Chỉ trên máy người dùng
 - Cả session host và máy người dùng
 = RemoteApp chạy trong phiên trên session host, nên OneDrive (per-machine) và registry khởi động chỉ cần ở đó.
+? App1 có trong image của Host1 và Host2. User1 chỉ được mở App1 khi vào Host1. Đặt App Masking rule ở đâu?
+@ 349
+- Trên Host1, ẩn App1
++ Trên Host2, ẩn App1
+- Trên cả hai host
+= Rule chỉ có tác dụng trên máy chứa file rule, nên ẩn ở host không được dùng app.
+? Cần image app attach có hiệu năng tốt nhất trên Windows 11. Dùng công cụ và định dạng nào?
+@ 347
+- dism.exe và WIM
+- msixmgr.exe và VHD
++ msixmgr.exe và CIM
+= CIM tốn ít CPU, bộ nhớ hơn và gắn nhanh hơn VHD/VHDX.
 <!-- /quiz -->

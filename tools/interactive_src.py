@@ -333,3 +333,17 @@ O(334, ["Create a file share and configure share permissions.", "Sign in to VM1 
   ["Create a file share and configure share permissions.", "Sign in to VM1 as Admin1.", "Install the AzFilesHybrid PowerShell module.", "Run the Join-AzStorageAccountForAuth cmdlet."])
 S(336, [("Set Cloud apps or actions to include:", ["Azure Virtual Desktop", "Azure Virtual Desktop Azure Resource Manager Provider", "Azure Virtual Desktop Client"], 0),
         ("Set Session controls to include:", ["Persistent browser session", "Sign-in frequency", "Use app enforced restrictions"], 1)])
+
+# Q343-Q364: only in the 365-question edition (tools/extra)
+S(345, [("Target resources:", ["Authentication context", "All resources (formerly 'All cloud apps')", "User actions"], 1),
+        ("Conditions:", ["Client apps", "Sign-in risk level", "User risk level"], 0),
+        ("Grant:", ["Require approved client app", "Require token protection for sign-in sessions", "Require multifactor authentication"], 2)])
+S(347, [("Command:", ["dism.exe", "expand.exe", "msixmgr.exe", "msiexec.exe"], 2), ("Format:", ["CIM", "VHD", "VHDX", "WIM"], 0)])
+S(348, [("Windows app:", DEV, 3), ("Remote Desktop web client:", DEV, 2)])
+S(354, [("User1:", ["Desktop Virtualization Session Host Operator", "Desktop Virtualization User Session Operator", "Privileged Role Administrator", "User Access Administrator"], 3),
+        ("User2:", ["Desktop Virtualization Application Group Contributor", "Desktop Virtualization Host Pool Contributor",
+                    "Desktop Virtualization Session Host Operator", "Desktop Virtualization User Session Operator"], 3)])
+S(355, [("Recreate share1:", ["As an Azure Blob Storage container", "In an Azure Files Premium share", "On a Storage Spaces Direct storage volume"], 1),
+        ("Configure:", ["Azure Files identity-based authentication", "Azure File Sync cloud tiering on the session hosts", "SMB Multichannel"], 2)])
+S(363, [("Convert ImageC.vhdx to:", ["Dynamically expanding VHD", "Fixed-size VHD", "Fixed-size VHDX"], 1),
+        ("Upload the virtual disk to:", ["Azure Blob Storage", "Azure Container Registry", "Azure Files"], 0)])

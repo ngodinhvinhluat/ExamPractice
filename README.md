@@ -1,6 +1,6 @@
 # AZ-140 Luyện thi
 
-Web học và thi thử AZ-140 (Azure Virtual Desktop), dựng từ bộ 342 câu đã chuyển sang Markdown/JSON.
+Web học và thi thử AZ-140 (Azure Virtual Desktop), dựng từ bộ 342 câu đã chuyển sang Markdown/JSON, cộng 22 câu mới của bản đề 365 câu.
 HTML, CSS và JavaScript thuần, không cần build, không cần server.
 
 ## Chạy
@@ -13,10 +13,10 @@ python3 -m http.server 8000   # rồi mở http://localhost:8000
 
 ## Tính năng
 
-- **Chế độ Học**: chọn đáp án là biết đúng sai ngay, kèm **lời giải tiếng Việt** cho cả 342 câu (vì sao đáp án đúng, vì sao các lựa chọn khác sai, link Microsoft Learn). Giải thích tiếng Anh gốc vẫn xem được trong mục thu gọn.
-- **Vì sao các đáp án khác sai**: dưới lời giải của mỗi câu là danh sách từng đáp án sai kèm một lý do riêng (1.125 lựa chọn, gồm cả các ô Hotspot và lựa chọn thừa của câu kéo thả). Lý do của đáp án bạn chọn nhầm cũng hiện trong ô so sánh. Nội dung nằm trong `knowledge/why-not.md`; build báo lỗi nếu một đáp án sai chưa có lý do.
+- **Chế độ Học**: chọn đáp án là biết đúng sai ngay, kèm **lời giải tiếng Việt** cho cả 364 câu (vì sao đáp án đúng, vì sao các lựa chọn khác sai, link Microsoft Learn). Giải thích tiếng Anh gốc vẫn xem được trong mục thu gọn.
+- **Vì sao các đáp án khác sai**: dưới lời giải của mỗi câu là danh sách từng đáp án sai kèm một lý do riêng (1.205 lựa chọn, gồm cả các ô Hotspot và lựa chọn thừa của câu kéo thả). Lý do của đáp án bạn chọn nhầm cũng hiện trong ô so sánh. Nội dung nằm trong `knowledge/why-not.md`; build báo lỗi nếu một đáp án sai chưa có lý do.
 - **Kiến thức** (12 chủ đề): ghi chú tiếng Việt ngắn gọn có bảng so sánh, ví dụ tính toán và mẹo thi, ví dụ cách chọn dòng VM theo workload và chi phí, license, host pool, scaling, mạng, danh tính, RBAC, FSLogix và lưu trữ, image, ứng dụng, bảo mật, giám sát và BCDR. Có 18 sơ đồ (tự đổi màu theo giao diện sáng/tối) và 2 ví dụ tương tác: máy tính cỡ host pool (số host, max session limit, quota vCPU, chi phí 24/7 so với scaling plan) và mô phỏng load balancing breadth-first/depth-first có drain mode. Mỗi chủ đề có nút học các câu liên quan, và lời giải của mỗi câu có link về chủ đề tương ứng. Bản Markdown nằm trong `knowledge/`.
-- **Học tương tác**: 101 câu **Kiểm tra nhanh** nằm cuối từng mục ghi chú (chọn là biết đúng sai, có giải thích) và 117 câu **Luyện tập từ đề** ở cuối mỗi bài, rút gọn từ câu thật trong đề, ghi số câu gốc để mở lại câu đầy đủ; 4 lab thực hành: **Scaling plan** (kéo các mốc ramp-up/peak/ramp-down, xem số host chạy theo giờ và cách tính), **FSLogix** (chọn kiểu join và nơi lưu, lab liệt kê các bước và kiểm tra registry bạn sửa, có sẵn các cấu hình lỗi hay gặp), **RBAC** (kéo thả role ít quyền nhất cho từng tình huống), **chọn license** (cây quyết định kèm tình huống đề).
+- **Học tương tác**: 101 câu **Kiểm tra nhanh** nằm cuối từng mục ghi chú (chọn là biết đúng sai, có giải thích) và 124 câu **Luyện tập từ đề** ở cuối mỗi bài, rút gọn từ câu thật trong đề, ghi số câu gốc để mở lại câu đầy đủ; 4 lab thực hành: **Scaling plan** (kéo các mốc ramp-up/peak/ramp-down, xem số host chạy theo giờ và cách tính), **FSLogix** (chọn kiểu join và nơi lưu, lab liệt kê các bước và kiểm tra registry bạn sửa, có sẵn các cấu hình lỗi hay gặp), **RBAC** (kéo thả role ít quyền nhất cho từng tình huống), **chọn license** (cây quyết định kèm tình huống đề).
 - **Lab RDP, NSG, Policy hay CA** (`#/ctllab`): phân biệt RDP Properties, NSG, Policy (GPO/Intune, Azure Policy) và Conditional Access. Gồm bảng năm công cụ, mô phỏng kết nối, 30 yêu cầu phân loại nhanh và 19 câu kiểu đề. Dữ liệu ở `tools/control_lab.py`.
 - **Thẻ nhớ** (191 thẻ, `#/cards`): ôn lặp lại theo hộp Leitner, thẻ nhớ được giãn lịch 1, 2, 4, 8, 16 ngày, thẻ quên quay lại ngay trong lượt. Hai cách ôn: **Lật thẻ** (`Space` lật, `1` `2` `3` tự chấm) hoặc **Chọn đáp án** (4 lựa chọn lấy từ mặt sau của các thẻ khác, phím `1`–`4`, chấm tự động).
 - **Từ vựng đề thi** (`#/vocab`, mở từ tab Học): 403 từ và cụm từ tiếng Anh hay gặp trong đề (cụm từ yêu cầu như *minimize administrative effort*, động từ, từ nối, thuật ngữ AVD/Azure), mỗi mục có nghĩa tiếng Việt, mẹo đọc đề, câu ví dụ lấy từ đề và số câu chứa từ đó (bấm để học các câu đó). Tìm theo tiếng Anh hoặc tiếng Việt, lọc theo nhóm, chế độ ẩn nghĩa để tự kiểm tra, đánh dấu đã thuộc.
@@ -25,11 +25,12 @@ python3 -m http.server 8000   # rồi mở http://localhost:8000
 - **Dịch câu hỏi**: nút **🇻🇳 Dịch** (hoặc phím `T`) hiện bản dịch tiếng Việt in nghiêng ngay dưới từng câu của đề, từng đáp án và các nhãn Hotspot/Kéo thả. Mặc định tắt để bạn tự đọc tiếng Anh trước. Tên sản phẩm, số liệu và lệnh không dịch.
 - **Case study song ngữ**: ba case study Litware, Northwind, Contoso được dịch đầy đủ, chọn English / Song ngữ / Tiếng Việt ở đầu hộp thoại. Các bảng trong hình được chép lại thành bảng chữ có dịch (hình gốc vẫn xem được), và từ vựng vẫn gạch chân để bấm xem nghĩa.
 - **Panel Kiến thức liên quan**: khi làm câu hỏi, bấm chủ đề trong lời giải (hoặc nút 📘 Kiến thức, phím `K`) để mở ghi chú ngay bên cạnh, tô sáng đoạn nhắc tới câu đang làm. Panel ẩn trong lúc thi.
-- **Câu có đáp án đáng ngờ**: 37 câu có hộp "Lưu ý về đáp án". Với các câu mà đáp án của tài liệu gốc mâu thuẫn rõ với Microsoft Learn, web chấm theo đáp án đã sửa và vẫn ghi đáp án gốc.
+- **Câu có đáp án đáng ngờ**: 49 câu có hộp "Lưu ý về đáp án". Với các câu mà đáp án của tài liệu gốc mâu thuẫn rõ với Microsoft Learn, web chấm theo đáp án đã sửa và vẫn ghi đáp án gốc.
 - **Chế độ Thi**: đếm giờ (mặc định 50 câu, 100 phút), gắn cờ câu cần xem lại, bảng câu hỏi, chỉ hiện đáp án sau khi nộp. Hết giờ tự nộp. Kết quả theo domain, ngưỡng đạt 70%.
 - **Tra Microsoft Learn như thi thật**: nút **📖 Microsoft Learn** (phím `L`) khi học và khi thi. Trên máy tính, Learn thật mở thành cửa sổ ở nửa phải màn hình, câu hỏi nằm bên trái; trên điện thoại mở tab mới. Đồng hồ thi vẫn chạy, trang đo giờ tra từng câu và báo khi quá 2 phút, phần kết quả tổng kết số câu tra, thời gian và tỉ lệ đúng. Chế độ Học có thêm gợi ý từ khóa nên gõ và ô dán link để so với trang mà lời giải dẫn. Tắt được trong phần thiết lập bài thi.
-- **Hotspot / Kéo thả** (125 câu) làm trực tiếp trên web và được chấm tự động: ô `[answer choice]` thành dropdown, bảng Yes/No thành nút radio, câu bấm vào màn hình thành ô tick, kéo thả kéo được thật (hoặc bấm lựa chọn rồi bấm ô, tiện trên điện thoại). Khi xem đáp án, từng ô sai được đánh dấu kèm đáp án đúng; hình gốc vẫn xem được.
+- **Hotspot / Kéo thả** (131 câu) làm trực tiếp trên web và được chấm tự động: ô `[answer choice]` thành dropdown, bảng Yes/No thành nút radio, câu bấm vào màn hình thành ô tick, kéo thả kéo được thật (hoặc bấm lựa chọn rồi bấm ô, tiện trên điện thoại). Khi xem đáp án, từng ô sai được đánh dấu kèm đáp án đúng; hình gốc vẫn xem được.
 - **Lọc**: theo domain, loại câu, case study, từ khóa hoặc số câu; câu chưa làm, câu sai, câu đánh dấu. Bài thi có thể chia số câu theo trọng số domain của đề thật.
+- **Câu mới thêm** (Q343–Q364): 22 câu chỉ có trong bản đề 365 câu, có nhãn 🆕 và lọc riêng được ở mục *Nguồn câu hỏi*. Số Q1–Q342 giữ nguyên nên tiến độ cũ không đổi.
 - **Ôn câu sai**: câu sai ở lần làm gần nhất tự vào danh sách ôn, làm đúng thì ra khỏi danh sách.
 - **Câu hay sai**: gom riêng câu sai từ 3 lần trở lên và đúng dưới một nửa số lần làm, câu sai nhiều nhất đứng trước.
 - **Lab câu hay sai** (`#/hardlab`): mỗi câu quay lại nhiều lần, xen kẽ và đổi vị trí đáp án, cho đến khi đúng 3 lần liên tiếp. Kết quả lab lưu riêng, không tính vào số lần làm.
@@ -45,6 +46,8 @@ python3 -m http.server 8000   # rồi mở http://localhost:8000
 ```bash
 python3 tools/build_data.py /đường/dẫn/az-140-md
 ```
+
+Các câu Q343 trở đi không nằm trong `az-140-md` mà ở `tools/extra/` (`questions.json` và `img/`), build tự gộp vào. Trường `pdf` là số câu trong bản đề 365 câu. Bản đó còn một câu trùng nguyên văn với Q321 nên không đưa vào.
 
 Muốn chuyển một câu sang domain khác thì sửa trường `domain` trong `questions.json` rồi chạy lại lệnh trên.
 

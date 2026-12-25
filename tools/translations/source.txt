@@ -112,3 +112,14 @@ Q335	Desktop Virtualization Application Group Contributor
 Q335	Desktop Virtualization Workspace Contributor
 Q335	Desktop Virtualization Application Group Reader
 Q335	User Access Administrator
+Q346	Universal Print
+Q350	Windows System Image Manager (Windows SIM)
+Q351	Windows 11 Enterprise E3
+Q351	Microsoft Entra ID P2
+Q351	Microsoft 365 F3
+Q353	Windows 11 Enterprise multi-session
+Q353	Windows 11 Enterprise
+Q353	Windows Server
+Q353	Windows 11 Pro
+Q360	Azure Blob Storage
+Q360	Azure Files

@@ -16,7 +16,7 @@ RDP Properties là danh sách thiết lập dạng `tên:kiểu:giá trị`, đ�
 
 | Nhóm | Ví dụ | Câu |
 |---|---|---|
-| Chuyển hướng thiết bị | Clipboard `redirectclipboard:i:0`, ổ đĩa `drivestoredirect:s:`, âm thanh `audiomode:i:2` (tắt âm thanh) | Q122, Q217, Q338 |
+| Chuyển hướng thiết bị | Clipboard `redirectclipboard:i:0`, ổ đĩa `drivestoredirect:s:` (`*` = mọi ổ, kể cả USB cắm sau), âm thanh `audiomode:i:2` (tắt âm thanh) | Q122, Q217, Q338, Q364 |
 | Hiển thị | Tỉ lệ `desktopscalefactor:i:125`, độ phân giải `desktopwidth/desktopheight`, nhiều màn hình | Q57, Q185 |
 | Xác thực (Advanced/Custom) | `targetisaadjoined:i:1`, `enablerdsaadauth:i:1` | Q261 |
 
@@ -41,6 +41,7 @@ Thời gian phiên do Windows trên session host quản lý, nên cấu hình b�
 
 - Muốn **đăng xuất ngay khi người dùng ngắt kết nối**: *Set time limit for disconnected sessions* = **Immediately** (Q93). Các nhánh khác như Security, Remote Session Environment, Connections không làm được việc này (Q91, Q92, Q94).
 - Idle timeout và giới hạn phiên đang hoạt động có ở **cả Computer Configuration và User Configuration**. Khi hai bên khác nhau thì **Computer thắng** (Q106).
+- Muốn **đăng xuất** khi hết giờ rảnh thay vì chỉ ngắt kết nối, bật thêm *End session when time limits are reached*. Chỉ có một host thì dùng Local Group Policy Editor ngay trên máy đó (Q362).
 - Đây là GPO trong **domain mà session host join**, link vào OU chứa session host. Ví dụ giới hạn phiên đang hoạt động 3 giờ: *Set time limit for active Remote Desktop Services sessions* trong GPO của contoso.com. RDP Properties của host pool, workspace hay JIT đều không có cài đặt này (Q135).
 
 GPO nào áp được cho session host phụ thuộc kiểu join:
@@ -109,6 +110,7 @@ Có hai lớp: chặn dữ liệu đi ra qua đường kết nối, và chặn v
 | JIT VM access | **Defender for Servers Plan 2**, cần NSG. Yêu cầu từ trang Connect, Defender for Cloud, hoặc Configuration của VM (Q85, Q89) |
 | Kiểm tra trạng thái Defender Antivirus | `Get-MpComputerStatus` (Q270) |
 | Secure Boot + vTPM | **Trusted launch** (VM Gen2) (Q220) |
+| Mã hóa cả bộ nhớ khi xử lý dữ liệu nhạy cảm (PII) | **Confidential VM**. Chỉ chọn được lúc tạo VM, không chuyển VM có sẵn sang được (Q343) |
 | Vị trí trong Windows Security | Controlled folder access nằm ở **Virus & threat protection**. Reputation-based protection nằm ở **App & browser control** (Q119) |
 
 <!-- quiz -->
@@ -225,4 +227,10 @@ Các câu dưới đây được rút gọn từ câu thật trong đề, giữ 
 + Thêm extension (ví dụ Custom Script Extension) cho từng session host
 - Đăng nhập từng máy sửa Local Group Policy
 = RDP Properties không có cài đặt này; đặt khóa `fEnableScreenCaptureProtect` hàng loạt qua extension (hoặc GPO/Intune).
+? VM1 là session host thường. App1 xử lý dữ liệu PII và phải chạy trên **confidential VM**. Làm gì?
+@ 343
+- Bật File Integrity Monitoring trên VM1
+- Bật Azure Disk Encryption cho VM1
++ Tạo VM mới rồi cài App1
+= Không chuyển được VM thường thành confidential VM, phải tạo mới ngay từ đầu.
 <!-- /quiz -->

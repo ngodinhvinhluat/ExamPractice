@@ -49,14 +49,14 @@ Khi tạo host pool, câu hỏi đầu tiên portal hỏi là **Host pool type**
 
 **Pooled (dùng chung).** Nhiều người dùng chia nhau các máy trong pool. Một máy chạy Windows 10/11 **multi-session** (hoặc Windows Server) nên chứa được nhiều phiên cùng lúc. Người dùng không có máy riêng: hôm nay vào máy 1, mai có thể vào máy 3. Vì vậy dữ liệu cá nhân phải nằm ngoài máy, thường là profile FSLogix trên file share. Pooled rẻ vì một máy phục vụ nhiều người.
 
-**Personal (mỗi người một máy).** Mỗi người dùng được gắn với **một máy cố định** và luôn quay lại đúng máy đó. Máy chạy Windows 10/11 Enterprise bình thường, chỉ một phiên. Người dùng có thể cài phần mềm riêng, giữ dữ liệu trên máy, giống một chiếc PC ở văn phòng. Đổi lại chi phí cao vì mỗi người chiếm trọn một VM.
+**Personal (mỗi người một máy).** Mỗi người dùng được gắn với **một máy cố định** và luôn quay lại đúng máy đó (Q358). Máy chạy Windows 10/11 Enterprise bình thường, chỉ một phiên. Người dùng có thể cài phần mềm riêng, giữ dữ liệu trên máy, giống một chiếc PC ở văn phòng. Đổi lại chi phí cao vì mỗi người chiếm trọn một VM.
 
 Vì hai loại khác nhau ở chỗ "chia máy" hay "giữ máy", cách AVD đưa người dùng vào máy cũng khác:
 
 - Pool **Pooled** cần **load balancing** để chọn máy nào nhận phiên mới (mục 3), và có **max session limit** để giới hạn số phiên mỗi máy.
 - Pool **Personal** không chia tải mà dùng **assignment** (gán máy):
   - **Automatic**: người dùng kết nối lần đầu thì AVD tự gán cho họ một máy còn trống.  Từ đó họ gắn cố định với máy này. Trong ARM template, đây là `hostPoolType: Personal` với `personalDesktopAssignmentType: Automatic`, và `maxSessionLimit` bị bỏ qua (Q42).
-  - **Direct**: admin gán sẵn từng người vào từng máy (Q189).
+  - **Direct**: admin gán sẵn từng người vào từng máy (Q189). Bằng PowerShell: `Update-AzWvdSessionHost ... -AssignedUser` (Q352).
 
 | | **Pooled** | **Personal** |
 |---|---|---|
@@ -158,6 +158,8 @@ Một máy ảo chỉ trở thành session host khi nó đăng ký được vào
 1. Trên host pool, tạo **registration key/token** (trên portal, hoặc bằng `New-AzWvdRegistrationInfo`).
 2. Trên máy ảo: nếu là Windows Server thì cài role **RD Session Host** trước (Q291). Sau đó cài **AVD Agent** (nhập token ở bước này) và **Boot Loader**.
 3. Máy xuất hiện trong pool và bắt đầu nhận phiên.
+
+Các bước này giống nhau dù VM nằm ở region nào. Thêm máy ở region khác vào pool có sẵn thì bước đầu vẫn là **tạo registration key mới**, không cần peering hay sao chép VM cũ (Q361).
 
 Vì agent cần token lúc cài, **không cài sẵn AVD Agent trong image tùy chỉnh**. Trong image chỉ nên cài sẵn những thứ không phụ thuộc pool, như FSLogix, ứng dụng, language pack (Q329).
 

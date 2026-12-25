@@ -1728,3 +1728,127 @@ Mỗi đáp án sai của từng câu có một dòng lý do, hiện dưới l�
 - A :: Automation task chỉ có một số việc đơn giản dựng sẵn, không phải giải pháp mà đề chọn cho cả nhóm VM.
 - B :: Auto-shutdown chỉ tắt VM theo giờ, không bật lại vào đầu giờ làm việc.
 - C :: Service Health chỉ báo sự cố và bảo trì của Azure.
+
+## Q343
+- A :: Azure Disk Encryption mã hóa đĩa, không mã hóa bộ nhớ đang dùng, nên VM1 vẫn không phải confidential VM.
+- C :: File Integrity Monitoring chỉ theo dõi thay đổi của file. VM1 vẫn là VM thường.
+- D :: BitLocker chỉ mã hóa đĩa dữ liệu, không biến VM1 thành confidential VM.
+
+## Q344
+- B :: SAS không dùng được cho kết nối SMB của FSLogix, và ai có chuỗi SAS cũng truy cập được.
+- C :: Managed identity của VM phải có role Storage File Data SMB MI Admin, tức quyền quản trị trên mọi file. FSLogix mặc định cũng truy cập bằng danh tính người dùng.
+- D :: Access key cho toàn quyền trên cả storage account, trái với yêu cầu ít quyền.
+
+## Q345
+- [1] Authentication context :: Dùng để gắn yêu cầu cho một phần dữ liệu hay hành động trong app, không chọn được app AVD.
+- [1] User actions :: Chỉ có các việc như đăng ký thông tin bảo mật hoặc đăng ký thiết bị.
+- [2] Sign-in risk level :: Lọc theo mức rủi ro của lần đăng nhập, không phân biệt được trình duyệt với app.
+- [2] User risk level :: Lọc theo rủi ro của tài khoản, cũng không phân biệt được trình duyệt.
+- [3] Require approved client app :: Áp cho app trên thiết bị di động, trong khi người dùng ở đây dùng trình duyệt.
+- [3] Require token protection for sign-in sessions :: Chống đánh cắp token, không bắt người dùng xác thực bằng Authenticator.
+
+## Q346
+- A :: Universal Print phân quyền cho người dùng và máy in, không gán role cho service principal của AVD.
+- C :: Insights đọc dữ liệu từ Log Analytics. Người xem cần quyền đọc, service principal của AVD thì không.
+- E :: Chuyển hướng thiết bị đặt bằng RDP Properties, không cần gán role nào.
+
+## Q347
+- [1] dism.exe :: DISM quản lý image Windows (WIM) và tính năng của Windows, không giải nén gói MSIX thành image app attach.
+- [1] expand.exe :: Chỉ giải nén file .cab, không tạo được image app attach.
+- [1] msiexec.exe :: Dùng để cài gói MSI, không xử lý gói MSIX.
+- [2] VHD :: App attach có hỗ trợ, nhưng Microsoft khuyên không dùng. Hiệu năng kém hơn CIM.
+- [2] VHDX :: Dùng được, nhưng tốn CPU, bộ nhớ và gắn chậm hơn CIM trên Windows 11.
+- [2] WIM :: App attach không hỗ trợ WIM.
+
+## Q348
+- [1] Tablet only :: Thiếu điện thoại và laptop. Windows App có bản cho Android và macOS.
+- [1] Tablet and phone only :: Thiếu laptop. Windows App có bản cho macOS.
+- [1] Tablet and laptop only :: Thiếu điện thoại. Windows App có bản cho Android.
+- [2] Tablet only :: Thiếu laptop. Web client chạy được trên trình duyệt của macOS.
+- [2] Tablet and phone only :: Web client không hỗ trợ điện thoại, và phương án này còn thiếu laptop.
+- [2] Tablet, phone, and laptop :: Dư điện thoại. Learn ghi web client chưa hỗ trợ thiết bị di động.
+
+## Q349
+- B :: Conditional Access kiểm soát việc đăng nhập vào dịch vụ, không ẩn được một app trên một host.
+- C :: Ẩn App1 trên Host1 thì User1 mất App1 đúng ở host cần dùng, còn Host2 vẫn mở được.
+- D :: Loại trừ trong profile container chỉ quyết định thư mục nào được lưu vào profile, không chặn mở app.
+
+## Q350
+- A :: Win32 Content Prep Tool đóng gói app thành .intunewin cho Intune, không tạo gói MSIX.
+- B :: Windows SIM dùng để soạn file trả lời (unattend.xml) khi cài Windows.
+- C :: Windows Package Manager (winget) cài app từ kho, không đóng gói app thành MSIX.
+
+## Q351
+- B :: Entra ID P2 cho các tính năng danh tính như PIM, không có quyền dùng Windows.
+- C :: Microsoft 365 F3 có quyền dùng AVD, nhưng là gói gồm cả Office và Intune, thừa so với phần còn thiếu.
+- D :: RDS CAL dành cho session host chạy Windows Server. Ở đây máy chạy Windows 11.
+
+## Q352
+- B :: Không có lệnh này trong module Az.DesktopVirtualization. Sửa host pool dùng Update-AzWvdHostPool.
+- C :: Đây là kiểu tên lệnh của AVD classic (Rds), không dùng cho AVD hiện nay.
+- D :: Sửa thuộc tính của cả host pool, không gán được một host cho một người dùng.
+
+## Q353
+- B :: Windows 11 Enterprise chỉ cho một phiên mỗi máy, không chạy được 5 phiên đồng thời.
+- C :: Windows Server chạy được nhiều phiên nhưng phải mua thêm RDS CAL.
+- D :: Windows 11 Pro chỉ một phiên và không nằm trong các OS được hỗ trợ cho session host.
+
+## Q354
+- [1] Desktop Virtualization Session Host Operator :: Role này quản lý session host, không gán được người dùng vào app group.
+- [1] Desktop Virtualization User Session Operator :: Role này quản lý phiên của người dùng, không gán được quyền.
+- [1] Privileged Role Administrator :: Role này gán các role của Entra ID, không gán role Azure trên app group.
+- [2] Desktop Virtualization Application Group Contributor :: Quản lý app group, không đăng xuất được phiên.
+- [2] Desktop Virtualization Host Pool Contributor :: Quản lý cấu hình host pool, không phải thao tác trên phiên người dùng.
+- [2] Desktop Virtualization Session Host Operator :: Xem, xóa session host và đổi drain mode. Muốn đăng xuất người dùng thì cần User Session Operator.
+
+## Q355
+- [1] As an Azure Blob Storage container :: FSLogix cần share SMB. Blob chỉ dùng được với Cloud Cache.
+- [1] On a Storage Spaces Direct storage volume :: Phải tự dựng và quản lý cụm VM, trái với yêu cầu ít công quản trị.
+- [2] Azure Files identity-based authentication :: Đây là cách xác thực vào share, không làm đăng nhập nhanh hơn.
+- [2] Azure File Sync cloud tiering on the session hosts :: File Sync đồng bộ Windows file server với Azure Files, không dùng để tăng tốc profile trên session host.
+
+## Q356
+- A :: Load balancer không điều phối phiên AVD. Việc đó do dịch vụ AVD làm.
+- C :: Site Recovery là mô hình active-passive: VM ở region phụ chỉ chạy sau khi failover.
+- D :: Tạo host pool thứ hai thì phải publish và gán người dùng lại, và người dùng thấy thêm mục trùng trong client. Learn khuyên tách workspace cho mô hình này, trong khi đề chỉ cho một workspace.
+
+## Q357
+- A :: Scaling plan bật tắt host, không ảnh hưởng độ ưu tiên gói tin.
+- B :: Đổi sang VM mạnh CPU hơn không giúp đánh dấu DSCP.
+- D :: VM HPC dành cho tính toán nặng, không liên quan QoS.
+
+## Q358
+- A :: Profile container giúp profile đi theo người dùng qua nhiều máy, không giữ họ ở một máy.
+- B :: Load balancing chia phiên mới cho các máy, nên có thể vào máy khác mỗi lần.
+- D :: Pool Pooled là máy dùng chung, không gán cố định.
+
+## Q359
+- A :: StorageV2 Premium chỉ có page blob, không có Azure Files.
+- C :: FileStorage Premium chứa được profile nhưng đắt hơn, trong khi đề yêu cầu giảm chi phí.
+- D :: BlockBlobStorage chỉ có blob, không có file share.
+
+## Q360
+- A :: Storage Spaces Direct phải tự dựng, tự quản lý và tự lo sao chép giữa các region.
+- B :: FSLogix cần share SMB. Blob chỉ dùng được với Cloud Cache.
+- C :: NetApp Files sao chép giữa các region được, nhưng phải tự cấu hình replication và tốn công quản lý hơn.
+
+## Q361
+- A :: Tạo VM mới từ image là đủ, không cần sao chép VM đang chạy.
+- B :: Session host kết nối ra dịch vụ AVD, không cần nối VNet của hai region với nhau.
+- D :: NSG không phải điều kiện để đăng ký vào host pool.
+
+## Q362
+- A :: Cài đặt ở đây áp cho các dịch vụ Microsoft 365 trên web, không áp cho phiên RDP.
+- B :: Sửa registry bằng tay có thể làm được, nhưng dễ sai. Local Group Policy có sẵn đúng cài đặt này.
+- C :: Session policy của Conditional Access điều khiển việc xác thực lại (sign-in frequency), không đăng xuất phiên Windows đang rảnh.
+
+## Q363
+- [1] Dynamically expanding VHD :: Đúng định dạng VHD nhưng Azure cần fixed size.
+- [1] Fixed-size VHDX :: Đúng fixed size nhưng Azure cần VHD, không nhận VHDX.
+- [2] Azure Container Registry :: Nơi lưu container image, không lưu đĩa VHD.
+- [2] Azure Files :: Azure tạo image từ VHD nằm trong Blob Storage, không đọc từ file share.
+
+## Q364
+- B :: WebRTC Redirector phục vụ âm thanh và video của Teams, không liên quan ổ USB.
+- C :: GPO trên session host chỉ cho phép hoặc chặn việc chuyển hướng. Ổ đĩa nào được đưa vào phiên thì đặt ở RDP Properties của host pool.
+- D :: Client chỉ kết nối theo cài đặt của host pool. Host pool chưa cho chuyển hướng thì đổi client cũng không thấy ổ USB.

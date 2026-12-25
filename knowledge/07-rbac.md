@@ -20,17 +20,19 @@ Các role của AVD chia thành bốn nhóm theo mục đích:
 | Role | Làm được | Không làm được |
 |---|---|---|
 | **Host Pool Contributor** | Quản lý host pool, kể cả **RDP Properties**, tạo registration token | Tạo VM, cần thêm *Virtual Machine Contributor* (Q331, Q324) |
-| **Application Group Contributor** | Quản lý app group và ứng dụng trong đó | **Gán người dùng**, cần thêm *User Access Administrator* (Q58, Q337) |
+| **Application Group Contributor** | Quản lý app group và ứng dụng trong đó | **Gán người dùng**, cần thêm *User Access Administrator* (Q58, Q337, Q354) |
 | **Application Group Reader** | Xem app group và ứng dụng | |
 | **Workspace Contributor** | Quản lý workspace, đăng ký app group vào workspace | (Q335) |
 
 **Vận hành hằng ngày.**
 - **Session Host Operator**: xem và xóa session host, bật drain mode. Không có quyền ghi host pool nên **không thêm máy qua portal được**. Ngoài portal thì vẫn thêm được nếu có token hợp lệ (Q74).
-- **User Session Operator**: gửi tin nhắn, ngắt kết nối, đăng xuất phiên người dùng. Không tự kết nối vào desktop được (Q51).
+- **User Session Operator**: gửi tin nhắn, ngắt kết nối, đăng xuất phiên người dùng. Không tự kết nối vào desktop được (Q51, Q354).
 
 **Dành cho service principal "Azure Virtual Desktop"** để AVD tự bật/tắt máy:
 - **Desktop Virtualization Power On Contributor**: chỉ bật máy, dùng cho Start VM on Connect.
 - **Desktop Virtualization Power On Off Contributor**: bật và tắt máy, dùng cho scaling plan.
+
+Ngoài hai role trên, **app attach** cũng cần gán quyền cho service principal: role **Reader and Data Access** trên storage account, khi image nằm ở Azure Files và host là Entra-joined. Vì vậy khi đề hỏi tính năng nào cần gán role cho service principal thì nghĩ tới **autoscale, Start VM on Connect, app attach** (Q346).
 
 <!-- quiz -->
 ? Helpdesk cần đăng xuất phiên người dùng. Role ít quyền nhất?
@@ -134,4 +136,16 @@ Các câu dưới đây được rút gọn từ câu thật trong đề, giữ 
 - Role Azure Owner trên từng subscription
 - Role Global Administrator
 = Tầm nhìn cả tenant cần role **Entra** Security Administrator. Global Admin quá rộng.
+? Hai tính năng nào cần gán role Azure cho **service principal của AVD**?
+@ 346
+- Universal Print và device redirection
++ Autoscale và app attach
+- AVD Insights và Universal Print
+= Autoscale tự bật tắt VM, app attach đọc image trên storage account, nên service principal của AVD cần quyền.
+? User1 đã có Application Group Contributor trên AG1. Cần thêm role nào để **gán người dùng** vào AG1?
+@ 354
+- Desktop Virtualization User Session Operator
+- Privileged Role Administrator
++ User Access Administrator
+= Role Contributor của AVD không gán quyền được. Privileged Role Administrator chỉ gán role của Entra ID.
 <!-- /quiz -->

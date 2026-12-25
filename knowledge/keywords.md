@@ -1289,3 +1289,95 @@
 
 ## Q342
 - technical requirements :: case: VM Pool1 chỉ chạy giờ hành chính → runbook **Azure Automation** bật/tắt theo lịch
+
+## Q343
+- confidential virtual machine :: chỉ chọn được **lúc tạo VM**, không chuyển VM có sẵn → tạo VM mới
+- session host named VM1 :: bẫy: VM1 đã tồn tại và là VM thường
+
+## Q344
+- minimize the number of permissions granted to each session host :: truy cập bằng **danh tính người dùng** thì session host không cần quyền nào
+- FSLogix profile containers :: FSLogix mặc định attach bằng user (`AccessNetworkAsComputerObject = 0`)
+
+## Q345
+- Microsoft Authenticator app :: bắt **MFA** ở Grant
+- web browser :: điều kiện theo loại client → **Client apps** (Browser)
+
+## Q346
+- Azure Virtual Desktop service principal :: tính năng mà **AVD tự thao tác** trên tài nguyên: bật tắt VM (autoscale), đọc share (app attach)
+- Which two :: chọn đúng hai
+
+## Q347
+- MSIX image :: tạo image từ gói MSIX → **msixmgr.exe**
+- optimize performance :: **CIM** nhanh hơn VHDX và VHD
+- Windows 11 :: CIM hợp nhất với Windows 11
+
+## Q348
+- Windows app :: có bản cho Windows, macOS, iOS, Android → mọi loại thiết bị
+- Remote Desktop web client :: không hỗ trợ thiết bị di động → chỉ tablet Windows và laptop
+
+## Q349
+- can only launch App1 when the user connects to Host1 :: App1 có trên cả hai host → ẩn ở **Host2**
+- FSLogix application masking :: rule chạy theo từng máy, file rule đặt trên máy nào có tác dụng ở máy đó
+
+## Q350
+- uses the registry and creates files while being installed :: cần công cụ **ghi lại quá trình cài** → MSIX Packaging Tool
+- App Attach package :: app attach dùng gói **MSIX**
+
+## Q351
+- Microsoft 365 Apps for business :: chỉ có Office, không có quyền Windows
+- run Windows 11 :: OS client → license Windows Enterprise, không phải RDS CAL
+- minimize costs :: chỉ mua phần còn thiếu
+
+## Q352
+- assign Host1 as a personal desktop :: sửa **một session host** → `Update-AzWvdSessionHost -AssignedUser`
+
+## Q353
+- five concurrent user sessions :: nhiều phiên trên một máy → **multi-session** hoặc Windows Server
+- minimize licensing costs :: Windows Server cần thêm RDS CAL → loại
+
+## Q354
+- assign users to AG1 :: gán người dùng là gán role → **User Access Administrator**
+- sign out disconnected users :: thao tác trên phiên → **User Session Operator**
+- least privilege :: không chọn role Contributor rộng hơn
+
+## Q355
+- standard storage account :: ổ HDD → chuyển sang **Premium** (SSD)
+- reduce how long it takes to sign in :: cần **hiệu năng** storage, không phải đổi cách xác thực
+- minimize administrative effort :: dùng dịch vụ PaaS, loại Storage Spaces Direct
+
+## Q356
+- active-active :: VM ở cả hai region cùng chạy → loại Site Recovery
+- only a single workspace :: dùng chung **một host pool** cho hai region
+
+## Q357
+- Quality of Service (QoS) :: QoS chỉ áp dụng cho UDP của RDP Shortpath
+- What should you do first :: bật **RDP Shortpath** trước
+
+## Q358
+- specific session host each time :: máy cố định → **personal** host pool
+
+## Q359
+- Minimize costs :: standard rẻ hơn premium
+- Support FSLogix Profile containers :: loại tài khoản không có Azure Files (StorageV2 Premium, BlockBlobStorage)
+
+## Q360
+- if a region fails :: cần sao chép sang region khác → **GRS/GZRS**
+- minimize administrative effort :: dịch vụ PaaS có sẵn dự phòng → Azure Files
+
+## Q361
+- join the session hosts to Pool1 :: đăng ký vào pool cần **registration key** còn hạn
+- West Europe :: bẫy: khác region không cần peering
+- What should you do first :: tạo key trước khi tạo VM
+
+## Q362
+- inactive for 30 minutes :: idle timeout → **Session Time Limits**
+- single session host :: một máy nên dùng Local Group Policy
+
+## Q363
+- Dynamically expanding :: Azure chỉ nhận **fixed-size VHD**
+- ImageC.vhdx :: VHDX phải chuyển sang VHD
+- source for the deployment :: upload vào **Blob Storage** (page blob)
+
+## Q364
+- redirection of USB drives :: chuyển hướng ổ đĩa → **RDP Properties** của host pool
+- all the USB drives are accessible :: `drivestoredirect:s:*`

@@ -18,7 +18,7 @@ Với nhân viên của chính tổ chức, câu hỏi đầu tiên là session 
 - **Microsoft 365 E3/E5/A3/A5/F3/Business Premium**
 - **Windows Enterprise E3/E5**, Windows Education A3/A5, Windows VDA E3/E5
 
-Gói **Office 365 E1/E3** chỉ có Office, **không có quyền Windows**, nên không đủ (Q17).
+Gói **Office 365 E1/E3** chỉ có Office, **không có quyền Windows**, nên không đủ (Q17). **Microsoft 365 Apps for business** cũng chỉ có Office. Nếu máy chạy Windows 11 thì mua thêm **Windows 11 Enterprise E3** (Q351).
 
 **Session host chạy Windows Server** (2016/2019/2022/2025). Quyền Windows client ở trên không áp dụng cho Windows Server (Q11, Q287). Người dùng cần **RDS CAL** (theo user hoặc theo device) kèm **Software Assurance**, hoặc RDS User Subscription License.
 
@@ -26,6 +26,7 @@ Từ đó suy ra cách chọn rẻ nhất:
 - Người dùng đã có Microsoft 365 E3/E5 → không cần mua thêm gì.
 - Người dùng chỉ có Office 365 E1/E3 → mua thêm **Windows Enterprise E3**, rẻ hơn nâng lên Microsoft 365 E5.
 - Ứng dụng chỉ chạy trên Windows Server → mua **RDS CAL**.
+- Cần nhiều phiên trên một máy mà ứng dụng chạy được trên Windows client → chọn **Windows 11 Enterprise multi-session** để khỏi mua RDS CAL (Q353).
 
 <!-- quiz -->
 ? Session host Windows 11 multi-session, người dùng có Office 365 E3. Mua thêm gì là rẻ nhất?
