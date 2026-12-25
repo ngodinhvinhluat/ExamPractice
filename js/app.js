@@ -379,6 +379,7 @@
       <h1>Ôn luyện AZ-140: Azure Virtual Desktop</h1>
       <p class="muted">${QS.length} câu, chia theo 4 domain của đề thi. Chế độ <b>Học</b> hiện đáp án và giải thích ngay. Chế độ <b>Thi</b> tính giờ và chỉ chấm điểm khi nộp bài. Tiến độ được lưu trên trình duyệt này.</p>
       ${resume ? `<div class="card row" style="border-color:var(--accent)"><div><b>Bạn đang ${S.mode === "exam" ? "làm bài thi" : "học"} dở:</b> ${esc(S.title)} · câu ${S.idx + 1}/${S.ids.length}</div><span class="spacer"></span><button class="btn primary" id="resume">Tiếp tục</button><button class="btn ghost danger" id="discard">Bỏ phiên này</button></div>` : ""}
+      ${hlResumeCard("hardlab")}${hlResumeCard("restlab")}
       <div class="grid g4" style="margin-top:16px">
         <div class="card stat"><div class="v tnum">${seen.length}<span class="muted small"> / ${QS.length}</span></div><div class="l">Câu đã làm</div></div>
         <div class="card stat"><div class="v tnum">${seen.length ? pct(corr, seen.length) + "%" : "–"}</div><div class="l">Đúng ở lần làm gần nhất</div></div>
@@ -426,6 +427,7 @@
         <label class="btn">Nhập file<input type="file" id="imp" accept="application/json" hidden></label>
         <button class="btn danger" id="reset">Xóa tiến độ</button>
       </div>`;
+    bindResume();
     if (resume) {
       $("#resume").onclick = () => go("quiz");
       $("#discard").onclick = async () => { if (await confirmBox("Bỏ phiên đang làm dở? Câu trả lời trong phiên này sẽ mất.")) { S = null; saveS(); route(); } };
@@ -1452,9 +1454,31 @@
     const pool = q.ix?.pool && shuffle(q.ix.pool); // same order in every box
     HL.ixo = !q.ix ? null : q.ix.kind === "pick" ? shuffle(q.ix.options) : ixSlots(q.ix).map((it) => pool || mix(q.ix.kind === "yesno" ? ["Yes", "No"] : it.options));
   }
-  function hlStart(ids, lab = "hardlab") {
-    HL = { lab, queue: ids.slice(), n: ids.length, tries: 0, bad: {} };
+  // the round in progress of each lab, so it survives leaving the page: P.hlrun[lab] = { queue, n, tries, bad }
+  const hlSaved = (lab) => { const r = (P.hlrun || {})[lab]; return r && r.queue.length && r.queue.every((id) => BY_ID.has(id)) ? r : null; };
+  function hlSave(queue) {
+    if (HL.solo) return; // one question picked from the list must not replace the round
+    P.hlrun = P.hlrun || {};
+    if (queue.length) P.hlrun[HL.lab] = { queue, n: HL.n, tries: HL.tries, bad: HL.bad }; else delete P.hlrun[HL.lab];
+    saveP();
+  }
+  function hlResume(lab) { HL = Object.assign({ lab }, JSON.parse(JSON.stringify(hlSaved(lab)))); hlLoad(); go(lab + "/go"); }
+  async function hlNew(ids, lab) { if (!hlSaved(lab) || (await confirmBox("Bắt đầu lượt mới sẽ bỏ lượt đang làm dở. Số lần đúng của từng câu vẫn được giữ. Tiếp tục?"))) hlStart(ids, lab); }
+  // the bar moves with every right answer, not only when a question is finished
+  const hlPct = (ids) => pct(ids.reduce((n, id) => n + Math.min(hlRun(id), HL_REPS), 0), ids.length * HL_REPS);
+  function hlCount(ids) {
+    const known = ids.filter((id) => hlRun(id) >= HL_REPS).length, going = ids.filter((id) => hlStat(id) && hlRun(id) < HL_REPS).length;
+    return `<b>${known}/${ids.length}</b> câu đã nhớ${going ? ` · <b>${going}</b> câu đang luyện` : ""}<div class="bar" style="margin:6px 0;max-width:320px"><span class="ok" style="width:${hlPct(ids)}%"></span></div>`;
+  }
+  function hlResumeCard(lab) {
+    const r = hlSaved(lab);
+    return r ? `<div class="card row" style="border-color:var(--accent)"><div><b>Bạn đang luyện dở:</b> ${HL_NAME[lab]} · đã nhớ ${r.n - r.queue.length}/${r.n} câu, đã trả lời ${r.tries} lượt</div><span class="spacer"></span><button class="btn primary" data-hlr="${lab}">Tiếp tục</button></div>` : "";
+  }
+  const bindResume = () => $$("[data-hlr]").forEach((b) => (b.onclick = () => hlResume(b.dataset.hlr)));
+  function hlStart(ids, lab = "hardlab", solo = false) {
+    HL = { lab, solo, queue: ids.slice(), n: ids.length, tries: 0, bad: {} };
     ids.forEach((id) => { if (hlRun(id) >= HL_REPS) P.hlab[id].r = 0; }); // practise a remembered question again
+    hlSave(HL.queue);
     hlLoad(); go(lab + "/go");
   }
   function hlCheck() {
@@ -1464,12 +1488,17 @@
     const s = P.hlab[q.id] || { n: 0, ok: 0 };
     s.n++; if (ok) s.ok++; else HL.bad[q.id] = (HL.bad[q.id] || 0) + 1;
     s.r = ok ? (s.r || 0) + 1 : 0; s.last = ok ? "c" : "w"; s.t = Date.now(); P.hlab[q.id] = s; saveP();
+    hlSave(hlAfter()); // leaving now continues with the next question
     hlDraw();
   }
   // put the question back a few places later: soon after a miss, further away after each right answer
+  function hlAfter() {
+    const [id, ...queue] = HL.queue, r = hlRun(id);
+    if (r < HL_REPS) queue.splice(r ? r * 4 : 2, 0, id);
+    return queue;
+  }
   function hlNext() {
-    const id = HL.queue.shift(), r = hlRun(id);
-    if (r < HL_REPS) HL.queue.splice(r ? r * 4 : 2, 0, id);
+    HL.queue = hlAfter();
     if (HL.queue.length) hlLoad();
     route();
   }
@@ -1491,6 +1520,7 @@
   }
   function viewRestLab(arg) {
     if (arg === "go" && HL && HL.lab === "restlab") return HL.queue.length ? viewHardDrill() : viewHardEnd();
+    if (arg === "go" && hlSaved("restlab")) return hlResume("restlab"); // page reloaded in the middle of a round
     HL = null;
     const { d, n } = rlPrefs(), all = rlIds(0), ids = rlIds(d), next = rlNext();
     const known = (l) => l.filter((id) => hlRun(id) >= HL_REPS).length;
@@ -1501,23 +1531,26 @@
       <p class="crumb small"><a href="#/lab">Lab</a> › Các câu còn lại</p>
       <h1>Lab các câu còn lại</h1>
       <p class="muted">Cách luyện giống <a href="#/hardlab">Lab câu hay sai</a>: mỗi câu quay lại cho đến khi bạn <b>đúng ${HL_REPS} lần liên tiếp</b>. Lab này gồm mọi câu không nằm trong lab kia, chia thành từng lượt ngắn. Nghỉ giữa chừng thì lượt sau làm tiếp các câu đang dở trước.</p>
+      ${hlResumeCard("restlab")}
       <div class="card">
-        <div><b>${known(all)}/${all.length}</b> câu đã nhớ<div class="bar" style="margin-top:6px;max-width:320px"><span class="ok" style="width:${pct(known(all), all.length)}%"></span></div></div>
+        <div>${hlCount(all)}</div>
         <div class="label" style="margin-top:14px">Domain</div>
         <div class="row">${[0, 1, 2, 3, 4].map((x) => { const l = rlIds(x); return chip("rd", x, d === x, `${x ? `D${x}: ${DOMAIN_SHORT[x]}` : "Tất cả"} <span class="muted small tnum">${known(l)}/${l.length}</span>`); }).join("")}</div>
         <div class="label" style="margin-top:14px">Số câu mỗi lượt</div>
         <div class="row">${[5, 10, 20, 50].map((x) => chip("rn", x, n === x, x)).join("")}</div>
-        <div class="row" style="margin-top:16px"><button class="btn primary lg" id="rlGo" ${next.length ? "" : "disabled"}>${over ? `Ôn lại ${next.length} câu lâu chưa luyện` : `Luyện ${next.length} câu tiếp theo`}</button></div>
+        <div class="row" style="margin-top:16px"><button class="btn ${hlSaved("restlab") ? "" : "primary"} lg" id="rlGo" ${next.length ? "" : "disabled"}>${over ? `Ôn lại ${next.length} câu lâu chưa luyện` : `Luyện ${next.length} câu tiếp theo`}</button></div>
       </div>
       <details class="card kn-qs"><summary>Danh sách ${ids.length} câu</summary><ul class="hard-list">${ids.map((id) => `<li><a href="#" data-hl="${id}">Q${id}</a> ${hlPill(id)} <span class="small">${esc(firstLine(BY_ID.get(id)))}</span></li>`).join("")}</ul></details>`;
-    $("#rlGo").onclick = () => hlStart(rlNext(), "restlab");
+    bindResume();
+    $("#rlGo").onclick = () => hlNew(rlNext(), "restlab");
     $$("[data-rd]").forEach((b) => (b.onclick = () => set({ d: +b.dataset.rd })));
     $$("[data-rn]").forEach((b) => (b.onclick = () => set({ n: +b.dataset.rn })));
-    $$("[data-hl]").forEach((b) => (b.onclick = (ev) => { ev.preventDefault(); hlStart([+b.dataset.hl], "restlab"); }));
+    $$("[data-hl]").forEach((b) => (b.onclick = (ev) => { ev.preventDefault(); hlStart([+b.dataset.hl], "restlab", true); }));
   }
 
   function viewHardLab(arg) {
     if (arg === "go" && HL && HL.lab === "hardlab") return HL.queue.length ? viewHardDrill() : viewHardEnd();
+    if (arg === "go" && hlSaved("hardlab")) return hlResume("hardlab"); // page reloaded in the middle of a round
     HL = null;
     const hard = hardIds(), ids = hlPool();
     const todo = ids.filter((id) => hlRun(id) < HL_REPS);
@@ -1526,16 +1559,18 @@
       <h1>Lab câu hay sai</h1>
       <p class="muted">Mỗi câu quay lại nhiều lần, xen kẽ với các câu khác, cho đến khi bạn <b>đúng ${HL_REPS} lần liên tiếp</b>. Sai thì đếm lại từ đầu. Đáp án đổi vị trí mỗi lần, để bạn nhớ nội dung chứ không nhớ chữ cái.</p>
       ${!ids.length ? `<div class="card empty">Chưa có câu nào để luyện. Lab lấy những câu bạn sai từ 3 lần trở lên và đúng dưới một nửa.</div>` : `
-      <div class="card row"><div><b>${ids.length - todo.length}/${ids.length}</b> câu đã nhớ
+      ${hlResumeCard("hardlab")}
+      <div class="card row"><div>${hlCount(ids)}
           <div class="small muted">${hard.length ? "Câu sai từ 3 lần trở lên và đúng dưới một nửa, sai nhiều nhất đứng trước." : "Chưa có câu nào sai từ 3 lần, nên lab dùng các câu sai ở lần làm gần nhất."}</div></div>
         <span class="spacer"></span>
-        ${todo.length && todo.length < ids.length ? `<button class="btn primary" id="hlTodo">Luyện ${todo.length} câu chưa nhớ</button>` : ""}
-        <button class="btn ${todo.length && todo.length < ids.length ? "" : "primary"}" id="hlAll">Luyện ${ids.length} câu</button></div>
+        ${todo.length && todo.length < ids.length ? `<button class="btn ${hlSaved("hardlab") ? "" : "primary"}" id="hlTodo">Luyện ${todo.length} câu chưa nhớ</button>` : ""}
+        <button class="btn ${hlSaved("hardlab") || (todo.length && todo.length < ids.length) ? "" : "primary"}" id="hlAll">Luyện ${ids.length} câu</button></div>
       <div class="card"><ul class="hard-list">${ids.map((id) => { const q = BY_ID.get(id), tp = topPick(q); return `<li><a href="#" data-hl="${id}">Q${id}</a> <span class="pill bad tnum">đúng ${stat(id).c}/${stat(id).n}</span>
         ${hlPill(id)} <span class="small">${esc(firstLine(q))}</span>${tp ? `<div class="small muted">${tp}</div>` : ""}</li>`; }).join("")}</ul></div>`}`;
-    if ($("#hlAll")) $("#hlAll").onclick = () => hlStart(ids);
-    if ($("#hlTodo")) $("#hlTodo").onclick = () => hlStart(todo);
-    $$("[data-hl]").forEach((b) => (b.onclick = (e) => { e.preventDefault(); hlStart([+b.dataset.hl]); }));
+    bindResume();
+    if ($("#hlAll")) $("#hlAll").onclick = () => hlNew(ids, "hardlab");
+    if ($("#hlTodo")) $("#hlTodo").onclick = () => hlNew(todo, "hardlab");
+    $$("[data-hl]").forEach((b) => (b.onclick = (e) => { e.preventDefault(); hlStart([+b.dataset.hl], "hardlab", true); }));
   }
 
   function hlAnswers() {
