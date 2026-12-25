@@ -329,7 +329,7 @@
       ${hard.length ? `<h2 class="section-title">Câu hay sai</h2>
       <div class="card"><p class="small muted" style="margin-top:0">Câu sai từ 3 lần trở lên và đúng dưới một nửa. Câu ra khỏi danh sách khi số lần đúng đạt một nửa.</p>
         <ul class="hard-list">${hard.slice(0, 5).map((id) => { const q = BY_ID.get(id), tp = topPick(q); return `<li><a href="#" data-hard="${id}">Q${id}</a> <span class="pill bad tnum">đúng ${stat(id).c}/${stat(id).n}</span> <span class="small">${esc(firstLine(q))}</span>${tp ? `<div class="small muted">${tp}</div>` : ""}</li>`; }).join("")}</ul>
-        <div class="row"><a class="btn primary" href="#/hardlab">Vào lab luyện từ khóa</a><button class="btn" data-q="hard">Làm ${hard.length} câu hay sai</button><a class="btn ghost" href="#/browse" id="hardAll">Xem cả danh sách</a></div></div>` : ""}
+        <div class="row"><a class="btn primary" href="#/hardlab">Vào lab luyện nhớ đáp án</a><button class="btn" data-q="hard">Làm ${hard.length} câu hay sai</button><a class="btn ghost" href="#/browse" id="hardAll">Xem cả danh sách</a></div></div>` : ""}
       <h2 class="section-title">Tiến độ theo domain</h2>
       <div class="card">
         ${dom.map((x) => `
@@ -1193,77 +1193,66 @@
   }
 
   /* ---------- lab: repeated mistakes (#/hardlab) ----------
-     Per question: tap the deciding keywords in the text, then answer, then see why. Kept apart from
-     the normal statistics (P.hlab), because the drill gives more help than a real attempt. */
+     Every question comes back, options reshuffled, until it is answered right HL_REPS times in a row.
+     Kept apart from the normal statistics (P.hlab: r = current run of right answers). */
   let HL = null;
-  const HL_MISS = 5; // wrong taps allowed for a pass
-  const hlRx = (p) => new RegExp(p.trim().split(/\s+/).map(reEsc).join("\\s+"), "gi");
+  const HL_REPS = 3;
   const hlStat = (id) => (P.hlab || {})[id];
-  // question text to tap on; Hotspot labels are added only when a keyword sits in them
-  function hlTexts(q) {
-    const stem = q.stem.filter((b) => typeof b === "string");
-    const labels = q.ix && q.ix.kind !== "order" && q.ix.items ? q.ix.items.map((it) => it.label) : [];
-    const inn = (list, p) => list.some((t) => hlRx(p).test(t));
-    const kw = q.kw || [];
-    const useLabels = kw.some(([p]) => !inn(stem, p) && inn(labels, p));
-    const all = useLabels ? [...stem, ...labels] : stem;
-    return { labels: useLabels ? labels : [], keys: kw.map((_, i) => i).filter((i) => inn(all, kw[i][0])) };
-  }
-  function hlWords(q, text, keys) {
-    const spans = [];
-    keys.forEach((k) => { for (const m of text.matchAll(hlRx(q.kw[k][0]))) spans.push([m.index, m.index + m[0].length, k]); });
-    const open = HL.stage !== "kw";
-    let pos = 0;
-    return text.split(/(\s+)/).map((w) => {
-      const at = pos; pos += w.length;
-      if (!w.trim()) return w.includes("\n") ? "<br>" : " ";
-      const ks = spans.filter(([x, y]) => at < y && at + w.length > x).map((x) => x[2]);
-      const on = ks.some((k) => HL.found.includes(k)), late = open && !on && ks.length;
-      return `<span class="hl-w${on ? " on" : late ? " late" : ""}" data-k="${ks.join(",")}">${esc(w)}</span>`;
-    }).join("");
+  const hlRun = (id) => hlStat(id)?.r || 0;
+  // question text, with the deciding keywords highlighted once it is answered
+  function hlText(q, text, done) {
+    const kw = done ? (q.kw || []).map(([p]) => esc(p.trim()).split(/\s+/).map(reEsc).join("\\s+")) : [];
+    const html = kw.length ? esc(text).replace(new RegExp(kw.sort((a, b) => b.length - a.length).join("|"), "gi"), '<mark class="kw">$&</mark>') : esc(text);
+    return html.replace(/\n/g, "<br>");
   }
   function hlLoad() {
-    const q = BY_ID.get(HL.ids[HL.i]), t = hlTexts(q);
+    const q = BY_ID.get(HL.queue[0]);
     const mix = (list) => (list.length === 2 && list.includes("Yes") ? list : shuffle(list));
-    HL.q = q; HL.keys = t.keys; HL.labels = t.labels; HL.found = []; HL.miss = 0; HL.shown = false;
-    HL.a = { sel: [], resp: [] }; HL.pass = null; HL.stage = t.keys.length ? "kw" : "ans";
+    HL.q = q; HL.a = { sel: [], resp: [] }; HL.stage = "ans";
     HL.opts = q.type === "YESNO" ? q.options : shuffle(q.options);
     const pool = q.ix?.pool && shuffle(q.ix.pool); // same order in every box
     HL.ixo = !q.ix ? null : q.ix.kind === "pick" ? shuffle(q.ix.options) : ixSlots(q.ix).map((it) => pool || mix(q.ix.kind === "yesno" ? ["Yes", "No"] : it.options));
   }
   function hlStart(ids) {
-    HL = { ids: ids.slice(), n: ids.length, i: 0, ok: [], bad: [] };
+    HL = { queue: ids.slice(), n: ids.length, tries: 0, bad: {} };
+    ids.forEach((id) => { if (hlRun(id) >= HL_REPS) P.hlab[id].r = 0; }); // practise a remembered question again
     hlLoad(); go("hardlab/go");
   }
   function hlCheck() {
     const { q, a } = HL, ok = gradeQ(q, a);
-    HL.pass = ok && !HL.shown && HL.miss <= HL_MISS; HL.right = ok; HL.stage = "done";
+    HL.right = ok; HL.stage = "done"; HL.tries++;
     P.hlab = P.hlab || {};
     const s = P.hlab[q.id] || { n: 0, ok: 0 };
-    s.n++; if (HL.pass) s.ok++; s.last = HL.pass ? "c" : "w"; s.t = Date.now(); P.hlab[q.id] = s; saveP();
-    if (HL.pass) HL.ok.push(q.id);
-    else if (!HL.bad.includes(q.id)) { HL.bad.push(q.id); HL.ids.push(q.id); } // one more try at the end
+    s.n++; if (ok) s.ok++; else HL.bad[q.id] = (HL.bad[q.id] || 0) + 1;
+    s.r = ok ? (s.r || 0) + 1 : 0; s.last = ok ? "c" : "w"; s.t = Date.now(); P.hlab[q.id] = s; saveP();
     hlDraw();
+  }
+  // put the question back a few places later: soon after a miss, further away after each right answer
+  function hlNext() {
+    const id = HL.queue.shift(), r = hlRun(id);
+    if (r < HL_REPS) HL.queue.splice(r ? r * 4 : 2, 0, id);
+    if (HL.queue.length) hlLoad();
+    route();
   }
   function hlDraw() { const y = scrollY; viewHardDrill(); scrollTo(0, y); }
 
   function viewHardLab(arg) {
-    if (arg === "go" && HL) return HL.i >= HL.ids.length ? viewHardEnd() : viewHardDrill();
+    if (arg === "go" && HL) return HL.queue.length ? viewHardDrill() : viewHardEnd();
     HL = null;
     const hard = hardIds(), ids = hard.length ? hard : wrongIds();
-    const todo = ids.filter((id) => hlStat(id)?.last !== "c");
+    const todo = ids.filter((id) => hlRun(id) < HL_REPS);
     app.innerHTML = `
       <p class="crumb small"><a href="#/lab">Lab</a> › Câu hay sai</p>
       <h1>Lab câu hay sai</h1>
-      <p class="muted">Mỗi câu có hai bước: <b>bấm vào từ khóa quyết định</b> trong đề, rồi <b>chọn đáp án</b>. Đáp án được đảo vị trí để bạn không nhớ theo chữ cái. Câu chưa đạt sẽ quay lại một lần ở cuối lượt.</p>
+      <p class="muted">Mỗi câu quay lại nhiều lần, xen kẽ với các câu khác, cho đến khi bạn <b>đúng ${HL_REPS} lần liên tiếp</b>. Sai thì đếm lại từ đầu. Đáp án đổi vị trí mỗi lần, để bạn nhớ nội dung chứ không nhớ chữ cái.</p>
       ${!ids.length ? `<div class="card empty">Chưa có câu nào để luyện. Lab lấy những câu bạn sai từ 3 lần trở lên và đúng dưới một nửa.</div>` : `
-      <div class="card row"><div><b>${ids.length - todo.length}/${ids.length}</b> câu đã đạt trong lab
+      <div class="card row"><div><b>${ids.length - todo.length}/${ids.length}</b> câu đã nhớ
           <div class="small muted">${hard.length ? "Câu sai từ 3 lần trở lên và đúng dưới một nửa, sai nhiều nhất đứng trước." : "Chưa có câu nào sai từ 3 lần, nên lab dùng các câu sai ở lần làm gần nhất."}</div></div>
         <span class="spacer"></span>
-        ${todo.length && todo.length < ids.length ? `<button class="btn primary" id="hlTodo">Luyện ${todo.length} câu chưa đạt</button>` : ""}
+        ${todo.length && todo.length < ids.length ? `<button class="btn primary" id="hlTodo">Luyện ${todo.length} câu chưa nhớ</button>` : ""}
         <button class="btn ${todo.length && todo.length < ids.length ? "" : "primary"}" id="hlAll">Luyện ${ids.length} câu</button></div>
       <div class="card"><ul class="hard-list">${ids.map((id) => { const q = BY_ID.get(id), s = hlStat(id), tp = topPick(q); return `<li><a href="#" data-hl="${id}">Q${id}</a> <span class="pill bad tnum">đúng ${stat(id).c}/${stat(id).n}</span>
-        ${s ? `<span class="pill ${s.last === "c" ? "ok" : "warn"}">${s.last === "c" ? "Lab: đạt" : "Lab: chưa đạt"}</span>` : ""} <span class="small">${esc(firstLine(q))}</span>${tp ? `<div class="small muted">${tp}</div>` : ""}</li>`; }).join("")}</ul></div>`}`;
+        ${s ? `<span class="pill ${hlRun(id) >= HL_REPS ? "ok" : "warn"}">${hlRun(id) >= HL_REPS ? "Lab: đã nhớ" : `Lab: ${hlRun(id)}/${HL_REPS}`}</span>` : ""} <span class="small">${esc(firstLine(q))}</span>${tp ? `<div class="small muted">${tp}</div>` : ""}</li>`; }).join("")}</ul></div>`}`;
     if ($("#hlAll")) $("#hlAll").onclick = () => hlStart(ids);
     if ($("#hlTodo")) $("#hlTodo").onclick = () => hlStart(todo);
     $$("[data-hl]").forEach((b) => (b.onclick = (e) => { e.preventDefault(); hlStart([+b.dataset.hl]); }));
@@ -1285,40 +1274,29 @@
   }
 
   function viewHardDrill() {
-    const { q, a, stage, keys } = HL, done = stage === "done", left = keys.length - HL.found.length;
+    const { q, a, stage } = HL, done = stage === "done", run = hlRun(q.id);
     const slots = q.ix && q.ix.kind !== "pick" ? ixSlots(q.ix).length : 0;
     const ready = slots ? a.resp.filter(Boolean).length === slots : q.ix ? a.resp.length > 0 : a.sel.length === needCount(q);
     const single = !q.ix && q.type !== "MULTI";
-    const last = HL.i === HL.ids.length - 1;
+    const known = HL.n - HL.queue.length + (done && run >= HL_REPS ? 1 : 0);
     app.innerHTML = `
-      <p class="crumb small"><a href="#/hardlab">Lab câu hay sai</a> › Câu ${HL.i + 1}/${HL.ids.length}${HL.i >= HL.n ? " (làm lại)" : ""}</p>
+      <p class="crumb small"><a href="#/hardlab">Lab câu hay sai</a> › Đã nhớ ${known}/${HL.n} câu</p>
+      <div class="bar" style="margin-bottom:12px"><span class="ok" style="width:${pct(known, HL.n)}%"></span></div>
       <section class="card" id="hlCard">
         <div class="badges"><span class="badge acc">Q${q.id}</span><span class="badge">${TYPES[q.type]}</span>
           ${q.case ? `<button class="badge acc" data-case="${q.case}">📄 Case: ${q.case}</button>` : ""}
           ${VI_N ? `<button class="badge" id="hlTr">🇻🇳 ${trOn() ? "Ẩn bản dịch" : "Dịch"}</button>` : ""}</div>
-        <div class="stem${stage === "kw" ? " hl-pick" : ""}">${q.stem.map((b) => (typeof b === "string" ? `<p>${hlWords(q, b, keys)}</p>${trOn() && hasVi(b) ? `<p class="tr">${esc(viText(b)).replace(/\n/g, "<br>")}</p>` : ""}` : blocks([b]))).join("")}
-          ${HL.labels.length ? `<ul>${HL.labels.map((l) => `<li>${hlWords(q, l, keys)}</li>`).join("")}</ul>` : ""}</div>
-        <div class="hl-step"><b>${stage === "kw" ? "Bước 1: bấm vào các từ khóa quyết định đáp án" : done ? "Kết quả" : "Bước 2: dựa vào từ khóa, chọn đáp án"}</b>
-          ${keys.length ? `<span class="small muted tnum">Từ khóa: ${HL.found.length}/${keys.length} · bấm nhầm: <span id="hlMiss">${HL.miss}</span></span>` : '<span class="small muted">Câu này không có từ khóa nằm trong đề.</span>'}</div>
-        ${stage === "kw" ? `<p class="small muted">Còn ${left} cụm. Chỉ cần bấm một từ trong cụm. Bấm nhầm quá ${HL_MISS} từ thì chưa đạt.</p><button class="btn" id="hlShow">Chịu, hiện từ khóa còn lại</button>` : hlAnswers()}
+        <div class="stem">${q.stem.map((b) => (typeof b === "string" ? `<p>${hlText(q, b, done)}</p>${trOn() && hasVi(b) ? `<p class="tr">${esc(viText(b)).replace(/\n/g, "<br>")}</p>` : ""}` : blocks([b]))).join("")}</div>
+        <div class="hl-step"><b>${done ? "Kết quả" : "Chọn đáp án"}</b>
+          <span class="hl-run small muted">Đúng liên tiếp ${Array.from({ length: HL_REPS }, (_, i) => `<i class="${i < run ? "on" : ""}"></i>`).join("")} ${Math.min(run, HL_REPS)}/${HL_REPS}</span></div>
+        ${hlAnswers()}
         ${stage === "ans" && !single ? `<button class="btn primary" id="hlGo" ${ready ? "" : "disabled"}>Kiểm tra</button>` : ""}
-        ${done ? `<div class="verdict ${HL.pass ? "ok" : HL.right ? "warn" : "bad"}">${HL.pass ? "✓ Đạt: nhận ra từ khóa và chọn đúng" : HL.right ? `Đáp án đúng, nhưng ${HL.shown ? "bạn đã mở từ khóa" : `bạn bấm nhầm ${HL.miss} từ`} nên chưa tính là đạt` : "✗ Chưa đúng"}</div>
+        ${done ? `<div class="verdict ${HL.right ? "ok" : "bad"}">${!HL.right ? "✗ Chưa đúng. Câu này sẽ sớm quay lại và đếm lại từ đầu." : run >= HL_REPS ? `✓ Chính xác. Bạn đã đúng ${HL_REPS} lần liên tiếp, câu này xong.` : `✓ Chính xác. Còn ${HL_REPS - run} lần đúng nữa.`}</div>
           ${HL.right ? "" : compareHtml(q, a)}
-          <div class="row" style="margin:12px 0"><button class="btn primary" id="hlNext">${last ? "Xem kết quả" : "Câu tiếp →"}</button></div>
+          <div class="row" style="margin:12px 0"><button class="btn primary" id="hlNext">${known === HL.n ? "Xem kết quả" : "Tiếp →"}</button></div>
           ${solHtml(q)}` : ""}
       </section>`;
     if ($("#hlTr")) $("#hlTr").onclick = () => { prefs.tr = !prefs.tr; savePrefs(); hlDraw(); };
-    if (stage === "kw") {
-      $$(".hl-w").forEach((w) => (w.onclick = () => {
-        const ks = w.dataset.k ? w.dataset.k.split(",").map(Number) : [];
-        if (!ks.length) { if (!w.classList.contains("miss")) { w.classList.add("miss"); HL.miss++; $("#hlMiss").textContent = HL.miss; } return; }
-        const fresh = ks.filter((k) => !HL.found.includes(k)); if (!fresh.length) return;
-        HL.found.push(...fresh);
-        if (HL.found.length === keys.length) HL.stage = "ans";
-        hlDraw();
-      }));
-      $("#hlShow").onclick = () => { HL.shown = true; HL.stage = "ans"; hlDraw(); };
-    }
     if (stage === "ans") {
       $$("[data-o]", app).forEach((b) => (b.onclick = () => {
         const k = b.dataset.o;
@@ -1333,19 +1311,18 @@
       }));
       if ($("#hlGo")) $("#hlGo").onclick = hlCheck;
     }
-    if (done) $("#hlNext").onclick = () => { HL.i++; if (HL.i < HL.ids.length) hlLoad(); route(); };
+    if (done) $("#hlNext").onclick = hlNext;
   }
 
   function viewHardEnd() {
-    const still = HL.bad.filter((id) => !HL.ok.includes(id));
+    const bad = Object.entries(HL.bad).sort((x, y) => y[1] - x[1]);
     app.innerHTML = `
       <p class="crumb small"><a href="#/hardlab">Lab câu hay sai</a> › Kết quả</p>
       <h1>Xong lượt luyện</h1>
-      <div class="card"><p><b>${HL.n - HL.bad.length}/${HL.n}</b> câu đạt ngay lần đầu${HL.bad.length ? `, ${HL.bad.length - still.length}/${HL.bad.length} câu đạt khi làm lại` : ""}.</p>
-        ${still.length ? `<p>Vẫn chưa đạt: ${still.map((id) => "Q" + id).join(", ")}</p>` : ""}
+      <div class="card"><p>Bạn đã đúng ${HL_REPS} lần liên tiếp ở cả <b>${HL.n}</b> câu, sau ${HL.tries} lượt trả lời.</p>
+        ${bad.length ? `<p>Câu còn sai trong lượt này: ${bad.map(([id, n]) => `Q${id} (${n} lần)`).join(", ")}</p>` : ""}
         <p class="small muted">Kết quả lab không tính vào số lần làm và số lần đúng. Muốn câu ra khỏi danh sách, hãy làm lại ở chế độ Học hoặc Thi thử.</p>
-        <div class="row">${still.length ? `<button class="btn primary" id="hlAgain">Luyện lại ${still.length} câu</button>` : ""}<a class="btn" href="#/hardlab">Về danh sách</a></div></div>`;
-    if ($("#hlAgain")) $("#hlAgain").onclick = () => hlStart(still);
+        <div class="row"><a class="btn primary" href="#/hardlab">Về danh sách</a></div></div>`;
   }
 
   function viewLab(arg) {
