@@ -29,6 +29,7 @@ python3 -m http.server 8000   # rồi mở http://localhost:8000
 - **Lọc**: theo domain, loại câu, case study, từ khóa hoặc số câu; câu chưa làm, câu sai, câu đánh dấu. Bài thi có thể chia số câu theo trọng số domain của đề thật.
 - **Ôn câu sai**: câu sai ở lần làm gần nhất tự vào danh sách ôn, làm đúng thì ra khỏi danh sách.
 - **Câu hay sai**: gom riêng câu sai từ 3 lần trở lên và đúng dưới một nửa số lần làm, câu sai nhiều nhất đứng trước.
+- **Lab câu hay sai** (`#/hardlab`): bấm tìm từ khóa quyết định trong đề, rồi chọn đáp án đã đảo vị trí. Kết quả lab lưu riêng, không tính vào số lần làm.
 - **Bắt lỗi khi chọn sai**: trang lưu đáp án sai đã chọn, đếm số lần lặp lại, đặt cạnh đáp án đúng và gạch chân chỗ khác nhau.
 - **Case study** (Litware, Northwind, Contoso): mở nội dung case trong cửa sổ ngay cạnh câu hỏi. Khi trộn ngẫu nhiên, các câu cùng case được xếp liền nhau.
 - **Lưu tiến độ** trong trình duyệt (localStorage): thống kê từng câu, câu đánh dấu, lịch sử thi, phiên đang làm dở (tải lại trang không mất). Xuất/nhập file JSON để chuyển máy.
