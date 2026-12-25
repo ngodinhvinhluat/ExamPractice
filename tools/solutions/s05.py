@@ -63,17 +63,9 @@ X(176, """Danh sách thư mục **loại trừ** khỏi profile container đư�
 
 Các tên còn lại không phải file cấu hình của FSLogix.""", ["fsexclude"])
 
-X(177, """Yêu cầu: hỗ trợ **Windows Server**, roaming dữ liệu và thiết lập, lưu **trên cloud**, hỗ trợ **OneDrive trong pooled host pool** → **FSLogix profile containers**. FSLogix hỗ trợ Windows Server RDS và Windows multi-session, lưu trên Azure Files/ANF, và giữ cache OneDrive trong container.
+X(177, """Yêu cầu: hỗ trợ **Windows Server**, roaming dữ liệu và thiết lập, lưu **trên cloud**, hỗ trợ **OneDrive trong pooled host pool** → **FSLogix profile containers**. FSLogix hỗ trợ Windows Server RDS và Windows multi-session, lưu trên Azure Files/ANF, và giữ cache OneDrive trong container.""", ["fslogix", "fsprofile"])
 
-- User Profile Disks không khuyến nghị cho AVD (phụ thuộc RDS, không roaming đa host tốt).
-- Enterprise State Roaming chỉ đồng bộ một số thiết lập.
-- OneDrive không roaming toàn bộ profile.""", ["fslogix", "fsprofile"])
-
-X(178, """`PreventLoginWithFailure = 1` (và nên đặt `PreventLoginWithTempProfile = 1`): nếu FSLogix **không gắn được profile container**, người dùng **bị chặn đăng nhập** thay vì nhận profile cục bộ/tạm.
-
-- DeleteLocalProfileWhenVHDShouldApply xóa profile cục bộ cũ.
-- ProfileType chọn chế độ đọc/ghi.
-- NoProfileContainingFolder bỏ thư mục cha.""", ["fsreg"])
+X(178, """`PreventLoginWithFailure = 1` (và nên đặt `PreventLoginWithTempProfile = 1`): nếu FSLogix **không gắn được profile container**, người dùng **bị chặn đăng nhập** thay vì nhận profile cục bộ/tạm.""", ["fsreg"])
 
 X(179, """Image app attach (VHD/VHDX/CIM) phải nằm trên **SMB file share** mà session host truy cập được: **Azure Files**, Azure NetApp Files hoặc **file server Windows**. Session host mount image qua đường dẫn UNC. **Blob container không dùng được.**
 
@@ -153,16 +145,13 @@ X(190, """Câu này dựa trên giải pháp **scaling tool cũ dùng Azure Auto
 Hiện nay nên dùng **Autoscale scaling plan**.""", ["scaling", "lb"])
 
 X(191, """- **Validation environment** cấu hình trong exhibit quyết định thời điểm nhận cập nhật dịch vụ. Theo đáp án gốc, Pool1 (pool thường) nhận cập nhật **theo chu kỳ ~30 ngày**, sau khi các pool validation đã nhận trước.
-- **Depth-first** → kết nối mới vào host **có nhiều phiên nhất nhưng chưa đạt max session limit**.""", ["validation", "lb"])
+- **Depth-first** → kết nối mới vào host **có nhiều phiên nhất nhưng chưa đạt max session limit**.""", ["validation", "lb"], warn="Ô đầu lấy theo file gốc (\"once every 30 days\"). Exhibit đặt Validation environment = No, nên \"once the updates are generally available\" cũng hợp lý. Nên đọc thêm trang về validation host pool.")
 
 X(192, """Runbook Azure Automation nên xác thực tới Azure bằng **managed identity** (system- hoặc user-assigned) của Automation account. Gán role (ví dụ *Desktop Virtualization Power On Off Contributor*) cho identity đó. Không phải quản lý secret hay chứng chỉ.
 
 **Run As account đã bị Microsoft ngừng** (9/2023). gMSA và Connection asset tốn công hơn.""", ["automation", "scaling"])
 
-X(193, """Counter RemoteFX Graphics trong Performance Monitor được chia theo **session ID** (ví dụ `RemoteFX Graphics(*)\\...` có instance `Session 3`). Lệnh **`qwinsta`** (`query session`) liệt kê các phiên trên host kèm **ID**.
-
-- `whoami` cho biết tên user.
-- `Get-ComputerInfo` và `Get-LocalUser` không cho session ID.""", ["remotefx"])
+X(193, """Counter RemoteFX Graphics trong Performance Monitor được chia theo **session ID** (ví dụ `RemoteFX Graphics(*)\\...` có instance `Session 3`). Lệnh **`qwinsta`** (`query session`) liệt kê các phiên trên host kèm **ID**.""", ["remotefx"])
 
 X(194, """Azure Backup với **Recovery Services vault** hỗ trợ **Azure VM** (WVDVM-0) và **Azure file share** (share1).
 
@@ -201,11 +190,7 @@ Agent AVD, change tracking và power management không cung cấp dữ liệu n�
 
 X(203, """Yêu cầu: failover **thủ công**, **nhanh**, người dùng chọn **một icon** trong client.
 
-Giải pháp **active-passive**: tạo thêm **host pool ở West US** (cùng image, cùng profile replicate), đăng ký vào workspace. Khi có sự cố, admin chuyển assignment hoặc bật host ở West US, và người dùng vẫn mở cùng một tài nguyên.
-
-- ASR replicate VM nhưng failover chậm hơn và không dùng cho pooled.
-- Thêm host ở region khác vào cùng pool là không được hỗ trợ.
-- Gallery replica và backup không phải giải pháp failover.""", ["bcdr"])
+Giải pháp **active-passive**: tạo thêm **host pool ở West US** (cùng image, cùng profile replicate), đăng ký vào workspace. Khi có sự cố, admin chuyển assignment hoặc bật host ở West US, và người dùng vẫn mở cùng một tài nguyên.""", ["bcdr"])
 
 X(204, """**Azure Virtual Desktop Insights** đọc dữ liệu từ **Log Analytics workspace**. Diagnostic settings của host pool, workspace và app group phải gửi về Log Analytics. Session host cũng gửi perf counter/event qua Azure Monitor Agent (DCR).
 
@@ -253,11 +238,7 @@ X(213, """**RDP Shortpath for managed networks** cần: bật trên **session ho
 - User1 (Windows), Location1 → Host2: Host2 chưa cấu hình Shortpath → **No**.
 - User1 (Windows), Location2 (Internet) → Host1: theo đáp án gốc → **Yes**. RDP Shortpath for **public networks** (STUN/TURN) được bật mặc định trên host mới.""", ["shortpath"], warn="File gốc chọn Yes cho câu User2 (web client). Theo Microsoft Learn, web client không hỗ trợ RDP Shortpath, nên web chấm là No.")
 
-X(214, """**Virtual network peering** (kể cả **global peering** giữa East US và West US) đưa lưu lượng giữa hai VNet đi **hoàn toàn trên backbone của Microsoft**, qua IP private.
-
-- Service endpoint dành cho dịch vụ PaaS.
-- Route table không tự kết nối hai VNet.
-- Traffic Manager là cân bằng DNS.""", ["peering"])
+X(214, """**Virtual network peering** (kể cả **global peering** giữa East US và West US) đưa lưu lượng giữa hai VNet đi **hoàn toàn trên backbone của Microsoft**, qua IP private.""", ["peering"])
 
 X(215, """Pool1 là **personal** (Windows 10), Pool2 là pooled Windows Server 2019, cả hai ở East US. Phương án DR **ít công và chi phí nhất** theo đề: **Azure Site Recovery plan**, replicate các VM sang West US và failover có kịch bản.
 

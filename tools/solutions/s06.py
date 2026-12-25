@@ -53,11 +53,7 @@ X(226, """Case Contoso: **"Ensure that the Pool1 virtual machines only run durin
 
 Hiện nay Microsoft khuyến nghị dùng **scaling plan** cho việc này.""", ["automation", "scaling"])
 
-X(227, """Giữ profile khi **một region** hỏng, ít công quản trị → **FSLogix Cloud Cache** với `CCDLocations` trỏ tới **hai storage account ở hai region**. FSLogix ghi đồng thời lên cả hai, nên không cần failover thủ công.
-
-- ZRS chỉ chống lỗi zone trong một region.
-- ASR và Backup cần khôi phục thủ công.
-- VHDLocations chỉ có một vị trí hoạt động.""", ["fscloudcache", "bcdr"])
+X(227, """Giữ profile khi **một region** hỏng, ít công quản trị → **FSLogix Cloud Cache** với `CCDLocations` trỏ tới **hai storage account ở hai region**. FSLogix ghi đồng thời lên cả hai, nên không cần failover thủ công.""", ["fscloudcache", "bcdr"])
 
 X(228, """FSLogix cần **Azure file share** (SMB), nên chỉ tài khoản có Azure Files được chọn:
 - storage1: StorageV2 Standard, **GRS**.
@@ -116,11 +112,7 @@ X(240, """- **Backup vault (Backup1)**: hỗ trợ **Azure Disk** (snapshot), bl
 
 Host pool là đối tượng logic, không backup được.""", ["backup"])
 
-X(241, """Case Northwind yêu cầu: **"The client version and operating system used to connect to the session hosts must be logged."** Thông tin này nằm trong diagnostic **WVDConnections** (ClientOS, ClientVersion). **Azure Virtual Desktop Insights** hiển thị nó (trang *Clients*).
-
-- Activity log chỉ ghi thao tác control plane trên tài nguyên Azure.
-- VM insights đo hiệu năng VM.
-- Application Insights dành cho ứng dụng web.""", ["insights", "diag"], warn="File gốc chọn D (activity log insights). Activity log không chứa phiên bản client và OS của người dùng. Dữ liệu này có trong diagnostic của AVD/AVD Insights. Web chấm theo A.", ans=["A"])
+X(241, """Case Northwind yêu cầu: **"The client version and operating system used to connect to the session hosts must be logged."** Thông tin này nằm trong diagnostic **WVDConnections** (ClientOS, ClientVersion). **Azure Virtual Desktop Insights** hiển thị nó (trang *Clients*).""", ["insights", "diag"], warn="File gốc chọn D (activity log insights). Activity log không chứa phiên bản client và OS của người dùng. Dữ liệu này có trong diagnostic của AVD/AVD Insights. Web chấm theo A.", ans=["A"])
 
 X(242, """Bật **AVD Insights** cần:
 - **Log Analytics workspace** trong subscription;

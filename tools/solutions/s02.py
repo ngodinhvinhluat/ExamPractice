@@ -10,16 +10,9 @@ X(42, """Đọc template:
 
 Nếu là Direct thì admin phải gán sẵn VM cho từng người.""", ["assignpersonal", "terms"])
 
-X(43, """Dòng **B-series (burstable)** tích lũy **CPU credit** khi dùng dưới mức baseline, rồi dùng credit để **burst** vượt baseline khi tải cao. Đó đúng là mô tả của đề.
+X(43, """Dòng **B-series (burstable)** tích lũy **CPU credit** khi dùng dưới mức baseline, rồi dùng credit để **burst** vượt baseline khi tải cao. Đó đúng là mô tả của đề.""", ["sizes"])
 
-- A-series: dòng cơ bản, không có credit.
-- D-series: general purpose, hiệu năng ổn định.
-- H-series: HPC.""", ["sizes"])
-
-X(44, """Image **Windows 10/11 Enterprise multi-session + Microsoft 365 Apps** trên Marketplace **đã cài sẵn FSLogix**. Share1 cũng đã cấu hình quyền và xác thực bằng contoso.com. Vì vậy bước tiếp theo là **cấu hình Profiles** trên session host: registry/GPO `HKLM\\SOFTWARE\\FSLogix\\Profiles`, đặt `Enabled = 1` và `VHDLocations = \\\\storage1.file.core.windows.net\\share1`.
-
-- B: tắt shared key không cần thiết.
-- D: FSLogix dùng xác thực Kerberos qua AD (Azure AD DS), không dùng SAS.""", ["fsfiles", "fsreg", "fslogix"], warn="File gốc chọn A (cài FSLogix agent). Theo Microsoft, image multi-session + Microsoft 365 Apps đã có sẵn FSLogix, nên đáp án đúng là C. Web chấm theo C.", ans=["C"])
+X(44, """Image **Windows 10/11 Enterprise multi-session + Microsoft 365 Apps** trên Marketplace **đã cài sẵn FSLogix**. Share1 cũng đã cấu hình quyền và xác thực bằng contoso.com. Vì vậy bước tiếp theo là **cấu hình Profiles** trên session host: registry/GPO `HKLM\\SOFTWARE\\FSLogix\\Profiles`, đặt `Enabled = 1` và `VHDLocations = \\\\storage1.file.core.windows.net\\share1`.""", ["fsfiles", "fsreg", "fslogix"], warn="File gốc chọn A (cài FSLogix agent). Theo Microsoft, image multi-session + Microsoft 365 Apps đã có sẵn FSLogix, nên đáp án đúng là C. Web chấm theo C.", ans=["C"])
 
 X(45, """Bảng: storage1 Standard GPv2, storage2 Premium BlockBlobStorage, storage3 Premium page blobs, storage4 Premium **FileStorage**.
 
@@ -38,10 +31,7 @@ X(47, """Nguồn để tạo nhiều session host phải là image đã **genera
 
 X(48, """Yêu cầu: lưu trên **SSD**, **ít công quản trị**, **rẻ**.
 
-- **Azure Files Premium**: SSD, dịch vụ PaaS SMB (không phải quản lý server), có thể join AD DS/Azure AD DS hoặc Entra Kerberos. Giá thấp hơn ANF ở quy mô nhỏ/vừa.
-- Azure NetApp Files cũng SSD nhưng đắt hơn (capacity pool tối thiểu 1–4 TiB) và cấu hình phức tạp hơn.
-- Azure Files Standard là HDD.
-- Blob Premium không phải SMB share.""", ["storefs", "files"])
+- **Azure Files Premium**: SSD, dịch vụ PaaS SMB (không phải quản lý server), có thể join AD DS/Azure AD DS hoặc Entra Kerberos. Giá thấp hơn ANF ở quy mô nhỏ/vừa.""", ["storefs", "files"])
 
 X(49, """Truy cập Azure Files bằng **thông tin đăng nhập Windows** (Kerberos qua AD) cần **quyền share-level** do các role Azure RBAC data-plane cấp: *Storage File Data SMB Share Reader/Contributor/Elevated Contributor*.
 
@@ -51,10 +41,7 @@ X(49, """Truy cập Azure Files bằng **thông tin đăng nhập Windows** (Ker
 
 X(50, """Host pool chỉ dùng **một image/OS** cho mọi session host, và HostPool1 đang chạy Windows 10. Một host pool chỉ có **một Desktop application group** (Appgroup1 đã có).
 
-Muốn giao desktop **Windows 11**, phải **tạo host pool mới** với session host Windows 11, và host pool đó sẽ có Desktop app group riêng.
-
-- Workspace mới hay scaling plan không đổi được OS.
-- Thêm session host Windows 11 vào HostPool1 là sai thiết kế (một pool trộn OS).""", ["terms", "appgroups"])
+Muốn giao desktop **Windows 11**, phải **tạo host pool mới** với session host Windows 11, và host pool đó sẽ có Desktop app group riêng.""", ["terms", "appgroups"])
 
 X(51, """Muốn **kết nối** tới session host, người dùng phải có role **Desktop Virtualization User** trên **application group** của host pool đó (hoặc được gán vào app group).
 
@@ -66,10 +53,7 @@ X(51, """Muốn **kết nối** tới session host, người dùng phải có ro
 
 X(52, """VPN gateway bắt buộc phải nằm trong subnet tên **GatewaySubnet** (khuyến nghị /27 trở lên). Nhưng Subnet1 = 10.10.0.0/16 đã **chiếm hết** address space 10.10.0.0/16 của VNet1, và subnet đang chứa 10 session host nên không thu nhỏ được.
 
-Vì vậy phải làm trước tiên: **thêm một dải vào address space của VNet1** (ví dụ 10.11.0.0/24). Sau đó mới tạo GatewaySubnet trong dải mới và deploy gateway.
-
-- B (thêm GatewaySubnet ngay) không làm được vì không còn IP trống.
-- NSG không liên quan.""", ["peering"], warn="File gốc chọn B. Nhưng Subnet1 dùng hết /16 của VNet1 nên không thể tạo GatewaySubnet trước. Bước đầu tiên phải là sửa address space của VNet1 (C). Web chấm theo C.", ans=["C"])
+Vì vậy phải làm trước tiên: **thêm một dải vào address space của VNet1** (ví dụ 10.11.0.0/24). Sau đó mới tạo GatewaySubnet trong dải mới và deploy gateway.""", ["peering"], warn="File gốc chọn B. Nhưng Subnet1 dùng hết /16 của VNet1 nên không thể tạo GatewaySubnet trước. Bước đầu tiên phải là sửa address space của VNet1 (C). Web chấm theo C.", ans=["C"])
 
 X(53, """Application group chỉ đăng ký được vào **workspace cùng location với host pool** (East US). Resource group không quan trọng. Ngoài ra, mọi app group của cùng một host pool phải nằm chung một workspace.
 
@@ -110,10 +94,7 @@ X(59, """Giống Q32: host pool ở **West US**, session host phải tạo từ 
 
 X(60, """Kết nối site-to-site gồm VPN gateway (VPNGW1) và **local network gateway** (LNGW1). LNGW1 mô tả mạng on-premises: IP public của thiết bị VPN và **danh sách address space on-prem** được route qua tunnel.
 
-Mạng mới 192.168.11.0/24 chưa có trong LNGW1, nên Azure không route tới đó. Cách sửa: **thêm 192.168.11.0/24 vào Configuration (Address space) của LNGW1**.
-
-- Connections, subnet và DNS của VNet1 không chứa thông tin route này.
-- RDP Properties không liên quan.""", ["netconn"])
+Mạng mới 192.168.11.0/24 chưa có trong LNGW1, nên Azure không route tới đó. Cách sửa: **thêm 192.168.11.0/24 vào Configuration (Address space) của LNGW1**.""", ["netconn"])
 
 X(61, """Áp dụng license Windows (Azure Hybrid Benefit / quyền multi-tenant hosting) cho VM đã tạo nghĩa là đặt thuộc tính **LicenseType = Windows_Client** của **máy ảo**. Lệnh dùng:
 
@@ -121,10 +102,7 @@ X(61, """Áp dụng license Windows (Azure Hybrid Benefit / quyền multi-tenant
 
 Các cmdlet `*-AzWvd*` chỉ sửa đối tượng AVD (host pool, session host registration, workspace), không sửa license của VM.""", ["license"])
 
-X(62, """Khi thêm session host qua portal, có thể chỉ định **custom configuration** để chạy cấu hình bổ sung sau khi tạo VM. Theo đề, loại cấu hình là **ARM template**, và file template phải được lưu ở nơi portal truy cập được qua URL, tức **Azure Blob Storage**.
-
-- MSI/EXE không phải định dạng cấu hình của portal.
-- SQL Database hay Netlogon/Sysvol không cung cấp URL cho Azure Resource Manager.""", ["addhost", "hostpool"])
+X(62, """Khi thêm session host qua portal, có thể chỉ định **custom configuration** để chạy cấu hình bổ sung sau khi tạo VM. Theo đề, loại cấu hình là **ARM template**, và file template phải được lưu ở nơi portal truy cập được qua URL, tức **Azure Blob Storage**.""", ["addhost", "hostpool"])
 
 X(63, """**Premium file shares (FileStorage)** chỉ hỗ trợ **LRS** và **ZRS**, **không hỗ trợ GRS/GZRS**. Vì vậy mức dự phòng cao nhất có thể chọn cho tài khoản Premium file share là **ZRS** (3 bản sao trên 3 availability zone).
 
@@ -139,11 +117,7 @@ X(64, """Truy cập Azure Files bằng danh tính AD cần **2 lớp quyền**:
 
 Blob Data Contributor dành cho Blob, không phải Files.""", ["fsperm", "filesrbac", "filesperm"])
 
-X(65, """**Microsoft Antimalware for Azure** được triển khai dưới dạng **VM extension** (IaaSAntimalware) trên từng VM, qua portal, PowerShell, ARM hoặc Azure Policy.
-
-- GPO "Windows security features" không cài Microsoft Antimalware.
-- RDP Properties không liên quan.
-- Không có Windows feature nào tên như vậy.""", ["security"])
+X(65, """**Microsoft Antimalware for Azure** được triển khai dưới dạng **VM extension** (IaaSAntimalware) trên từng VM, qua portal, PowerShell, ARM hoặc Azure Policy.""", ["security"])
 
 X(66, """Để bắt MFA cho mọi kết nối AVD:
 
@@ -170,10 +144,7 @@ X(70, """**Không đạt.** Trong RDP Properties của host pool, *Session behav
 
 Idle timeout được đặt bằng **GPO/Intune** (Session Time Limits) trên session host.""", ["rdp"])
 
-X(71, """Từ hộp thoại Save As của RemoteApp, người dùng có thể duyệt và chạy file .exe khác trên session host. Đây là hành vi bình thường của Windows, nên phải **kiểm soát ứng dụng ở cấp hệ điều hành**: **AppLocker** (hoặc Windows Defender Application Control) trên session host, chỉ cho chạy các ứng dụng được publish.
-
-- Conditional Access và IAM chỉ kiểm soát ai đăng nhập/truy cập tài nguyên.
-- RDP Properties không chặn việc chạy ứng dụng.""", ["applocker", "wdac", "security"])
+X(71, """Từ hộp thoại Save As của RemoteApp, người dùng có thể duyệt và chạy file .exe khác trên session host. Đây là hành vi bình thường của Windows, nên phải **kiểm soát ứng dụng ở cấp hệ điều hành**: **AppLocker** (hoặc Windows Defender Application Control) trên session host, chỉ cho chạy các ứng dụng được publish.""", ["applocker", "wdac", "security"])
 
 X(72, """Policy: MFA cho AVD, **Sign-in frequency 1 giờ**.
 
@@ -181,10 +152,7 @@ X(72, """Policy: MFA cho AVD, **Sign-in frequency 1 giờ**.
 - 09:20 kết nối Pool1 Desktop: chỉ 10 phút sau lần xác thực, token còn hiệu lực (dưới 1 giờ) → **No**.
 - 13:50 kết nối lại: đã quá 1 giờ kể từ lần xác thực → phải xác thực lại, kèm MFA → **Yes**.""", ["ca", "califetime"])
 
-X(73, """Quyền truy cập desktop/app của AVD được cấp bằng **role assignment**: gán role **Desktop Virtualization User** cho người dùng/nhóm trên **application group** (portal: App group → Assignments).
-
-- Không cần tạo role definition mới, vì role có sẵn.
-- Thêm vào Remote Desktop Users/Administrators cục bộ không publish desktop cho người dùng, và Administrators vi phạm least privilege.""", ["rbac", "appgroups"])
+X(73, """Quyền truy cập desktop/app của AVD được cấp bằng **role assignment**: gán role **Desktop Virtualization User** cho người dùng/nhóm trên **application group** (portal: App group → Assignments).""", ["rbac", "appgroups"])
 
 X(74, """Admin1 đã có **Virtual Machine Contributor** (tạo VM). Để thêm session host, VM cần **registration token** của host pool khi cài agent.
 
@@ -197,10 +165,7 @@ X(75, """**Không đạt.** Mục *Advanced* trong RDP Properties dùng để nh
 
 Dùng **GPO** (AADDC Users/Computers) hoặc Intune.""", ["rdp"])
 
-X(76, """VM join AD on-premises, nên dùng **Group Policy Preferences → Local Users and Groups**: thêm `%LogonDomain%\\%LogonUser%` vào nhóm **Administrators** (cấu hình ở User Configuration, item-level targeting theo nhóm Department1). Mỗi người đăng nhập sẽ tự được thêm vào Administrators của chính VM đó.
-
-- Role assignment Azure chỉ cấp quyền trên tài nguyên Azure, không phải nhóm local.
-- Device setting trong Azure AD chỉ áp dụng cho máy Azure AD joined.""", ["assignpersonal"])
+X(76, """VM join AD on-premises, nên dùng **Group Policy Preferences → Local Users and Groups**: thêm `%LogonDomain%\\%LogonUser%` vào nhóm **Administrators** (cấu hình ở User Configuration, item-level targeting theo nhóm Department1). Mỗi người đăng nhập sẽ tự được thêm vào Administrators của chính VM đó.""", ["assignpersonal"])
 
 X(77, """Thông báo "*You may be viewing limited information. To get tenant-wide visibility…*" nghĩa là User1 chỉ thấy theo subscription. Muốn quản lý thông tin bảo mật **cả tenant** với least privilege, gán role **Security Administrator** của Microsoft Entra **cho contoso.com**.
 

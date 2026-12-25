@@ -51,7 +51,7 @@ X(285, """Trên màn hình *Add virtual machines*, các thuộc tính của **ho
 
 Muốn truy cập trực tiếp từ Internet vào VM (không qua AVD) thì phải cấu hình **public inbound ports** (cùng public IP) ở phần networking của VM.
 
-Lưu ý: người dùng AVD **không** cần cổng inbound, vì AVD dùng reverse connect.""", ["hostpool", "netconn"])
+Lưu ý: người dùng AVD **không** cần cổng inbound, vì AVD dùng reverse connect.""", ["hostpool", "netconn"], warn="Ô đầu lấy theo file gốc. Khi thêm VM vào host pool đã có, các mục của host pool như load balancing chỉ hiện để xem, còn vị trí VM thì chọn được. Vì vậy \"Virtual machine location\" có thể mới là đáp án đúng.")
 
 X(286, """Yêu cầu upload đĩa lên Azure:
 - định dạng **VHD** (không phải VHDX);

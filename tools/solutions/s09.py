@@ -34,15 +34,9 @@ Hai bước có thể làm bằng một lệnh `Convert-VHD -VHDType Fixed`. Com
 X(312, """Case Northwind: giảm gián đoạn khi **region hỏng**, RTO nhỏ, ít công failover.
 
 - **Thiết kế**: **mỗi region một host pool** (East US và West US). Một host pool không được chứa session host ở nhiều region.
-- **Dịch vụ** (theo đáp án gốc): **Azure File Sync** để đồng bộ dữ liệu share phục vụ profile ở hai nơi.
+- **Dịch vụ**: **FSLogix Cloud Cache** ghi profile đồng thời vào storage ở cả hai region. Khi một region hỏng, người dùng sang region kia vẫn có profile, không phải chờ khôi phục.""", ["bcdr", "fscloudcache"], warn="File gốc chọn Azure File Sync. Dịch vụ này đồng bộ Windows file server với Azure Files, không dùng để giữ profile FSLogix ở hai region. Web chấm theo FSLogix Cloud Cache.")
 
-Với profile FSLogix, Microsoft thường khuyến nghị **FSLogix Cloud Cache** hoặc sao chép profile sang region thứ hai.""", ["bcdr", "fscloudcache"])
-
-X(313, """Case Northwind: **session host phải truy cập tài nguyên mạng on-premises** → **VPN Site-to-Site** giữa VNet1 và on-prem (hoặc ExpressRoute).
-
-- P2S dành cho từng máy client.
-- On-premises data gateway dùng cho Power BI/Logic Apps.
-- Networking settings của host pool chỉ điều khiển public/private access của AVD.""", ["netconn"])
+X(313, """Case Northwind: **session host phải truy cập tài nguyên mạng on-premises** → **VPN Site-to-Site** giữa VNet1 và on-prem (hoặc ExpressRoute).""", ["netconn"])
 
 X(314, """Case Northwind: nhiều người dùng chung host (15 phiên/host) → **Pooled**. *"Mỗi phiên mới được gán cho một host cho tới khi đạt giới hạn"* → **Depth-first**.""", ["lb"])
 
@@ -74,10 +68,7 @@ X(320, """Load balancing chỉ có ở host pool **Pooled**: **Pool1** (Windows 
 
 Pool2 là personal.""", ["lb"])
 
-X(321, """Case Litware: **giảm độ trễ xác thực host trong mỗi region**. Session host join **AD on-prem**, nên đặt **domain controller (ghi được) của litware.com** trên Azure VM ở mỗi region, và tạo **Active Directory site** (với subnet của VNet) cho mỗi region. Nhờ vậy host xác thực với DC gần nhất.
-
-- RODC không phù hợp vì cần ghi (domain join, đổi mật khẩu).
-- Azure AD DS là domain khác với litware.com.""", ["prereq"])
+X(321, """Case Litware: **giảm độ trễ xác thực host trong mỗi region**. Session host join **AD on-prem**, nên đặt **domain controller (ghi được) của litware.com** trên Azure VM ở mỗi region, và tạo **Active Directory site** (với subnet của VNet) cho mỗi region. Nhờ vậy host xác thực với DC gần nhất.""", ["prereq"])
 
 X(322, """Case Contoso (Seattle). Các storage account ở West US:
 - storage1: StorageV2 **Standard**.
@@ -103,8 +94,6 @@ X(325, """Case Contoso, Pool4: pooled, **max session limit 7**, **5 VM**, **dept
 - 5 phiên đồng thời: depth-first dồn vào một host cho tới khi đủ 7, nên chỉ cần **1** session host.""", ["lb"])
 
 X(326, """Giống Q322: chỉ **storage1** (StorageV2 Standard) có Azure Files.
-- StorageV2 Premium và StorageV1 Premium chỉ hỗ trợ page blob.
-- BlobStorage không có file share.
 
 → **storage1.**""", ["storefs", "files"])
 
@@ -125,9 +114,7 @@ X(330, """Case Litware: *"Use PowerShell to generate the token used to add the v
 
 X(331, """Case Contoso: **Operator2 phải sửa được RDP Properties** của AVD Montreal (thuộc tính của **host pool** Pool1), theo least privilege.
 
-**Desktop Virtualization Host Pool Contributor** có quyền sửa host pool.
-- Session Host Operator và User Session Operator không sửa được thuộc tính host pool.
-- Desktop Virtualization Contributor quá rộng.""", ["rbac"])
+**Desktop Virtualization Host Pool Contributor** có quyền sửa host pool.""", ["rbac"])
 
 X(332, """Giống Q324:
 - **Tạo Pool4**: **Admin2** (Desktop Virtualization Contributor) và **Admin4** (Host Pool Contributor). Muốn tạo cả VM thì cần thêm Virtual Machine Contributor.
