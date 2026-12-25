@@ -276,13 +276,13 @@
     hideVpop(); hideKwPop(); hideSelBtn(); rebuildGL();
     window.scrollTo(0, 0);
     if (view !== "quiz") hideKn();
+    if (view === "hardlab") { $('.nav a[data-nav="lab"]')?.classList.add("on"); return viewHardLab(arg); }
     if (view === "cards") return viewCards(arg);
     if (view === "study" || view === "exam") return viewSetup(view);
     if (view === "quiz") return S ? viewQuiz() : go("");
     if (view === "result") return S && S.submitted ? viewResult() : go("");
     if (view === "browse") return viewBrowse(arg);
     if (view === "learn") return viewLearn(arg);
-    if (view === "hardlab") { $('.nav a[data-nav="lab"]')?.classList.add("on"); return viewHardLab(arg); }
     if (view === "lab") return viewLab(arg);
     if (view === "idlab") return viewIdLab(arg);
     if (view === "vocab") return viewVocab(arg ? decodeURIComponent(arg) : "");
