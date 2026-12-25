@@ -40,7 +40,8 @@
   let S = load(SKEY, null); // active session
   let prefs = Object.assign({ theme: "", study: null, exam: null }, load(PKEY, {}));
   const saveP = () => save(KEY, P);
-  const saveS = () => (S ? save(SKEY, S) : drop(SKEY));
+  let S0 = null; // the study/exam session, put aside while a lab round (S.lab) uses the same screen
+  const saveS = () => (S && S.lab ? null : S ? save(SKEY, S) : drop(SKEY));
   const savePrefs = () => save(PKEY, prefs);
 
   const stat = (id) => P.stats[id];
@@ -340,6 +341,7 @@
   let timerH = null;
   function route() {
     clearInterval(timerH);
+    if (S && S.lab) S = S0;
     const h = location.hash.replace(/^#\/?/, "");
     const [view, arg] = h.split("/");
     $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.nav === (view || "home") || (view === "quiz" && S && a.dataset.nav === S.mode) || (view === "vocab" && a.dataset.nav === "study") || ((view === "idlab" || view === "ctllab") && a.dataset.nav === "lab")));
@@ -585,6 +587,7 @@
   const showKey = (id) => (S.mode === "study" ? A(id).done : S.submitted);
 
   function palClass(id) {
+    if (S.lab) return hlRun(id) >= HL_REPS ? "ok" : hlRun(id) ? "pend" : HL.bad[id] ? "bad" : "";
     const a = S.ans[id], q = BY_ID.get(id);
     let c = "";
     if (reviewing() || S.mode === "study") {
@@ -603,7 +606,7 @@
   }
 
   function viewQuiz() {
-    const id = S.ids[S.idx], q = BY_ID.get(id), a = A(id);
+    const id = S.ids[S.idx], q = S.lab ? S.q : BY_ID.get(id), a = A(id);
     const key = showKey(id), exam = S.mode === "exam", auto = AUTO.has(q.type), ix = hasIx(q);
     const ck = auto ? correctKeys(q) : [];
     const multi = q.type === "MULTI";
@@ -616,7 +619,7 @@
     const r = resultOf(q);
     app.innerHTML = `
       <div class="qbar">
-        <a class="btn ghost" href="#/">← Tổng quan</a>
+        ${S.lab ? `<a class="btn ghost" href="#/${S.lab}">← Danh sách</a>` : `<a class="btn ghost" href="#/">← Tổng quan</a>`}
         <b>${esc(S.title)}</b>${reviewing() ? ' <span class="pill warn">Xem lại</span>' : ""}
         <span class="spacer"></span>
         ${exam && !S.submitted ? `<span class="timer tnum" id="timer">--:--</span><button class="btn primary" id="submit">Nộp bài</button>` : ""}
@@ -631,7 +634,8 @@
       <div class="quiz">
         <section class="card" id="qcard">
           <div class="badges">
-            <span class="badge acc">Câu ${S.idx + 1}/${S.ids.length}</span>
+            <span class="badge acc">${S.lab ? `Đã nhớ ${hlKnown()}/${HL.n}` : `Câu ${S.idx + 1}/${S.ids.length}`}</span>
+            ${S.lab ? `<span class="badge hl-run" title="Đúng ${HL_REPS} lần liên tiếp là xong câu này">Đúng liên tiếp ${Array.from({ length: HL_REPS }, (_, i) => `<i class="${i < hlRun(id) ? "on" : ""}"></i>`).join("")} ${Math.min(hlRun(id), HL_REPS)}/${HL_REPS}</span>` : ""}
             <span class="badge">Q${q.id}</span>
             <span class="badge">D${q.domain}: ${DOMAIN_SHORT[q.domain]}</span>
             <span class="badge">${TYPES[q.type]}</span>
@@ -642,7 +646,7 @@
           <div class="stem">${trOn() ? q.stem.map((b) => (typeof b === "string" ? `<p>${linkify(b)}</p>${hasVi(b) ? `<p class="tr">${esc(viText(b)).replace(/\n/g, "<br>")}</p>` : ""}` : blocks([b]))).join("") : blocks(q.stem)}</div>
           ${ix ? ixHtml(q, a, key) : auto ? `
             ${multi ? `<p class="small muted">Chọn ${needCount(q)} đáp án.</p>` : ""}
-            <div class="opts">${q.options.map((o) => `<button class="opt ${optCls(o)}" data-k="${o.key}" ${key ? "disabled" : ""}><span class="k">${o.key}</span><span>${linkify(o.text)}${trOn() && hasVi(o.text) ? `<span class="tr">${esc(viText(o.text))}</span>` : ""}</span></button>`).join("")}</div>
+            <div class="opts">${q.options.map((o, i) => `<button class="opt ${optCls(o)}" data-k="${o.key}" ${key ? "disabled" : ""}><span class="k">${S.lab && !key ? i + 1 : o.key}</span><span>${linkify(o.text)}${trOn() && hasVi(o.text) ? `<span class="tr">${esc(viText(o.text))}</span>` : ""}</span></button>`).join("")}</div>
           ` : `
             <div class="label">Answer area</div>
             <div class="area">${imgs(q.answer_area, "answer area")}</div>
@@ -656,18 +660,20 @@
             <button class="btn ${isBook(id) ? "on" : ""}" id="book" title="Đánh dấu để ôn lại (phím S)">${isBook(id) ? "⭐ Đã đánh dấu" : "☆ Đánh dấu"}</button>
             ${exam && !S.submitted ? `<button class="btn ${S.flags.includes(id) ? "on" : ""}" id="flag" title="Xem lại trước khi nộp (phím R)">🚩 ${S.flags.includes(id) ? "Đã gắn cờ" : "Gắn cờ xem lại"}</button>` : ""}
             <span class="spacer"></span>
-            <button class="btn" id="prev" ${S.idx ? "" : "disabled"}>← Trước</button>
-            <button class="btn ${key || exam ? "primary" : ""}" id="next">${S.idx < S.ids.length - 1 ? "Tiếp →" : S.mode === "study" ? "Xong" : reviewing() ? "Kết quả" : "Nộp bài"}</button>
+            ${S.lab ? "" : `<button class="btn" id="prev" ${S.idx ? "" : "disabled"}>← Trước</button>`}
+            <button class="btn ${key || exam ? "primary" : ""}" id="next">${S.lab ? (key && !hlAfter().length ? "Xem kết quả" : "Tiếp →") : S.idx < S.ids.length - 1 ? "Tiếp →" : S.mode === "study" ? "Xong" : reviewing() ? "Kết quả" : "Nộp bài"}</button>
           </div>
           ${key ? revealHtml(q, a, r) : ""}
         </section>
         <aside class="card palette">
           <div class="row small" style="margin-bottom:8px"><b>Danh sách câu</b><span class="spacer"></span><span class="muted tnum" id="palInfo"></span></div>
           <div class="pal-grid">${S.ids.map((x, i) => `<button class="${palClass(x)} ${i === S.idx ? "cur" : ""}" data-i="${i}" title="Q${x}">${i + 1}</button>`).join("")}</div>
-          <div class="legend">${exam && !S.submitted
+          <div class="legend">${S.lab
+            ? `<span><i style="background:var(--ok-soft);border-color:var(--ok)"></i>Đã nhớ</span><span><i style="background:var(--warn-soft);border-color:var(--warn)"></i>Đang luyện</span><span><i style="background:var(--bad-soft);border-color:var(--bad)"></i>Sai lần gần nhất</span>`
+            : exam && !S.submitted
             ? `<span><i style="background:var(--accent-soft);border-color:var(--accent)"></i>Đã trả lời</span><span><i style="background:var(--warn)"></i>Gắn cờ</span>`
             : `<span><i style="background:var(--ok-soft);border-color:var(--ok)"></i>Đúng</span><span><i style="background:var(--bad-soft);border-color:var(--bad)"></i>Sai</span>`}</div>
-          <div class="kbd">${ix ? (q.ix.kind === "drag" || q.ix.kind === "order" ? "Kéo thả, hoặc bấm một lựa chọn rồi bấm vào ô · " : "") : "<kbd>A</kbd>–<kbd>F</kbd> chọn · "}<kbd>Enter</kbd> kiểm tra/tiếp · <kbd>←</kbd><kbd>→</kbd> chuyển câu · <kbd>S</kbd> đánh dấu${exam ? " · <kbd>R</kbd> gắn cờ" : ""}${GL.length ? " · <kbd>V</kbd> gạch chân từ vựng" : ""}${q.kw && knAllowed() && !key ? " · <kbd>H</kbd> gợi ý từ khóa" : ""}${VI_N ? " · <kbd>T</kbd> bản dịch" : ""}${learnAllowed() ? " · <kbd>L</kbd> Microsoft Learn" : ""}</div>
+          <div class="kbd">${ix ? (q.ix.kind === "drag" || q.ix.kind === "order" ? "Kéo thả, hoặc bấm một lựa chọn rồi bấm vào ô · " : "") : S.lab ? "<kbd>1</kbd>–<kbd>6</kbd> chọn · " : "<kbd>A</kbd>–<kbd>F</kbd> chọn · "}<kbd>Enter</kbd> kiểm tra/tiếp · ${S.lab ? "" : "<kbd>←</kbd>"}<kbd>→</kbd> chuyển câu · <kbd>S</kbd> đánh dấu${exam ? " · <kbd>R</kbd> gắn cờ" : ""}${GL.length ? " · <kbd>V</kbd> gạch chân từ vựng" : ""}${q.kw && knAllowed() && !key ? " · <kbd>H</kbd> gợi ý từ khóa" : ""}${VI_N ? " · <kbd>T</kbd> bản dịch" : ""}${learnAllowed() ? " · <kbd>L</kbd> Microsoft Learn" : ""}</div>
         </aside>
       </div>`;
     bindQuiz(q, a);
@@ -693,11 +699,12 @@
   function revealHtml(q, a, r) {
     const auto = AUTO.has(q.type);
     let verdict = "";
+    const lab = S.lab ? hlNote(q.id, r) : "";
     if (hasIx(q)) {
       const g = ixGrade(q, a.resp);
       verdict = !answered(q, a) ? `<div class="verdict bad">Bạn chưa trả lời. Đáp án đúng được đánh dấu ở trên.</div>`
         : g.ok ? `<div class="verdict ok">✓ Chính xác</div>` : `<div class="verdict bad">✗ Chưa đúng: ${g.right}/${g.total} ${q.ix.kind === "pick" ? "mục đúng đã chọn" : "ô đúng"}. Xem đáp án đúng ở trên.</div>`;
-      return `<div class="reveal">${verdict}
+      return `<div class="reveal">${verdict}${lab}
         ${r === "w" && answered(q, a) ? compareHtml(q, a) : ""}
         <details class="orig"><summary>Xem hình đáp án gốc</summary>${imgs(q.answer_imgs, "đáp án")}</details>
         ${solHtml(q)}
@@ -709,7 +716,7 @@
         <div class="row"><span>${a.self === "c" ? "✓ Bạn tự chấm: đúng" : a.self === "w" ? "✗ Bạn tự chấm: sai" : "So với đáp án bên dưới, bạn làm đúng không?"}</span><span class="spacer"></span>
         <button class="btn ${a.self === "c" ? "on" : ""}" data-self="c">Tôi làm đúng</button><button class="btn ${a.self === "w" ? "on" : ""}" data-self="w">Tôi làm sai</button></div></div>`;
     return `<div class="reveal">
-      ${verdict}
+      ${verdict}${lab}
       ${auto && r === "w" && a.sel.length ? compareHtml(q, a) : ""}
       ${!auto ? `<div class="key"><div class="label">Đáp án</div>${imgs(q.answer_imgs, "đáp án")}
         ${q.answer_text.length ? `<div class="small muted">Đọc tự động từ hình (có thể sai chính tả, hình là chuẩn):</div><ul>${q.answer_text.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}</div>` : ""}
@@ -719,6 +726,7 @@
 
   function updPalInfo() {
     const el = $("#palInfo"); if (!el) return;
+    if (S.lab) { el.textContent = `${hlKnown()}/${HL.n} đã nhớ`; return; }
     if (S.mode === "exam" && !S.submitted) {
       const n = S.ids.filter((x) => answered(BY_ID.get(x), S.ans[x])).length;
       el.textContent = `${n}/${S.ids.length} đã trả lời`;
@@ -739,11 +747,12 @@
     $$("[data-self]").forEach((b) => (b.onclick = () => selfGrade(b.dataset.self)));
     $("#book").onclick = () => { toggleBook(id); viewQuiz(); toast(isBook(id) ? "Đã đánh dấu câu này" : "Đã bỏ đánh dấu"); };
     $("#flag")?.addEventListener("click", () => { S.flags = S.flags.includes(id) ? S.flags.filter((x) => x !== id) : [...S.flags, id]; saveS(); viewQuiz(); });
-    $("#prev").onclick = () => move(-1);
+    if ($("#prev")) $("#prev").onclick = () => move(-1);
     $("#next").onclick = next;
-    $$(".pal-grid button").forEach((b) => (b.onclick = () => { S.idx = +b.dataset.i; saveS(); viewQuiz(); scrollTopCard(); }));
+    $$(".pal-grid button").forEach((b) => (b.onclick = () => { if (S.lab) return hlJump(S.ids[+b.dataset.i]); S.idx = +b.dataset.i; saveS(); viewQuiz(); scrollTopCard(); }));
     $("#submit")?.addEventListener("click", () => submit(false));
-    $("#finish")?.addEventListener("click", finishStudy);
+    $("#finish")?.addEventListener("click", () => (S.lab ? go(S.lab) : finishStudy()));
+    const keep = S.lab ? hlCheck : record; // lab answers stay out of the normal statistics
 
     function choose(k) {
       if (showKey(id)) return;
@@ -756,12 +765,12 @@
     function check() {
       if (hasIx(q)) {
         if (!answered(q, a)) return;
-        a.done = true; record(id, ixGrade(q, a.resp).ok, wrongPicks(q, a)); saveS(); viewQuiz(); return;
+        a.done = true; keep(id, ixGrade(q, a.resp).ok, wrongPicks(q, a)); saveS(); viewQuiz(); return;
       }
       if (!a.sel.length) return;
       if (multi && a.sel.length !== needCount(q) && !check.warned) { check.warned = true; toast(`Câu này cần chọn ${needCount(q)} đáp án`); return; }
       check.warned = false;
-      a.done = true; record(id, gradeSel(q, a.sel), wrongPicks(q, a)); saveS(); viewQuiz();
+      a.done = true; keep(id, gradeSel(q, a.sel), wrongPicks(q, a)); saveS(); viewQuiz();
     }
     function selfGrade(v) {
       const before = a.self; a.self = v; saveS();
@@ -778,6 +787,7 @@
       if (S.mode === "study" && !showKey(id)) {
         if ((auto && a.sel.length) || (hasIx(q) && answered(q, a))) return check();
       }
+      if (S.lab) return hlNext();
       if (S.idx < S.ids.length - 1) return move(1);
       if (S.mode === "study") return finishStudy();
       if (reviewing()) return go("result");
@@ -785,9 +795,9 @@
     }
     // keyboard
     document.onkeydown = (e) => {
-      if (!location.hash.startsWith("#/quiz") || e.target.matches("textarea, input, select") || e.metaKey || e.ctrlKey || e.altKey || $("dialog[open]")) return;
+      if (!(location.hash.startsWith("#/quiz") || (S && S.lab)) || e.target.matches("textarea, input, select") || e.metaKey || e.ctrlKey || e.altKey || $("dialog[open]")) return;
       const k = e.key.toUpperCase();
-      if (auto && /^[A-H]$/.test(k) && q.options.some((o) => o.key === k)) { e.preventDefault(); return choose(k); }
+      if (auto && !S.lab && /^[A-H]$/.test(k) && q.options.some((o) => o.key === k)) { e.preventDefault(); return choose(k); }
       if (/^[1-8]$/.test(k) && auto && q.options[+k - 1]) { e.preventDefault(); return choose(q.options[+k - 1].key); }
       if (k === "K" && $("#knBtn")) { e.preventDefault(); return $("#knBtn").click(); }
       if (k === "V" && $("#vocabBtn")) { e.preventDefault(); return $("#vocabBtn").click(); }
@@ -884,6 +894,7 @@
     updPalInfo();
   }
   function move(d) {
+    if (S.lab) return d > 0 ? hlNext() : null;
     const n = S.idx + d; if (n < 0 || n >= S.ids.length) return;
     S.idx = n; ddPick = null; saveS(); viewQuiz(); scrollTopCard();
   }
@@ -1435,34 +1446,40 @@
 
   /* ---------- lab: repeated mistakes (#/hardlab) ----------
      Every question comes back, options reshuffled, until it is answered right HL_REPS times in a row.
-     Kept apart from the normal statistics (P.hlab: r = current run of right answers). */
+     The question itself is shown by the study screen (viewQuiz) through a session of its own (HL.S). Kept apart from the normal statistics (P.hlab: r = current run of right answers). */
   let HL = null;
   const HL_REPS = 3;
   const hlStat = (id) => (P.hlab || {})[id];
   const hlRun = (id) => hlStat(id)?.r || 0;
-  // question text, with the deciding keywords highlighted once it is answered
-  function hlText(q, text, done) {
-    const kw = done ? (q.kw || []).map(([p]) => esc(p.trim()).split(/\s+/).map(reEsc).join("\\s+")) : [];
-    const html = kw.length ? esc(text).replace(new RegExp(kw.sort((a, b) => b.length - a.length).join("|"), "gi"), '<mark class="kw">$&</mark>') : esc(text);
-    return html.replace(/\n/g, "<br>");
-  }
+  // the current question with its options reshuffled
   function hlLoad() {
-    const q = BY_ID.get(HL.queue[0]);
+    const id = HL.queue[0], q = BY_ID.get(id);
     const mix = (list) => (list.length === 2 && list.includes("Yes") ? list : shuffle(list));
-    HL.q = q; HL.a = { sel: [], resp: [] }; HL.stage = "ans";
-    HL.opts = q.type === "YESNO" ? q.options : shuffle(q.options);
-    const pool = q.ix?.pool && shuffle(q.ix.pool); // same order in every box
-    HL.ixo = !q.ix ? null : q.ix.kind === "pick" ? shuffle(q.ix.options) : ixSlots(q.ix).map((it) => pool || mix(q.ix.kind === "yesno" ? ["Yes", "No"] : it.options));
+    const c = Object.assign({}, q, { options: q.type === "YESNO" ? q.options : shuffle(q.options) });
+    if (q.ix) {
+      c.ix = Object.assign({}, q.ix);
+      if (q.ix.pool) c.ix.pool = shuffle(q.ix.pool);
+      if (q.ix.options) c.ix.options = shuffle(q.ix.options);
+      if (q.ix.items) c.ix.items = q.ix.items.map((it) => (it.options ? Object.assign({}, it, { options: mix(it.options) }) : it));
+    }
+    HL.S = HL.S || { lab: HL.lab, mode: "study", title: HL_NAME[HL.lab], ids: HL.ids, flags: [], start: Date.now(), deadline: 0, submitted: false };
+    Object.assign(HL.S, { idx: HL.ids.indexOf(id), q: c, ans: {} }); ddPick = null;
   }
+  function hlShow() {
+    if (!HL.queue.length) return viewHardEnd();
+    S0 = S; S = HL.S; viewQuiz();
+  }
+  const hlKnown = () => HL.n - HL.queue.length + (hlRun(HL.queue[0]) >= HL_REPS ? 1 : 0);
+  const hlNote = (id, r) => `<p class="small muted">${r !== "c" ? "Câu này sẽ sớm quay lại và đếm lại từ đầu." : hlRun(id) >= HL_REPS ? `Bạn đã đúng ${HL_REPS} lần liên tiếp, câu này xong.` : `Còn ${HL_REPS - hlRun(id)} lần đúng nữa là xong câu này.`}</p>`;
   // the round in progress of each lab, so it survives leaving the page: P.hlrun[lab] = { queue, n, tries, bad }
   const hlSaved = (lab) => { const r = (P.hlrun || {})[lab]; return r && r.queue.length && r.queue.every((id) => BY_ID.has(id)) ? r : null; };
   function hlSave(queue) {
     if (HL.solo) return; // one question picked from the list must not replace the round
     P.hlrun = P.hlrun || {};
-    if (queue.length) P.hlrun[HL.lab] = { queue, n: HL.n, tries: HL.tries, bad: HL.bad }; else delete P.hlrun[HL.lab];
+    if (queue.length) P.hlrun[HL.lab] = { queue, ids: HL.ids, n: HL.n, tries: HL.tries, bad: HL.bad }; else delete P.hlrun[HL.lab];
     saveP();
   }
-  function hlResume(lab) { HL = Object.assign({ lab }, JSON.parse(JSON.stringify(hlSaved(lab)))); hlLoad(); go(lab + "/go"); }
+  function hlResume(lab) { HL = Object.assign({ lab }, JSON.parse(JSON.stringify(hlSaved(lab)))); HL.ids = HL.ids || HL.queue.slice(); hlLoad(); go(lab + "/go"); }
   async function hlNew(ids, lab) { if (!hlSaved(lab) || (await confirmBox("Bắt đầu lượt mới sẽ bỏ lượt đang làm dở. Số lần đúng của từng câu vẫn được giữ. Tiếp tục?"))) hlStart(ids, lab); }
   // the bar moves with every right answer, not only when a question is finished
   const hlPct = (ids) => pct(ids.reduce((n, id) => n + Math.min(hlRun(id), HL_REPS), 0), ids.length * HL_REPS);
@@ -1476,20 +1493,18 @@
   }
   const bindResume = () => $$("[data-hlr]").forEach((b) => (b.onclick = () => hlResume(b.dataset.hlr)));
   function hlStart(ids, lab = "hardlab", solo = false) {
-    HL = { lab, solo, queue: ids.slice(), n: ids.length, tries: 0, bad: {} };
+    HL = { lab, solo, ids: ids.slice(), queue: ids.slice(), n: ids.length, tries: 0, bad: {} };
     ids.forEach((id) => { if (hlRun(id) >= HL_REPS) P.hlab[id].r = 0; }); // practise a remembered question again
     hlSave(HL.queue);
     hlLoad(); go(lab + "/go");
   }
-  function hlCheck() {
-    const { q, a } = HL, ok = gradeQ(q, a);
-    HL.right = ok; HL.stage = "done"; HL.tries++;
+  function hlCheck(id, ok) {
+    HL.tries++;
     P.hlab = P.hlab || {};
-    const s = P.hlab[q.id] || { n: 0, ok: 0 };
-    s.n++; if (ok) s.ok++; else HL.bad[q.id] = (HL.bad[q.id] || 0) + 1;
-    s.r = ok ? (s.r || 0) + 1 : 0; s.last = ok ? "c" : "w"; s.t = Date.now(); P.hlab[q.id] = s; saveP();
+    const s = P.hlab[id] || { n: 0, ok: 0 };
+    s.n++; if (ok) s.ok++; else HL.bad[id] = (HL.bad[id] || 0) + 1;
+    s.r = ok ? (s.r || 0) + 1 : 0; s.last = ok ? "c" : "w"; s.t = Date.now(); P.hlab[id] = s; saveP();
     hlSave(hlAfter()); // leaving now continues with the next question
-    hlDraw();
   }
   // put the question back a few places later: soon after a miss, further away after each right answer
   function hlAfter() {
@@ -1498,11 +1513,20 @@
     return queue;
   }
   function hlNext() {
-    HL.queue = hlAfter();
-    if (HL.queue.length) hlLoad();
-    route();
+    if (showKey(HL.queue[0])) HL.queue = hlAfter();
+    else if (HL.queue.length > 1) { const [id, ...queue] = HL.queue; queue.splice(4, 0, id); HL.queue = queue; hlSave(queue); } // skipped: comes back later
+    else return toast("Đây là câu cuối cùng của lượt");
+    if (!HL.queue.length) return route();
+    hlLoad(); viewQuiz(); scrollTopCard();
   }
-  function hlDraw() { const y = scrollY; viewHardDrill(); scrollTo(0, y); }
+  // a question picked from the list beside the question comes first, the others keep their order
+  function hlJump(id) {
+    if (hlRun(id) >= HL_REPS) return toast("Câu này đã nhớ trong lượt này");
+    if (showKey(HL.queue[0])) HL.queue = hlAfter();
+    else if (HL.queue[0] === id) return;
+    HL.queue = [id, ...HL.queue.filter((x) => x !== id)]; hlSave(HL.queue);
+    hlLoad(); viewQuiz(); scrollTopCard();
+  }
 
   const HL_NAME = { hardlab: "Lab câu hay sai", restlab: "Lab các câu còn lại" };
   const hlPool = () => { const hard = hardIds(); return hard.length ? hard : wrongIds(); };
@@ -1519,7 +1543,7 @@
     return (todo.length ? todo.sort((a, b) => rank(a) - rank(b) || a - b) : ids.sort((a, b) => hlStat(a).t - hlStat(b).t)).slice(0, n);
   }
   function viewRestLab(arg) {
-    if (arg === "go" && HL && HL.lab === "restlab") return HL.queue.length ? viewHardDrill() : viewHardEnd();
+    if (arg === "go" && HL && HL.lab === "restlab") return hlShow();
     if (arg === "go" && hlSaved("restlab")) return hlResume("restlab"); // page reloaded in the middle of a round
     HL = null;
     const { d, n } = rlPrefs(), all = rlIds(0), ids = rlIds(d), next = rlNext();
@@ -1549,7 +1573,7 @@
   }
 
   function viewHardLab(arg) {
-    if (arg === "go" && HL && HL.lab === "hardlab") return HL.queue.length ? viewHardDrill() : viewHardEnd();
+    if (arg === "go" && HL && HL.lab === "hardlab") return hlShow();
     if (arg === "go" && hlSaved("hardlab")) return hlResume("hardlab"); // page reloaded in the middle of a round
     HL = null;
     const hard = hardIds(), ids = hlPool();
@@ -1571,62 +1595,6 @@
     if ($("#hlAll")) $("#hlAll").onclick = () => hlNew(ids, "hardlab");
     if ($("#hlTodo")) $("#hlTodo").onclick = () => hlNew(todo, "hardlab");
     $$("[data-hl]").forEach((b) => (b.onclick = (e) => { e.preventDefault(); hlStart([+b.dataset.hl], "hardlab", true); }));
-  }
-
-  function hlAnswers() {
-    const { q, a, stage } = HL, done = stage === "done", ix = q.ix;
-    const cls = (on, want) => (!done ? (on ? " sel" : "") : want ? " right" : on ? " wrong" : "");
-    const tr = (t) => (trOn() && hasVi(t) ? `<span class="tr">${esc(viText(t))}</span>` : "");
-    const btn = (attr, on, want, t, tag = "") => `<button class="opt lab-opt${cls(on, want)}" ${attr} ${done ? "disabled" : ""}>${tag}${esc(t)}${tr(t)}</button>`;
-    if (!ix) {
-      const ck = correctKeys(q);
-      return `${q.type === "MULTI" ? `<p class="small muted">Chọn ${ck.length} đáp án.</p>` : ""}<div class="lab-opts">${HL.opts.map((o) => btn(`data-o="${o.key}"`, a.sel.includes(o.key), ck.includes(o.key), o.text, done ? `<b>${o.key}.</b> ` : "")).join("")}</div>`;
-    }
-    if (ix.kind === "pick") return `<p class="small muted">Chọn tất cả mục cần dùng.</p><div class="area">${imgs(q.answer_area, "answer area")}</div>
-      <div class="lab-opts">${HL.ixo.map((o, j) => btn(`data-pick="${j}"`, a.resp.includes(o), ix.answer.includes(o), o)).join("")}</div>`;
-    return ixSlots(ix).map((it, i) => `<div class="hl-slot"><div class="cmp-l">${esc(it.label)}${tr(it.label)}</div>
-      <div class="lab-opts">${HL.ixo[i].map((o, j) => btn(`data-slot="${i}" data-j="${j}"`, a.resp[i] === o, it.answer === o, o)).join("")}</div></div>`).join("");
-  }
-
-  function viewHardDrill() {
-    const { q, a, stage } = HL, done = stage === "done", run = hlRun(q.id);
-    const slots = q.ix && q.ix.kind !== "pick" ? ixSlots(q.ix).length : 0;
-    const ready = slots ? a.resp.filter(Boolean).length === slots : q.ix ? a.resp.length > 0 : a.sel.length === needCount(q);
-    const single = !q.ix && q.type !== "MULTI";
-    const known = HL.n - HL.queue.length + (done && run >= HL_REPS ? 1 : 0);
-    app.innerHTML = `
-      <p class="crumb small"><a href="#/${HL.lab}">${HL_NAME[HL.lab]}</a> › Đã nhớ ${known}/${HL.n} câu</p>
-      <div class="bar" style="margin-bottom:12px"><span class="ok" style="width:${pct(known, HL.n)}%"></span></div>
-      <section class="card" id="hlCard">
-        <div class="badges"><span class="badge acc">Q${q.id}</span><span class="badge">${TYPES[q.type]}</span>
-          ${q.case ? `<button class="badge acc" data-case="${q.case}">📄 Case: ${q.case}</button>` : ""}
-          ${VI_N ? `<button class="badge" id="hlTr">🇻🇳 ${trOn() ? "Ẩn bản dịch" : "Dịch"}</button>` : ""}</div>
-        <div class="stem">${q.stem.map((b) => (typeof b === "string" ? `<p>${hlText(q, b, done)}</p>${trOn() && hasVi(b) ? `<p class="tr">${esc(viText(b)).replace(/\n/g, "<br>")}</p>` : ""}` : blocks([b]))).join("")}</div>
-        <div class="hl-step"><b>${done ? "Kết quả" : "Chọn đáp án"}</b>
-          <span class="hl-run small muted">Đúng liên tiếp ${Array.from({ length: HL_REPS }, (_, i) => `<i class="${i < run ? "on" : ""}"></i>`).join("")} ${Math.min(run, HL_REPS)}/${HL_REPS}</span></div>
-        ${hlAnswers()}
-        ${stage === "ans" && !single ? `<button class="btn primary" id="hlGo" ${ready ? "" : "disabled"}>Kiểm tra</button>` : ""}
-        ${done ? `<div class="verdict ${HL.right ? "ok" : "bad"}">${!HL.right ? "✗ Chưa đúng. Câu này sẽ sớm quay lại và đếm lại từ đầu." : run >= HL_REPS ? `✓ Chính xác. Bạn đã đúng ${HL_REPS} lần liên tiếp, câu này xong.` : `✓ Chính xác. Còn ${HL_REPS - run} lần đúng nữa.`}</div>
-          ${HL.right ? "" : compareHtml(q, a)}
-          <div class="row" style="margin:12px 0"><button class="btn primary" id="hlNext">${known === HL.n ? "Xem kết quả" : "Tiếp →"}</button></div>
-          ${solHtml(q)}` : ""}
-      </section>`;
-    if ($("#hlTr")) $("#hlTr").onclick = () => { prefs.tr = !prefs.tr; savePrefs(); hlDraw(); };
-    if (stage === "ans") {
-      $$("[data-o]", app).forEach((b) => (b.onclick = () => {
-        const k = b.dataset.o;
-        if (single) { a.sel = [k]; return hlCheck(); }
-        a.sel = a.sel.includes(k) ? a.sel.filter((x) => x !== k) : [...a.sel, k]; hlDraw();
-      }));
-      $$("[data-pick]", app).forEach((b) => (b.onclick = () => { const o = HL.ixo[+b.dataset.pick]; a.resp = a.resp.includes(o) ? a.resp.filter((x) => x !== o) : [...a.resp, o]; hlDraw(); }));
-      $$("[data-slot]", app).forEach((b) => (b.onclick = () => {
-        const i = +b.dataset.slot, o = HL.ixo[i][+b.dataset.j];
-        if (q.ix.pool && !q.ix.reuse) a.resp.forEach((v, k) => { if (v === o) a.resp[k] = null; });
-        a.resp[i] = o; hlDraw();
-      }));
-      if ($("#hlGo")) $("#hlGo").onclick = hlCheck;
-    }
-    if (done) $("#hlNext").onclick = hlNext;
   }
 
   function viewHardEnd() {
@@ -3104,7 +3072,7 @@
   }
   function refreshVocabViews() {
     const h = location.hash;
-    if (h.startsWith("#/quiz") && S) { const y = scrollY; viewQuiz(); scrollTo(0, y); }
+    if (S && (h.startsWith("#/quiz") || S.lab)) { const y = scrollY; viewQuiz(); scrollTo(0, y); }
     else if (h.startsWith("#/vocab")) viewVocab("");
     if ($("#caseDlg").open && $("#caseBody").dataset.case) openCase($("#caseBody").dataset.case, true);
   }
