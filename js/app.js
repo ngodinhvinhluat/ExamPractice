@@ -117,7 +117,7 @@
     const orig = q.explanation.length ? blocks(q.explanation) : '<p class="muted">Tài liệu gốc không có giải thích cho câu này.</p>';
     const oldRefs = (q.refs || []).filter((u) => !(q.solRefs || []).includes(u));
     const refs = [...(q.solRefs || []), ...oldRefs];
-    const refList = refs.length ? `<div class="label">Tài liệu Microsoft Learn</div><ul class="refs">${refs.map((u) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(learnTitle(u))}</a></li>`).join("")}</ul>` : "";
+    const refList = refs.length ? `<div class="label">Tài liệu Microsoft Learn</div><ul class="refs">${refs.map((u) => `<li><a href="${esc(u)}" target="_blank" rel="noopener">${esc(learnTitle(u))}</a>${LQ[u] ? `<div class="small muted">Tìm trên Learn: <a href="${esc(learnUrl(LQ[u]))}" target="_blank" rel="noopener">${esc(LQ[u])}</a></div>` : ""}</li>`).join("")}</ul>` : "";
     if (!q.sol) return `${kwListHtml(q)}<div class="label">Giải thích</div><div class="expl">${orig}</div>${refList}`;
     const warn = q.warn ? `<div class="sol-warn"><strong>⚠ Lưu ý về đáp án:</strong> ${inl(q.warn)}${q.origAnswer ? ` <span class="muted">(Đáp án gốc: ${esc(q.origAnswer.join(", "))})</span>` : ""}</div>` : "";
     const topics = (q.topics || []).filter((t) => KN_BY.has(t));
@@ -291,7 +291,7 @@
     $$(".nav a").forEach((a) => a.classList.toggle("on", a.dataset.nav === (view || "home") || (view === "quiz" && S && a.dataset.nav === S.mode) || (view === "vocab" && a.dataset.nav === "study") || (view === "idlab" && a.dataset.nav === "lab")));
     hideVpop(); hideKwPop(); hideSelBtn(); rebuildGL();
     window.scrollTo(0, 0);
-    if (view !== "quiz") hideKn();
+    if (view !== "quiz") { hideKn(); hideLearn(); }
     if (view === "hardlab") { $('.nav a[data-nav="lab"]')?.classList.add("on"); return viewHardLab(arg); }
     if (view === "cards") return viewCards(arg);
     if (view === "study" || view === "exam") return viewSetup(view);
@@ -401,7 +401,7 @@
   function defaultCfg(mode) {
     return {
       domains: [1, 2, 3, 4], types: Object.keys(TYPES), source: "all", cases: "include", kw: "",
-      order: mode === "exam" ? "random" : "id", count: mode === "exam" ? 50 : 0, minutes: 100, weighted: true,
+      order: mode === "exam" ? "random" : "id", count: mode === "exam" ? 50 : 0, minutes: 100, weighted: true, learn: true,
     };
   }
   function filterPool(cfg) {
@@ -483,7 +483,8 @@
           <fieldset><legend>Tìm theo từ khóa hoặc số câu</legend><input type="search" name="kw" value="${esc(cfg.kw)}" placeholder="vd: FSLogix, MSIX, 125"></fieldset>
           <fieldset><legend>Số câu</legend><div class="row"><input type="number" name="count" min="0" value="${cfg.count}"><span class="muted small">0 = tất cả câu phù hợp</span></div></fieldset>
           ${exam ? `<fieldset><legend>Thời gian</legend><div class="row"><input type="number" name="minutes" min="1" value="${cfg.minutes}"><span class="muted small">phút (đề thật: 100 phút)</span></div></fieldset>
-          <fieldset><legend>Phân bổ</legend><label class="chip"><input type="checkbox" name="weighted" ${cfg.weighted ? "checked" : ""}>Chia số câu theo trọng số domain của đề thật</label></fieldset>` : ""}
+          <fieldset><legend>Phân bổ</legend><label class="chip"><input type="checkbox" name="weighted" ${cfg.weighted ? "checked" : ""}>Chia số câu theo trọng số domain của đề thật</label></fieldset>
+          <fieldset><legend>Microsoft Learn</legend><label class="chip"><input type="checkbox" name="learn" ${cfg.learn ? "checked" : ""}>Cho tra Learn khi làm bài, đồng hồ vẫn chạy (như thi thật)</label></fieldset>` : ""}
         </div>
         <div class="row" style="margin-top:6px"><span id="poolInfo" class="match"></span><span class="spacer"></span>
           <button type="button" class="btn ghost" id="resetCfg">Mặc định</button>
@@ -495,7 +496,7 @@
       return {
         domains: fd.getAll("domains").map(Number), types: fd.getAll("types"), source: fd.get("source"), cases: fd.get("cases"),
         order: fd.get("order"), kw: fd.get("kw") || "", count: Math.max(0, +fd.get("count") || 0),
-        minutes: Math.max(1, +fd.get("minutes") || cfg.minutes), weighted: exam ? fd.get("weighted") === "on" : cfg.weighted,
+        minutes: Math.max(1, +fd.get("minutes") || cfg.minutes), weighted: exam ? fd.get("weighted") === "on" : cfg.weighted, learn: exam ? fd.get("learn") === "on" : cfg.learn,
       };
     };
     const upd = () => {
@@ -515,7 +516,7 @@
     if (!ids.length) return toast("Không có câu nào phù hợp");
     const now = Date.now();
     const title = mode === "exam" ? `Thi thử ${ids.length} câu` : ({ new: "Câu chưa làm", wrong: "Ôn câu sai", hard: "Câu hay sai", book: "Câu đánh dấu", seq: "Câu thứ tự & quy trình" }[cfg.source] || "Học") + ` (${ids.length} câu)`;
-    S = { mode, title, ids, idx: 0, ans: {}, flags: [], start: now, deadline: mode === "exam" ? now + cfg.minutes * 60000 : 0, submitted: false };
+    S = { mode, title, ids, idx: 0, ans: {}, flags: [], start: now, deadline: mode === "exam" ? now + cfg.minutes * 60000 : 0, submitted: false, learn: mode !== "exam" || cfg.learn !== false };
     saveS(); go("quiz");
   }
 
@@ -565,6 +566,7 @@
         ${GL.length ? `<button class="btn ${vocabOn() ? "on" : ""}" id="vocabBtn" title="Bật/tắt gạch chân từ vựng (phím V)">Aa Từ vựng</button>` : ""}
         ${q.kw && knAllowed() && !key ? `<button class="btn ${prefs.kw ? "on" : ""}" id="kwBtn" title="Tô sáng từ khóa quyết định đáp án ngay khi đọc đề (phím H). Sau khi kiểm tra, từ khóa luôn được tô kèm giải thích.">🔑 Gợi ý từ khóa</button>` : ""}
         ${knAllowed() ? `<button class="btn ${prefs.kn ? "on" : ""}" id="knBtn" title="Mở/ẩn panel kiến thức bên cạnh (phím K)">📘 Kiến thức</button>` : ""}
+        ${learnAllowed() ? `<button class="btn ${LD.open ? "on" : ""}" id="learnBtn" title="Tra Microsoft Learn như trong phòng thi (phím L)">📖 Microsoft Learn</button>` : ""}
         ${S.mode === "study" ? `<button class="btn" id="finish">Kết thúc</button>` : ""}
       </div>
       <div class="quiz">
@@ -606,7 +608,7 @@
           <div class="legend">${exam && !S.submitted
             ? `<span><i style="background:var(--accent-soft);border-color:var(--accent)"></i>Đã trả lời</span><span><i style="background:var(--warn)"></i>Gắn cờ</span>`
             : `<span><i style="background:var(--ok-soft);border-color:var(--ok)"></i>Đúng</span><span><i style="background:var(--bad-soft);border-color:var(--bad)"></i>Sai</span>`}</div>
-          <div class="kbd">${ix ? (q.ix.kind === "drag" || q.ix.kind === "order" ? "Kéo thả, hoặc bấm một lựa chọn rồi bấm vào ô · " : "") : "<kbd>A</kbd>–<kbd>F</kbd> chọn · "}<kbd>Enter</kbd> kiểm tra/tiếp · <kbd>←</kbd><kbd>→</kbd> chuyển câu · <kbd>S</kbd> đánh dấu${exam ? " · <kbd>R</kbd> gắn cờ" : ""}${GL.length ? " · <kbd>V</kbd> gạch chân từ vựng" : ""}${q.kw && knAllowed() && !key ? " · <kbd>H</kbd> gợi ý từ khóa" : ""}${VI_N ? " · <kbd>T</kbd> bản dịch" : ""}</div>
+          <div class="kbd">${ix ? (q.ix.kind === "drag" || q.ix.kind === "order" ? "Kéo thả, hoặc bấm một lựa chọn rồi bấm vào ô · " : "") : "<kbd>A</kbd>–<kbd>F</kbd> chọn · "}<kbd>Enter</kbd> kiểm tra/tiếp · <kbd>←</kbd><kbd>→</kbd> chuyển câu · <kbd>S</kbd> đánh dấu${exam ? " · <kbd>R</kbd> gắn cờ" : ""}${GL.length ? " · <kbd>V</kbd> gạch chân từ vựng" : ""}${q.kw && knAllowed() && !key ? " · <kbd>H</kbd> gợi ý từ khóa" : ""}${VI_N ? " · <kbd>T</kbd> bản dịch" : ""}${learnAllowed() ? " · <kbd>L</kbd> Microsoft Learn" : ""}</div>
         </aside>
       </div>`;
     bindQuiz(q, a);
@@ -621,7 +623,10 @@
     if ($("#kwBtn")) $("#kwBtn").onclick = () => { prefs.kw = !prefs.kw; savePrefs(); viewQuiz(); toast(prefs.kw ? "Đã bật gợi ý từ khóa trước khi trả lời" : "Đã tắt gợi ý từ khóa. Từ khóa vẫn hiện sau khi kiểm tra"); };
     if ($("#vocabBtn")) $("#vocabBtn").onclick = () => { prefs.vocab = !vocabOn(); savePrefs(); viewQuiz(); toast(vocabOn() ? "Đã bật gạch chân từ vựng" : "Đã tắt gạch chân từ vựng"); };
     updPalInfo();
-    if (knAllowed() && prefs.kn) openKn(q.topics || [], null, q.id, true); else hideKn();
+    if (S.lk && (S.lk.id !== id || key)) stopLookup();
+    if (LD.open && learnAllowed()) { hideKn(); renderLearn(); } else if (LD.open) hideLearn();
+    if (!LD.open && knAllowed() && prefs.kn) openKn(q.topics || [], null, q.id, true); else hideKn();
+    if ($("#learnBtn")) $("#learnBtn").onclick = () => (LD.open ? hideLearn() : openLearn());
     if ($("#knBtn")) $("#knBtn").onclick = () => (prefs.kn ? closeKn() : openKn(q.topics || [], null, q.id));
     if (exam && !S.submitted) startTimer();
   }
@@ -729,6 +734,7 @@
       if (k === "V" && $("#vocabBtn")) { e.preventDefault(); return $("#vocabBtn").click(); }
       if (k === "T" && $("#trBtn")) { e.preventDefault(); return $("#trBtn").click(); }
       if (k === "H" && $("#kwBtn")) { e.preventDefault(); return $("#kwBtn").click(); }
+      if (k === "L" && $("#learnBtn")) { e.preventDefault(); return $("#learnBtn").click(); }
       if (k === "ARROWRIGHT") { e.preventDefault(); return move(1); }
       if (k === "ARROWLEFT") { e.preventDefault(); return move(-1); }
       if (k === "ENTER") { e.preventDefault(); return next(); }
@@ -846,6 +852,7 @@
       if (!(await confirmBox(msg)) || S.submitted) return;
     }
     clearInterval(timerH);
+    stopLookup();
     S.submitted = true; S.end = Math.min(Date.now(), S.deadline); S.idx = 0;
     S.ids.forEach((x) => { const q = BY_ID.get(x); if (isAuto(q)) record(x, gradeQ(q, A(x)), wrongPicks(q, A(x))); });
     const sum = summary();
@@ -865,6 +872,7 @@
   }
 
   function finishStudy() {
+    stopLookup();
     S.submitted = true; saveS(); go("result");
   }
 
@@ -898,6 +906,7 @@
         ${doms.map((x) => `<tr><td>D${x.d}: ${DOMAIN_SHORT[x.d]}</td><td class="tnum">${x.n}</td><td class="tnum">${x.c}</td><td class="tnum">${x.w}${x.p ? ` <span class="muted">(+${x.p} chờ)</span>` : ""}</td>
           <td style="min-width:120px"><div class="bar"><span class="ok" style="width:${pct(x.c, x.n)}%"></span><span class="bad" style="width:${pct(x.w, x.n)}%"></span></div><span class="small tnum">${pct(x.c, x.c + x.w)}%</span></td></tr>`).join("")}
       </table></div></div>
+      ${learnResult(sum)}
       <div class="card">
         <div class="row" style="margin-bottom:8px"><h3 style="margin:0">Danh sách câu</h3><span class="spacer"></span>
           ${[["all", "Tất cả"], ["w", "Sai"], ...(sum.p ? [["p", "Chờ tự chấm"]] : []), ["c", "Đúng"]].map(([k, v]) => `<button class="btn ${filt === k ? "on" : ""}" data-f="${k}">${v}</button>`).join("")}</div>
@@ -980,6 +989,7 @@
   function hideKn() { const el = $("#knPanel"); if (el) el.hidden = true; document.body.classList.remove("kp-on"); }
   function closeKn() { prefs.kn = false; savePrefs(); hideKn(); $("#knBtn")?.classList.remove("on"); }
   function openKn(topics, tid, qid, keep) {
+    if (LD.open) hideLearn();
     topics = (topics || []).filter((t) => KN_BY.has(t));
     const same = KP.qid === qid && KP.topics.join() === topics.join();
     KP.topics = topics; KP.qid = qid;
@@ -1038,6 +1048,165 @@
     const s = e.target.closest("[data-kp-sec]");
     if (s && s.value) { document.getElementById("kp-" + s.value)?.scrollIntoView({ block: "start" }); s.value = ""; }
   });
+
+  /* ---------- Microsoft Learn next to the question, as in the real exam ----------
+     Learn cannot be embedded, so it opens in a window placed over the right half of the
+     screen (a new tab on phones and inside a sandboxed frame). The dock keeps the search
+     box and measures how long each question's lookup takes: S.lu[id] = { n, ms, hit }. */
+  const LQ = DATA.learnq || {};
+  const LEARN = "https://learn.microsoft.com/en-us/";
+  const LK_SLOW = 2 * 60000, LK_MAX = 10 * 60000; // study lookups left running are capped
+  const LD = { open: false, sig: "", hist: [], win: null, h: null };
+  const learnUrl = (t) => (t.trim() ? `${LEARN}search/?terms=${encodeURIComponent(t.trim())}` : LEARN);
+  const learnAllowed = () => S && !S.submitted && S.learn !== false;
+  const framed = (() => { try { return window.self !== window.top; } catch { return true; } })();
+  const canSplit = () => !framed && innerWidth >= 1100;
+  const lkMs = () => (S && S.lk ? Math.min(Math.max(0, Math.min(Date.now(), S.deadline || Infinity) - S.lk.t), S.mode === "exam" ? Infinity : LK_MAX) : 0);
+  function startLookup() {
+    const id = S.ids[S.idx];
+    if (S.lk || !learnAllowed() || showKey(id)) return;
+    S.lk = { id, t: Date.now() }; saveS();
+  }
+  function stopLookup() {
+    if (!S || !S.lk) return;
+    const { id } = S.lk, ms = lkMs();
+    S.lu = S.lu || {};
+    const u = (S.lu[id] = S.lu[id] || { n: 0, ms: 0 });
+    u.n += 1; u.ms += ms; S.lk = null; saveS();
+  }
+  const luTotal = () => { const v = Object.values((S && S.lu) || {}); return { n: v.length, ms: v.reduce((a, x) => a + x.ms, 0) }; };
+  function hideLearn() {
+    stopLookup(); clearInterval(LD.h); LD.open = false; LD.sig = ""; LD.hist = [];
+    const el = $("#learnDock"); if (el) el.hidden = true;
+    document.body.classList.remove("ld-on", "ld-split");
+    $("#learnBtn")?.classList.remove("on");
+  }
+  function learnStatus() {
+    const el = $("#ldStatus"); if (!el || !S) return;
+    const id = S.ids[S.idx], on = !!S.lk, u = (S.lu || {})[id], ms = lkMs(), all = luTotal();
+    el.className = "ld-status" + (on ? (ms > LK_SLOW ? " slow" : " run") : "");
+    $("#ldTxt").textContent = on ? `Đang tra Q${S.lk.id}: ${fmtTime(ms)}${ms > LK_SLOW ? (S.mode === "exam" ? " · quá 2 phút, nên gắn cờ rồi làm câu khác" : " · quá 2 phút") : ""}`
+      : showKey(id) ? "Câu này đã có đáp án, không tính giờ tra nữa."
+      : u ? `Q${id} đã tra ${fmtTime(u.ms)}` : "Giờ tra bắt đầu tính khi bạn mở Learn.";
+    $("#ldDone").hidden = !on;
+    $("#ldAll").textContent = all.n ? `Phiên này: đã tra ${all.n} câu, hết ${fmtTime(all.ms)}` : "";
+    $("#ldWin").hidden = !(LD.win && !LD.win.closed);
+  }
+  function openLearn() {
+    LD.open = true;
+    if (prefs.kn) closeKn(); else hideKn();
+    $("#learnBtn")?.classList.add("on");
+    renderLearn();
+    if (innerWidth >= 1100) $("#ldQ")?.focus();
+  }
+  function renderLearn() {
+    let el = $("#learnDock");
+    if (!el) { el = document.createElement("aside"); el.id = "learnDock"; el.className = "kn-panel ld"; el.setAttribute("aria-label", "Microsoft Learn"); document.body.appendChild(el); bindLearn(el); }
+    const q = BY_ID.get(S.ids[S.idx]), exam = S.mode === "exam", split = canSplit();
+    document.body.classList.add("ld-on"); document.body.classList.toggle("ld-split", split);
+    el.hidden = false;
+    clearInterval(LD.h); LD.h = setInterval(learnStatus, 1000);
+    const sig = `${S.start}-${q.id}`;
+    if (LD.sig === sig) return learnStatus();
+    LD.sig = sig;
+    const hints = [...new Set((q.solRefs || []).map((u) => LQ[u]).filter(Boolean))];
+    el.innerHTML = `
+      <div class="kp-head"><strong class="kp-title">📖 Microsoft Learn</strong>
+        <button class="btn" id="ldWin" hidden title="Cửa sổ Learn bị trang này che thì bấm vào đây">Đưa Learn lên trước</button>
+        <button class="icon-btn" id="ldClose" title="Đóng (phím L)" aria-label="Đóng">✕</button></div>
+      <div id="ldStatus" class="ld-status"><span id="ldTxt" class="tnum"></span><button class="btn" id="ldDone" hidden>Tra xong</button></div>
+      <form class="ld-search" id="ldForm"><input type="search" id="ldQ" placeholder="Từ khóa tiếng Anh, vd: FSLogix Cloud Cache" aria-label="Từ khóa tìm trên Microsoft Learn" autocomplete="off">
+        <a class="btn primary" id="ldGo" data-lw href="${LEARN}" target="_blank" rel="noopener">Tìm</a></form>
+      <div class="kp-body">
+        <p class="small"><a data-lw href="${LEARN}" target="_blank" rel="noopener">Trang chủ Learn</a>${exam ? "" : ` · <a data-lw href="${LEARN}azure/virtual-desktop/" target="_blank" rel="noopener">Tài liệu Azure Virtual Desktop</a> · <a data-lw href="${LEARN}fslogix/" target="_blank" rel="noopener">Tài liệu FSLogix</a>`}</p>
+        <div id="ldHist"></div>
+        ${exam ? "" : `
+          ${hints.length ? `<details class="orig"><summary>💡 Gợi ý từ khóa nên gõ</summary><p class="small muted">Thử tự nghĩ từ khóa trước. Bấm để điền vào ô tìm.</p><div class="chips">${hints.map((h) => `<button class="chip" data-ldq="${esc(h)}">${esc(h)}</button>`).join("")}</div></details>` : ""}
+          <div class="label">Kiểm tra trang bạn tìm được</div>
+          <form class="ld-search" id="ldChk"><input type="text" inputmode="url" id="ldUrl" placeholder="Dán link learn.microsoft.com vào đây" aria-label="Link trang bạn tìm được" autocomplete="off"><button class="btn">So</button></form>
+          <div id="ldRes" class="small" role="status"></div>`}
+        <p class="small muted" id="ldAll"></p>
+        <details class="orig" ${exam ? "" : "open"}><summary>Quy định khi thi thật</summary><ul class="small">
+          <li>Bấm nút Microsoft Learn ở cột bên trái, Learn mở ở nửa phải màn hình. Mở được nhiều tab.</li>
+          <li>Đồng hồ vẫn chạy và không được cộng thêm giờ. Chỉ nên tra vài câu cần một chi tiết cụ thể.</li>
+          <li>Không vào được Q&amp;A, Practice Assessments, hồ sơ cá nhân và trang ngoài learn.microsoft.com.</li>
+          <li>Ctrl+F (Mac: Command+F) dùng được trong trang Learn, không dùng được trong cửa sổ câu hỏi.</li>
+          <li>Đóng cửa sổ Learn là mất lịch sử tìm kiếm.</li></ul>
+          <p class="small"><a href="${LEARN}credentials/support/exam-duration-exam-experience" target="_blank" rel="noopener">Nguồn: Microsoft, Exam duration and exam experience</a></p></details>
+      </div>`;
+    learnHist(); learnStatus();
+  }
+  function learnHist() {
+    const el = $("#ldHist"); if (!el) return;
+    el.innerHTML = LD.hist.length ? `<div class="label">Đã tìm</div><div class="chips">${LD.hist.map((h) => `<a class="chip" data-lw data-term="${esc(h)}" href="${esc(learnUrl(h))}" target="_blank" rel="noopener">${esc(h)}</a>`).join("")}</div>` : "";
+  }
+  const learnPath = (s) => {
+    try {
+      const u = new URL(/^https?:/i.test(s.trim()) ? s.trim() : "https://" + s.trim());
+      if (!/^(learn|docs)\.microsoft\.com$/i.test(u.hostname)) return null;
+      return u.pathname.toLowerCase().replace(/^\/[a-z]{2}-[a-z]{2}(?=\/|$)/, "").replace(/\/+$/, "") || "/";
+    } catch { return null; }
+  };
+  function learnCheck(raw) {
+    const q = BY_ID.get(S.ids[S.idx]), p = learnPath(raw), out = $("#ldRes");
+    const say = (cls, t) => { out.className = "small ld-res " + cls; out.textContent = t; };
+    if (!raw.trim()) return say("", "");
+    if (p === null) return say("bad", "Link này không thuộc learn.microsoft.com. Khi thi thật, trang ngoài Learn bị chặn.");
+    if (/^\/answers(\/|$)/.test(p) || /\/practice(\/|$)/.test(p)) return say("bad", "Q&A và Practice Assessments bị chặn khi thi thật. Hãy tìm trong phần tài liệu.");
+    if (![...(q.solRefs || []), ...(q.refs || [])].some((u) => learnPath(u) === p))
+      return say("warn", "Không trùng trang mà lời giải dẫn. Trang này vẫn có thể đúng, vì Learn có nhiều trang cùng nội dung và có trang đã đổi địa chỉ. Hãy trả lời rồi so với lời giải.");
+    const timed = !showKey(q.id);
+    stopLookup();
+    if (timed) { S.lu = S.lu || {}; (S.lu[q.id] = S.lu[q.id] || { n: 0, ms: 0 }).hit = 1; saveS(); }
+    say("ok", `✓ Đúng trang mà lời giải dẫn${timed && S.lu[q.id].ms ? `, mất ${fmtTime(S.lu[q.id].ms)}` : ""}.`);
+    learnStatus();
+  }
+  function bindLearn(el) {
+    const setGo = () => { $("#ldGo").href = learnUrl($("#ldQ").value); };
+    el.addEventListener("input", (e) => { if (e.target.id === "ldQ") setGo(); });
+    el.addEventListener("submit", (e) => { e.preventDefault(); if (e.target.id === "ldForm") { setGo(); $("#ldGo").click(); } else learnCheck($("#ldUrl").value); });
+    el.addEventListener("click", (e) => {
+      if (e.target.closest("#ldClose")) return hideLearn();
+      if (e.target.closest("#ldDone")) { stopLookup(); return learnStatus(); }
+      if (e.target.closest("#ldWin")) { LD.win.focus(); return; }
+      const h = e.target.closest("[data-ldq]");
+      if (h) { $("#ldQ").value = h.dataset.ldq; setGo(); $("#ldQ").focus(); return; }
+      const a = e.target.closest("a[data-lw]");
+      if (!a) return;
+      startLookup();
+      const term = a.id === "ldGo" ? $("#ldQ").value.trim() : a.dataset.term || "";
+      if (term) LD.hist = [term, ...LD.hist.filter((x) => x !== term)].slice(0, 8);
+      if (canSplit()) {
+        // cover the dock below its search box, so the question, the timer and the search box stay visible
+        const top = Math.round($("#ldForm").getBoundingClientRect().bottom), w = Math.round(innerWidth / 2);
+        const f = `popup,width=${w},height=${Math.max(400, innerHeight - top)},left=${Math.round(screenX + outerWidth - w)},top=${Math.round(screenY + outerHeight - innerHeight + top)}`;
+        const win = window.open(a.href, "az140learn", f);
+        if (win) { e.preventDefault(); LD.win = win; win.focus(); }
+      }
+      // after the browser has followed the link: this replaces the clicked history chip
+      setTimeout(() => { learnHist(); learnStatus(); });
+    });
+  }
+  // answering ends the lookup
+  const lkEnd = (e) => { if (S && S.lk && e.target.closest("#qcard .opt, #qcard select, #qcard input, #qcard textarea, #qcard .dd-item, #qcard .dd-slot")) { stopLookup(); learnStatus(); } };
+  document.addEventListener("click", lkEnd, true);
+  document.addEventListener("change", lkEnd, true);
+  document.addEventListener("dragstart", lkEnd, true);
+
+  function learnResult(sum) {
+    const rows = sum.rs.map((x, i) => ({ ...x, i, u: (S.lu || {})[x.q.id] })).filter((x) => x.u && x.u.n).sort((a, b) => b.u.ms - a.u.ms);
+    if (!rows.length) return "";
+    const ms = rows.reduce((a, x) => a + x.u.ms, 0), ok = rows.filter((x) => x.r === "c").length, slow = rows.filter((x) => x.u.ms > LK_SLOW).length;
+    const rest = sum.rs.filter((x) => !((S.lu || {})[x.q.id] || {}).n && (x.r === "c" || x.r === "w"));
+    const dur = S.mode === "exam" ? S.end - S.start : 0;
+    return `<div class="card"><h3>Tra cứu Microsoft Learn</h3>
+      <p class="tnum">Tra ${rows.length} câu, hết ${fmtTime(ms)}${dur ? ` (${pct(ms, dur)}% thời gian làm bài)` : ""}, trung bình ${fmtTime(ms / rows.length)} một câu. Đúng ${ok}/${rows.length} câu có tra${rest.length ? `, ${rest.filter((x) => x.r === "c").length}/${rest.length} câu không tra` : ""}.${slow ? ` <b class="bad-t">${slow} câu tra quá 2 phút.</b>` : ""}</p>
+      <div class="tbl-wrap"><table><tr><th>Câu</th><th>Giờ tra</th><th>Kết quả</th><th>Từ khóa nên gõ</th></tr>
+      ${rows.map((x) => `<tr><td><a href="#" data-go="${x.i}">Q${x.q.id}</a></td><td class="tnum ${x.u.ms > LK_SLOW ? "bad-t" : ""}">${fmtTime(x.u.ms)}</td>
+        <td>${x.r === "c" ? '<span class="pill ok">Đúng</span>' : x.r === "w" ? '<span class="pill bad">Sai</span>' : '<span class="pill">Chưa làm</span>'}${x.u.hit ? ' <span class="small muted">tìm đúng trang</span>' : ""}</td>
+        <td class="small">${[...new Set((x.q.solRefs || []).map((u) => LQ[u]).filter(Boolean))].map((t) => `<a href="${esc(learnUrl(t))}" target="_blank" rel="noopener">${esc(t)}</a>`).join("<br>")}</td></tr>`).join("")}
+      </table></div></div>`;
+  }
 
   /* ---------- flashcards with spaced repetition (Leitner boxes) ---------- */
   const CARDS = DATA.cards || [];
