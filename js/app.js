@@ -1458,10 +1458,11 @@
   const hlRun = (id) => hlStat(id)?.r || 0;
   // run inside the round on screen: "Luyện ghi nhớ" (#/memo) counts by itself, so it never resets what the labs remember
   const hlCur = (id) => (HL.runs ? HL.runs[id] || 0 : hlRun(id));
-  // how many unfinished questions take turns; a new one joins when one is finished
-  const hlWin = () => Math.min(50, Math.max(2, Math.round(+prefs.hlw) || 6));
-  const hlWinBox = () => `<div class="row"><input type="number" id="hlWin" min="2" max="50" value="${hlWin()}" aria-label="Số câu xoay vòng"><span class="muted small">câu lặp lại xen kẽ nhau. Xong câu nào thì câu mới vào thay.</span></div>`;
-  const bindWin = () => { const el = $("#hlWin"); if (el) el.onchange = () => { prefs.hlw = +el.value; prefs.hlw = hlWin(); el.value = prefs.hlw; savePrefs(); }; };
+  // how many unfinished questions take turns; a new one joins when one is finished.
+  // 0 = the box is empty: the gap grows by itself (4 questions after the first right answer, 8 after the second)
+  const hlWin = () => (+prefs.hlw > 0 ? Math.min(50, Math.max(2, Math.round(+prefs.hlw))) : 0);
+  const hlWinBox = () => `<div class="row"><input type="number" id="hlWin" min="2" max="50" value="${hlWin() || ""}" placeholder="Tự động" aria-label="Số câu xoay vòng"><span class="muted small">Để trống = tự thay đổi: câu đúng quay lại sau 4 rồi 8 câu khác. Nhập số = đúng chừng đó câu lặp lại xen kẽ.</span></div>`;
+  const bindWin = () => { const el = $("#hlWin"); if (el) el.onchange = () => { prefs.hlw = +el.value; prefs.hlw = hlWin(); el.value = prefs.hlw || ""; savePrefs(); }; };
   // the current question with its options reshuffled
   function hlLoad() {
     const id = HL.queue[0], q = BY_ID.get(id);
@@ -1522,15 +1523,15 @@
     }
     hlSave(hlAfter()); // leaving now continues with the next question
   }
-  // put the question back: soon after a miss, else behind the others of its group (the first hlWin() of the queue)
+  // put the question back: soon after a miss, else behind the others of its group (the first hlWin() of the queue), or further away each time when no number is set
   function hlAfter() {
-    const [id, ...queue] = HL.queue, r = hlCur(id);
-    if (r < HL_REPS) queue.splice(r ? hlWin() - 1 : Math.min(2, hlWin() - 1), 0, id);
+    const [id, ...queue] = HL.queue, r = hlCur(id), w = hlWin();
+    if (r < HL_REPS) queue.splice(!r ? (w === 2 ? 1 : 2) : w ? w - 1 : r * 4, 0, id);
     return queue;
   }
   function hlNext() {
     if (showKey(HL.queue[0])) HL.queue = hlAfter();
-    else if (HL.queue.length > 1) { const [id, ...queue] = HL.queue; queue.splice(hlWin() - 1, 0, id); HL.queue = queue; hlSave(queue); } // skipped: comes back later
+    else if (HL.queue.length > 1) { const [id, ...queue] = HL.queue; queue.splice(hlWin() ? hlWin() - 1 : 4, 0, id); HL.queue = queue; hlSave(queue); } // skipped: comes back later
     else return toast("Đây là câu cuối cùng của lượt");
     if (!HL.queue.length) return route();
     hlLoad(); viewQuiz(); scrollTopCard();
