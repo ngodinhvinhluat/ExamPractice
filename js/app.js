@@ -57,7 +57,12 @@
     P.bookmarks = isBook(id) ? P.bookmarks.filter((x) => x !== id) : [...P.bookmarks, id];
     saveP();
   }
-  const wrongIds = () => QS.filter((q) => stat(q.id)?.last === "w").map((q) => q.id);
+  const lastWrong = () => QS.filter((q) => stat(q.id)?.last === "w").map((q) => q.id);
+  // wrong questions still to review, from every session: stat.m = when a lab or "Luyện ghi nhớ" finished the question; a newer miss brings it back
+  const wrongIds = () => lastWrong().filter((id) => !(stat(id).m >= (stat(id).t || 0)));
+  // questions finished in a lab before stat.m existed
+  const markKnown = () => Object.entries(P.hlab || {}).forEach(([id, h]) => { const s = stat(id); if (s && !s.m && h.r >= 3) s.m = h.t; });
+  markKnown();
   // "Câu hay sai": wrong at least 3 times and right less than half the time, most wrong first
   const nWrong = (id) => (stat(id) ? stat(id).n - stat(id).c : 0);
   const isHard = (id) => nWrong(id) >= 3 && stat(id).c * 2 < stat(id).n;
@@ -366,6 +371,21 @@
   const go = (h) => { if (location.hash === "#/" + h) route(); else location.hash = "#/" + h; };
   window.addEventListener("hashchange", route);
 
+  // On claude.ai a page may not download by itself: the viewer saves the file for it. Elsewhere a plain link does.
+  const DL = window.claude?.use ? window.claude.use("downloads").catch(() => null) : null;
+  async function exportFile() {
+    const d = new Date(), two = (n) => String(n).padStart(2, "0");
+    const name = `az140-tien-do-${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}.json`, data = JSON.stringify(P, null, 1);
+    if (DL) {
+      const dl = await DL;
+      if (!dl) return toast("Chưa lưu được file ở cửa sổ này. Hãy mở trang trên trình duyệt rồi thử lại");
+      try { await dl.save({ filename: name, data }); toast("Đã xuất file tiến độ"); }
+      catch (err) { toast(err?.code === "declined" ? "Chưa lưu file vì bạn chưa xác nhận" : err?.code === "rate_limited" ? "Đang có một hộp lưu file khác, thử lại sau ít giây" : "Không lưu được file, hãy thử mở trang trên trình duyệt"); }
+      return;
+    }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], { type: "application/json" })); a.download = name; a.click(); URL.revokeObjectURL(a.href);
+  }
+
   /* ---------- home ---------- */
   function viewHome() {
     const seen = QS.filter((q) => stat(q.id));
@@ -393,6 +413,7 @@
       <div class="row">
         <button class="btn primary lg" data-q="study-new">Học câu chưa làm</button>
         <button class="btn lg" data-q="wrong" ${wrong ? "" : "disabled"}>Ôn ${wrong} câu sai</button>
+        <button class="btn lg" data-q="memo" ${wrong ? "" : "disabled"} title="Gom câu sai của mọi phiên vào một lượt Luyện ghi nhớ">Ghi nhớ ${wrong} câu sai</button>
         <button class="btn lg" data-q="hard" ${hard.length ? "" : "disabled"} title="Câu sai từ 3 lần trở lên và đúng dưới một nửa số lần làm">Câu hay sai (${hard.length})</button>
         <button class="btn lg" data-q="book" ${P.bookmarks.length ? "" : "disabled"}>Ôn câu đánh dấu</button>
         <button class="btn lg" data-q="exam50">Thi thử 50 câu · 100 phút</button>
@@ -439,13 +460,10 @@
     $$("[data-hard]").forEach((b) => (b.onclick = (e) => { e.preventDefault(); studyFrom(hard, hard.indexOf(+b.dataset.hard), "Câu hay sai"); }));
     if ($("#hardAll")) $("#hardAll").onclick = () => { viewBrowse.st = { kw: "", d: 0, t: "", s: "hard" }; };
     $$("[data-dom]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); prefs.study = Object.assign(defaultCfg("study"), { domains: [+a.dataset.dom] }); savePrefs(); go("study"); }));
-    $("#exp").onclick = () => {
-      const blob = new Blob([JSON.stringify(P, null, 1)], { type: "application/json" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "az140-tien-do.json"; a.click(); URL.revokeObjectURL(a.href);
-    };
+    $("#exp").onclick = exportFile;
     $("#imp").onchange = async (e) => {
       const f = e.target.files[0]; if (!f) return;
-      try { const d = JSON.parse(await f.text()); if (!d || typeof d.stats !== "object") throw 0; P = Object.assign({ stats: {}, bookmarks: [], exams: [], cards: {}, quiz: {}, vocab: [], mine: [], lab: {} }, d); saveP(); toast("Đã nhập tiến độ"); route(); }
+      try { const d = JSON.parse(await f.text()); if (!d || typeof d.stats !== "object") throw 0; P = Object.assign({ stats: {}, bookmarks: [], exams: [], cards: {}, quiz: {}, vocab: [], mine: [], lab: {} }, d); markKnown(); saveP(); toast("Đã nhập tiến độ"); route(); }
       catch { toast("File không hợp lệ"); }
     };
     $("#reset").onclick = async () => { if (await confirmBox("Xóa toàn bộ tiến độ, câu đánh dấu và lịch sử thi? Không hoàn tác được.")) { P = { stats: {}, bookmarks: [], exams: [], cards: {}, quiz: {}, vocab: [], mine: [], lab: {} }; saveP(); route(); } };
@@ -454,6 +472,7 @@
   function quick(kind) {
     if (kind === "study-new") return startSession("study", Object.assign(defaultCfg("study"), { source: "new" }));
     if (kind === "wrong") return startSession("study", Object.assign(defaultCfg("study"), { source: "wrong" }));
+    if (kind === "memo") return memoWrong();
     if (kind === "hard") return startSession("study", Object.assign(defaultCfg("study"), { source: "hard", order: "hard" }));
     if (kind === "book") return startSession("study", Object.assign(defaultCfg("study"), { source: "book" }));
     if (kind === "exam50") return startSession("exam", defaultCfg("exam"));
@@ -526,6 +545,9 @@
         <div class="small muted">Khi làm câu hỏi, từ khó được gạch chân chấm. Bấm vào từ để xem nghĩa ngay tại chỗ. Gặp từ chưa có thì bôi đen rồi bấm "Thêm vào từ điển".</div></div>
         <span class="spacer"></span><a class="btn primary" href="#/vocab">Mở từ điển</a></div>` : ""}
       ${exam ? "" : hlResumeCard("memo")}
+      ${!exam && wrongIds().length ? `<div class="card row"><div><b>${wrongIds().length} câu sai cần ôn</b>, gom từ mọi phiên Học và Thi thử.
+        <div class="small muted">Làm vài phiên rồi gom lại ghi nhớ một lần. Câu nào nhớ xong thì ra khỏi danh sách, sai lại thì vào lại.</div></div>
+        <span class="spacer"></span><button class="btn" id="memoWrong">Ghi nhớ ${wrongIds().length} câu sai</button></div>` : ""}
       <form class="card" id="cfg">
         <fieldset><legend>Domain</legend><div class="chips">
           ${[1, 2, 3, 4].map((d) => `<label class="chip"><input type="checkbox" name="domains" value="${d}" ${cfg.domains.includes(d) ? "checked" : ""}>D${d}: ${DOMAIN_SHORT[d]} <span class="n">${cnt((q) => q.domain === d)}</span></label>`).join("")}
@@ -535,7 +557,7 @@
         </div><div class="row small" style="margin-top:6px"><a href="#" id="allTypes">Chọn tất cả loại</a></div></fieldset>
         <div class="grid g2">
           <fieldset><legend>Nguồn câu hỏi</legend><div class="chips">
-            ${[["all", "Tất cả"], ["new", "Chưa làm"], ["wrong", `Câu sai (${wrongIds().length})`], ["hard", `Câu hay sai (${hardIds().length})`], ["book", `Đánh dấu ⭐ (${P.bookmarks.length})`]].map(([k, v]) => `<label class="chip"><input type="radio" name="source" value="${k}" ${cfg.source === k ? "checked" : ""}>${v}</label>`).join("")}
+            ${[["all", "Tất cả"], ["new", "Chưa làm"], ["wrong", `Câu sai cần ôn (${wrongIds().length})`], ["hard", `Câu hay sai (${hardIds().length})`], ["book", `Đánh dấu ⭐ (${P.bookmarks.length})`]].map(([k, v]) => `<label class="chip"><input type="radio" name="source" value="${k}" ${cfg.source === k ? "checked" : ""}>${v}</label>`).join("")}
           </div></fieldset>
           <fieldset><legend>Case study</legend><div class="chips">
             ${[["include", "Gồm cả case"], ["exclude", "Bỏ case"], ["only", "Chỉ case study"]].map(([k, v]) => `<label class="chip"><input type="radio" name="cases" value="${k}" ${cfg.cases === k ? "checked" : ""}>${v}</label>`).join("")}
@@ -573,6 +595,7 @@
     $("#resetCfg").onclick = () => { prefs[mode] = null; savePrefs(); viewSetup(mode); };
     form.onsubmit = (e) => { e.preventDefault(); startSession(mode, read()); };
     bindResume(); bindWin();
+    if ($("#memoWrong")) $("#memoWrong").onclick = memoWrong;
     if ($("#memoGo")) $("#memoGo").onclick = () => { const ids = pickIds(mode, read()); if (ids.length) hlNew(ids, "memo"); };
   }
 
@@ -969,6 +992,7 @@
           <div class="row" style="margin-top:12px">
             <button class="btn primary" id="rv">Xem lại từng câu</button>
             ${sum.w ? `<button class="btn" id="retryWrong">Làm lại ${sum.w} câu sai</button>` : ""}
+            ${wrongIds().length ? `<button class="btn" id="memoWrong">Ghi nhớ ${wrongIds().length} câu sai từ mọi phiên</button>` : ""}
             <a class="btn ghost" href="#/${S.mode}">Phiên mới</a>
           </div>
         </div>
@@ -989,6 +1013,7 @@
         </table></div>
       </div>`;
     $("#rv").onclick = () => { S.idx = (sum.rs.findIndex((x) => x.r === "p" || x.r === "w") + 1 || 1) - 1; reviewMode(); };
+    $("#memoWrong")?.addEventListener("click", memoWrong);
     $("#retryWrong")?.addEventListener("click", () => {
       const ids = sum.rs.filter((x) => x.r === "w").map((x) => x.q.id);
       S = { mode: "study", title: `Làm lại câu sai (${ids.length} câu)`, ids, idx: 0, ans: {}, flags: [], start: Date.now(), deadline: 0, submitted: false };
@@ -1521,6 +1546,8 @@
       s.n++; if (ok) s.ok++;
       s.r = ok ? (s.r || 0) + 1 : 0; s.last = ok ? "c" : "w"; s.t = Date.now(); P.hlab[id] = s; saveP();
     }
+    const st = stat(id);
+    if (st && (!ok || hlCur(id) >= HL_REPS)) { if (ok) st.m = Date.now(); else delete st.m; saveP(); }
     hlSave(hlAfter()); // leaving now continues with the next question
   }
   // put the question back: soon after a miss, else behind the others of its group (the first hlWin() of the queue), or further away each time when no number is set
@@ -1546,13 +1573,14 @@
   }
 
   const HL_NAME = { hardlab: "Lab câu hay sai", restlab: "Lab các câu còn lại", memo: "Luyện ghi nhớ" };
+  const memoWrong = () => { const ids = wrongIds(); if (ids.length) hlNew(shuffle(ids), "memo"); };
   // the same drill for the questions chosen on the Học page
   function viewMemo(arg) {
     if (arg === "go" && HL && HL.lab === "memo") return hlShow();
     if (arg === "go" && hlSaved("memo")) return hlResume("memo"); // page reloaded in the middle of a round
     HL = null; location.replace("#/study");
   }
-  const hlPool = () => { const hard = hardIds(); return hard.length ? hard : wrongIds(); };
+  const hlPool = () => { const hard = hardIds(); return hard.length ? hard : lastWrong(); };
   const hlPill = (id) => (hlStat(id) ? `<span class="pill ${hlRun(id) >= HL_REPS ? "ok" : "warn"}">${hlRun(id) >= HL_REPS ? "Lab: đã nhớ" : `Lab: ${hlRun(id)}/${HL_REPS}`}</span>` : "");
 
   /* Same drill for every question outside the "Câu hay sai" lab (#/restlab), a small round at a time */
@@ -1630,6 +1658,7 @@
       <h1>Xong lượt luyện</h1>
       <div class="card"><p>Bạn đã đúng ${HL_REPS} lần liên tiếp ở cả <b>${HL.n}</b> câu, sau ${HL.tries} lượt trả lời.</p>
         ${bad.length ? `<p>Câu còn sai trong lượt này: ${bad.map(([id, n]) => `Q${id} (${n} lần)`).join(", ")}</p>` : ""}
+        ${memo ? `<p>${wrongIds().length ? `Còn <b>${wrongIds().length}</b> câu sai cần ôn.` : "Không còn câu sai nào cần ôn."}</p>` : ""}
         <p class="small muted">Kết quả luyện không tính vào số lần làm và số lần đúng.${rest || memo ? "" : " Muốn câu ra khỏi danh sách, hãy làm lại ở chế độ Học hoặc Thi thử."}</p>
         <div class="row">${rest ? `<button class="btn primary" id="rlMore">Luyện ${rlNext().length} câu tiếp theo</button>` : ""}<a class="btn ${rest ? "" : "primary"}" href="#/${HL.lab}">${memo ? "Về phần Học" : "Về danh sách"}</a></div></div>`;
     if (rest) $("#rlMore").onclick = () => hlStart(rlNext(), "restlab");
