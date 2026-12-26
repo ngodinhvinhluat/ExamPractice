@@ -557,7 +557,7 @@
         </div><div class="row small" style="margin-top:6px"><a href="#" id="allTypes">Chọn tất cả loại</a></div></fieldset>
         <div class="grid g2">
           <fieldset><legend>Nguồn câu hỏi</legend><div class="chips">
-            ${[["all", "Tất cả"], ["new", "Chưa làm"], ["wrong", `Câu sai cần ôn (${wrongIds().length})`], ["hard", `Câu hay sai (${hardIds().length})`], ["book", `Đánh dấu ⭐ (${P.bookmarks.length})`]].map(([k, v]) => `<label class="chip"><input type="radio" name="source" value="${k}" ${cfg.source === k ? "checked" : ""}>${v}</label>`).join("")}
+            ${[["all", "Tất cả"], ["new", "Chưa làm"], ["wrong", `Câu sai (${wrongIds().length})`], ["hard", `Câu hay sai (${hardIds().length})`], ["book", `Đánh dấu ⭐ (${P.bookmarks.length})`]].map(([k, v]) => `<label class="chip"><input type="radio" name="source" value="${k}" ${cfg.source === k ? "checked" : ""}>${v}</label>`).join("")}
           </div></fieldset>
           <fieldset><legend>Case study</legend><div class="chips">
             ${[["include", "Gồm cả case"], ["exclude", "Bỏ case"], ["only", "Chỉ case study"]].map(([k, v]) => `<label class="chip"><input type="radio" name="cases" value="${k}" ${cfg.cases === k ? "checked" : ""}>${v}</label>`).join("")}
