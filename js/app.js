@@ -1461,7 +1461,7 @@
   // how many unfinished questions take turns; a new one joins when one is finished.
   // 0 = the box is empty: the gap grows by itself (4 questions after the first right answer, 8 after the second)
   const hlWin = () => (+prefs.hlw > 0 ? Math.min(50, Math.max(2, Math.round(+prefs.hlw))) : 0);
-  const hlWinBox = () => `<div class="row"><input type="number" id="hlWin" min="2" max="50" value="${hlWin() || ""}" placeholder="Tự động" aria-label="Số câu xoay vòng"><span class="muted small">Để trống = tự thay đổi: câu đúng quay lại sau 4 rồi 8 câu khác. Nhập số = đúng chừng đó câu lặp lại xen kẽ.</span></div>`;
+  const hlWinBox = () => `<div class="row"><input type="number" id="hlWin" min="2" max="50" value="${hlWin() || ""}" placeholder="Tự động" style="width:112px" aria-label="Số câu xoay vòng"><span class="muted small">Để trống = tự thay đổi: câu đúng quay lại sau 4 rồi 8 câu khác. Nhập số = đúng chừng đó câu lặp lại xen kẽ.</span></div>`;
   const bindWin = () => { const el = $("#hlWin"); if (el) el.onchange = () => { prefs.hlw = +el.value; prefs.hlw = hlWin(); el.value = prefs.hlw || ""; savePrefs(); }; };
   // the current question with its options reshuffled
   function hlLoad() {
