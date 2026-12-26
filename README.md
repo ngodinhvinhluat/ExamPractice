@@ -34,6 +34,7 @@ python3 -m http.server 8000   # rồi mở http://localhost:8000
 - **Câu hay sai**: gom riêng câu sai từ 3 lần trở lên và đúng dưới một nửa số lần làm, câu sai nhiều nhất đứng trước.
 - **Lab câu hay sai** (`#/hardlab`): mỗi câu quay lại nhiều lần, xen kẽ và đổi vị trí đáp án, cho đến khi đúng 3 lần liên tiếp. Kết quả lab lưu riêng, không tính vào số lần làm.
 - **Lab các câu còn lại** (`#/restlab`): cùng cách luyện cho mọi câu không nằm trong Lab câu hay sai, chia lượt 5–50 câu, lọc theo domain.
+- **Luyện ghi nhớ** (nút ở trang Học, `#/memo`): cùng cách luyện cho các câu đang lọc ở trang Học, đếm riêng từng lượt. Số câu xoay vòng (mặc định 6) chỉnh được ở trang Học và trong hai lab, dùng chung một giá trị.
 - **Bắt lỗi khi chọn sai**: trang lưu đáp án sai đã chọn, đếm số lần lặp lại, đặt cạnh đáp án đúng và gạch chân chỗ khác nhau.
 - **Case study** (Litware, Northwind, Contoso): mở nội dung case trong cửa sổ ngay cạnh câu hỏi. Khi trộn ngẫu nhiên, các câu cùng case được xếp liền nhau.
 - **Lưu tiến độ** trong trình duyệt (localStorage): thống kê từng câu, câu đánh dấu, lịch sử thi, phiên đang làm dở (tải lại trang không mất). Xuất/nhập file JSON để chuyển máy.
